@@ -1,0 +1,173 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/layout/page-header";
+import {
+  listSubscriptionPayments,
+  listSubscriptions,
+} from "@/lib/server/platform-admin";
+import { verifySubscriptionPaymentFormAction } from "@/lib/server/subscription-actions";
+import { formatBDT } from "@/lib/money";
+import { formatDateBD } from "@/lib/dates";
+
+/**
+ * Developer Panel — Subscriptions (Step 4).
+ * Every pharmacy's plan and status, plus the manual-payment queue:
+ * bKash / Nagad / bank payments the pharmacy submitted, waiting for
+ * the admin to check the real money and verify or reject.
+ * Approving activates the subscription for 30 days from now.
+ */
+export default async function AdminSubscriptionsPage() {
+  const [subscriptions, pendingPayments] = await Promise.all([
+    listSubscriptions(),
+    listSubscriptionPayments("pending"),
+  ]);
+  const pendingCount = pendingPayments.length;
+
+  return (
+    <div>
+      <PageHeader
+        title="Subscriptions"
+        description="Plans, trial status and manual payments (bKash / Nagad / bank). Verify a payment only after checking the real money received."
+      />
+
+      <h2 className="mb-3 text-base font-semibold">Pharmacies</h2>
+      {subscriptions.length === 0 ? (
+        <Card>
+          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+            No pharmacies yet.
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b text-muted-foreground">
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Pharmacy
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Owner
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Plan
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Trial ends / Paid until
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {subscriptions.map((row) => (
+                  <tr key={row.organization_id} className="border-b last:border-0">
+                    <td className="px-4 py-3 font-medium">{row.pharmacy_name}</td>
+                    <td className="px-4 py-3">{row.owner_email ?? "—"}</td>
+                    <td className="px-4 py-3 capitalize">{row.plan ?? "—"}</td>
+                    <td className="px-4 py-3 capitalize">{row.status ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      {row.status === "trial" && row.trial_ends_at
+                        ? `Trial until ${formatDateBD(row.trial_ends_at)}`
+                        : row.current_period_end
+                          ? formatDateBD(row.current_period_end)
+                          : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      <h2 className="mb-3 mt-8 text-base font-semibold">
+        Pending payments ({pendingCount})
+      </h2>
+      {pendingCount === 0 ? (
+        <Card>
+          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+            No payments waiting for verification.
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b text-muted-foreground">
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Pharmacy
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Plan
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">
+                    Amount
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Method
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Transaction ID
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Submitted
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingPayments.map((payment) => (
+                  <tr key={payment.payment_id} className="border-b last:border-0">
+                    <td className="px-4 py-3 font-medium">
+                      {payment.pharmacy_name}
+                    </td>
+                    <td className="px-4 py-3 capitalize">{payment.plan}</td>
+                    <td className="px-4 py-3 text-right">
+                      {formatBDT(payment.amount)}
+                    </td>
+                    <td className="px-4 py-3 capitalize">{payment.method}</td>
+                    <td className="px-4 py-3">{payment.trx_id}</td>
+                    <td className="px-4 py-3">
+                      {formatDateBD(payment.created_at)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-2">
+                        <form
+                          action={verifySubscriptionPaymentFormAction.bind(
+                            null,
+                            payment.payment_id,
+                            true,
+                          )}
+                        >
+                          <Button type="submit" size="sm">
+                            Verify
+                          </Button>
+                        </form>
+                        <form
+                          action={verifySubscriptionPaymentFormAction.bind(
+                            null,
+                            payment.payment_id,
+                            false,
+                          )}
+                        >
+                          <Button type="submit" size="sm" variant="destructive">
+                            Reject
+                          </Button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,56 @@
+import { notFound, redirect } from "next/navigation";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/layout/page-header";
+import { MedicineForm } from "@/components/inventory/medicine-form";
+import { getMedicine } from "@/lib/server/inventory";
+import { AuthError, requirePermission } from "@/lib/server/membership";
+
+/** Edit a medicine (Phase 3) — Owner / Manager only. */
+export default async function EditMedicinePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  try {
+    await requirePermission("medicines.manage");
+  } catch (error) {
+    if (error instanceof AuthError) {
+      if (error.code === "unauthenticated") redirect("/login");
+      if (error.code === "no-membership") redirect("/create-pharmacy");
+      redirect("/medicines");
+    }
+    throw error;
+  }
+  const medicine = await getMedicine(id);
+  if (!medicine) notFound();
+
+  return (
+    <div>
+      <PageHeader
+        title="Edit medicine"
+        description={medicine.brand_name}
+      />
+      <Card className="max-w-2xl">
+        <CardHeader>
+          <CardTitle>Medicine details</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <MedicineForm
+            medicineId={medicine.id}
+            defaultValues={{
+              brandName: medicine.brand_name,
+              genericName: medicine.generic_name ?? "",
+              strength: medicine.strength ?? "",
+              dosageForm: medicine.dosage_form ?? "",
+              manufacturer: medicine.manufacturer ?? "",
+              barcode: medicine.barcode ?? "",
+              packSize: medicine.pack_size ?? "",
+              unit: medicine.unit ?? "",
+            }}
+          />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

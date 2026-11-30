@@ -1,0 +1,113 @@
+import { z } from "zod";
+
+/**
+ * Medicine, batch and stock-adjustment validation (Phase 3).
+ * Client-side form validation only — the server actions re-check every
+ * rule, and the database enforces the hard limits (prices >= 0,
+ * quantity >= 0, batch uniqueness). Browser validation is never
+ * trusted as security.
+ *
+ * Money: prices are entered as decimal text and stored as PostgreSQL
+ * NUMERIC — never with JavaScript floating-point maths.
+ */
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((value) => (value === "" ? null : value))
+    .nullable()
+    .optional();
+
+/** Decimal text with at most 2 fraction digits, >= 0, as a number. */
+const moneyAmount = z
+  .union([z.string(), z.number()])
+  .transform((value) => (typeof value === "number" ? value : Number(value)))
+  .refine((value) => Number.isFinite(value) && value >= 0, {
+    message: "Enter a price of 0 or more",
+  })
+  .refine((value) => Math.round(value * 100) === value * 100, {
+    message: "Use at most 2 decimal places",
+  });
+
+const wholeUnits = z
+  .union([z.string(), z.number()])
+  .transform((value) => (typeof value === "number" ? value : Number(value)))
+  .refine((value) => Number.isInteger(value) && value > 0, {
+    message: "Enter a whole number more than zero",
+  });
+
+export const medicineSchema = z.object({
+  brandName: z.string().trim().min(1, "Enter the brand name").max(200),
+  genericName: optionalText(200),
+  strength: optionalText(100),
+  dosageForm: optionalText(100),
+  manufacturer: optionalText(200),
+  barcode: optionalText(100),
+  packSize: optionalText(100),
+  unit: optionalText(100),
+});
+
+export type MedicineFormValues = z.input<typeof medicineSchema>; // input type: transforms run inside the resolver, so the form sees pre-transform values
+
+export const batchSchema = z.object({
+  medicineId: z.string().uuid("Choose a medicine"),
+  branchId: z.string().uuid("Choose a branch"),
+  batchNo: z.string().trim().min(1, "Enter the batch number").max(100),
+  expiryDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the expiry date")
+    .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), {
+      message: "Enter a valid expiry date",
+    }),
+  purchasePrice: moneyAmount,
+  sellingPrice: moneyAmount,
+  quantity: wholeUnits,
+});
+
+export type BatchFormValues = z.input<typeof batchSchema>; // input type — see above
+
+export const adjustmentSchema = z.object({
+  batchId: z.string().uuid("Choose a batch"),
+  type: z.enum(["ADJUSTMENT_IN", "ADJUSTMENT_OUT", "DAMAGE", "EXPIRED"]),
+  quantity: wholeUnits,
+  note: optionalText(500),
+});
+
+export type AdjustmentFormValues = z.input<typeof adjustmentSchema>; // input type — see above
+
+/** Expiry bucket for a batch (Phase 6 uses the same buckets). */
+export function expiryBucket(expiryDate: string | Date): "expired" | "30" | "60" | "90" | "ok" {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const expiry = new Date(expiryDate);
+  expiry.setHours(0, 0, 0, 0);
+  const days = Math.round(
+    (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+  );
+  if (days < 0) return "expired";
+  if (days <= 30) return "30";
+  if (days <= 60) return "60";
+  if (days <= 90) return "90";
+  return "ok";
+}
+
+/** FEFO ordering for batches already loaded in memory (pure, unit-tested). */
+export type FefoBatchLike = {
+  batch_no: string;
+  expiry_date: string;
+  quantity_on_hand: number;
+  created_at: string;
+};
+
+export function sortFefo(batches: FefoBatchLike[]): FefoBatchLike[] {
+  return [...batches]
+    .filter((b) => b.quantity_on_hand > 0 && b.expiry_date >= new Date().toISOString().slice(0, 10))
+    .sort((a, b) => {
+      if (a.expiry_date !== b.expiry_date) {
+        return a.expiry_date < b.expiry_date ? -1 : 1;
+      }
+      return a.created_at < b.created_at ? -1 : 1;
+    });
+}

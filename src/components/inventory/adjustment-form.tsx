@@ -1,0 +1,117 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/lib/i18n/language-context";
+import {
+  adjustmentSchema,
+  type AdjustmentFormValues,
+} from "@/lib/validation/inventory";
+import { adjustStockAction } from "@/lib/server/inventory-actions";
+
+/**
+ * Manual stock adjustment (Phase 3). Only ADJUSTMENT_IN,
+ * ADJUSTMENT_OUT, DAMAGE and EXPIRED are offered here — purchase and
+ * sale movements are created by their own phases and cannot be forged
+ * through this form. Every adjustment is a ledger entry; stock is
+ * never edited silently.
+ */
+export function AdjustmentForm({ batchId }: { batchId: string }) {
+  const { t } = useLanguage();
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<AdjustmentFormValues>({
+    resolver: zodResolver(adjustmentSchema),
+    defaultValues: {
+      batchId,
+      type: "ADJUSTMENT_IN",
+      quantity: 1,
+      note: "",
+    },
+  });
+
+  const onSubmit = (values: AdjustmentFormValues) => {
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(values)) {
+        formData.set(key, String(value ?? ""));
+      }
+      const result = await adjustStockAction(formData);
+      if (!result.ok) setError(result.error);
+      // On success the action redirects back to the batch page.
+    });
+  };
+
+  const inv = t.inventory;
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      {error ? (
+        <div
+          role="alert"
+          className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>{error}</p>
+        </div>
+      ) : null}
+
+      <input type="hidden" {...register("batchId")} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="type">{inv.adjustmentType}</Label>
+          <select
+            id="type"
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            {...register("type")}
+          >
+            <option value="ADJUSTMENT_IN">{inv.addStock}</option>
+            <option value="ADJUSTMENT_OUT">{inv.removeStock}</option>
+            <option value="DAMAGE">{inv.damage}</option>
+            <option value="EXPIRED">{inv.expiredStock}</option>
+          </select>
+          {errors.type ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.type.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="quantity">{inv.quantity}</Label>
+          <Input
+            id="quantity"
+            type="number"
+            min="1"
+            step="1"
+            inputMode="numeric"
+            aria-invalid={Boolean(errors.quantity)}
+            {...register("quantity")}
+          />
+          {errors.quantity ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.quantity.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <Label htmlFor="note">{inv.note}</Label>
+          <Input id="note" {...register("note")} />
+        </div>
+      </div>
+
+      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+        {isPending ? "…" : inv.adjustStock}
+      </Button>
+    </form>
+  );
+}

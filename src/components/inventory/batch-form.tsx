@@ -1,0 +1,160 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { batchSchema, type BatchFormValues } from "@/lib/validation/inventory";
+import { addBatchAction } from "@/lib/server/inventory-actions";
+import type { BranchRow, MedicineRow } from "@/lib/supabase/database.types";
+
+/**
+ * Add-batch form (Phase 3). The batch is created with its initial
+ * stock through the add_batch RPC: the stock lands in the ledger as
+ * an ADJUSTMENT_IN movement, so the batch quantity always equals the
+ * sum of its movements. Prices are NUMERIC in the database.
+ */
+export function BatchForm({
+  medicines,
+  branches,
+  preselectedMedicineId,
+}: {
+  medicines: MedicineRow[];
+  branches: BranchRow[];
+  preselectedMedicineId?: string;
+}) {
+  const { t } = useLanguage();
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<BatchFormValues>({
+    resolver: zodResolver(batchSchema),
+    defaultValues: {
+      medicineId: preselectedMedicineId ?? "",
+      branchId: branches.find((b) => b.is_default)?.id ?? branches[0]?.id ?? "",
+      batchNo: "",
+      expiryDate: "",
+      purchasePrice: 0,
+      sellingPrice: 0,
+      quantity: 1,
+    },
+  });
+
+  const onSubmit = (values: BatchFormValues) => {
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(values)) {
+        formData.set(key, String(value));
+      }
+      const result = await addBatchAction(formData);
+      if (!result.ok) setError(result.error);
+      // On success the action redirects to the inventory page.
+    });
+  };
+
+  const field = (
+    id: keyof BatchFormValues,
+    label: string,
+    input: React.ReactNode,
+  ) => (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      {input}
+      {errors[id] ? (
+        <p role="alert" className="text-xs text-destructive">
+          {errors[id]?.message}
+        </p>
+      ) : null}
+    </div>
+  );
+
+  const inv = t.inventory;
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      {error ? (
+        <div
+          role="alert"
+          className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>{error}</p>
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {field(
+          "medicineId",
+          inv.medicine,
+          <select
+            id="medicineId"
+            aria-invalid={Boolean(errors.medicineId)}
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            {...register("medicineId")}
+          >
+            <option value="">—</option>
+            {medicines.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.brand_name}
+                {m.strength ? ` ${m.strength}` : ""}
+              </option>
+            ))}
+          </select>,
+        )}
+        {field(
+          "branchId",
+          inv.branch,
+          <select
+            id="branchId"
+            aria-invalid={Boolean(errors.branchId)}
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            {...register("branchId")}
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>,
+        )}
+        {field(
+          "batchNo",
+          inv.batchNo,
+          <Input id="batchNo" aria-invalid={Boolean(errors.batchNo)} {...register("batchNo")} />,
+        )}
+        {field(
+          "expiryDate",
+          inv.expiryDate,
+          <Input id="expiryDate" type="date" aria-invalid={Boolean(errors.expiryDate)} {...register("expiryDate")} />,
+        )}
+        {field(
+          "purchasePrice",
+          inv.purchasePrice,
+          <Input id="purchasePrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("purchasePrice")} />,
+        )}
+        {field(
+          "sellingPrice",
+          inv.sellingPrice,
+          <Input id="sellingPrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("sellingPrice")} />,
+        )}
+        {field(
+          "quantity",
+          inv.quantity,
+          <Input id="quantity" type="number" min="1" step="1" inputMode="numeric" {...register("quantity")} />,
+        )}
+      </div>
+
+      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+        {isPending ? "…" : inv.addBatch}
+      </Button>
+    </form>
+  );
+}

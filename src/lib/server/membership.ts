@@ -1,0 +1,201 @@
+/**
+ * Server-side membership + authorization helpers (the DAL for Phase 2).
+ *
+ * Every helper here:
+ *  1. loads the user with supabase.auth.getUser() (token validated
+ *     against Supabase — a raw session cookie is never trusted), then
+ *  2. loads that user's ACTIVE memberships from the database, and
+ *  3. checks roles against those memberships.
+ *
+ * An organization_id supplied by the browser is NEVER used as authority:
+ * callers either pass no id (the user's own membership is resolved) or
+ * pass an id that is validated against the membership list first.
+ * All functions return null / throw a typed AuthError the caller turns
+ * into a redirect or a safe error message — internals are never leaked.
+ */
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  branchBelongsToOrganization,
+  canPerform,
+  findMembership,
+  getActiveMembership,
+  type Permission,
+} from "@/lib/server/permissions";
+import type {
+  AppRole,
+  BranchRow,
+  MembershipWithOrganization,
+  OrganizationRow,
+} from "@/lib/supabase/database.types";
+
+export class AuthError extends Error {
+  readonly code: "not-configured" | "unauthenticated" | "no-membership" | "forbidden";
+  constructor(
+    code: AuthError["code"],
+    message: string,
+  ) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export function requireConfigured(): void {
+  if (!isSupabaseConfigured()) {
+    throw new AuthError(
+      "not-configured",
+      "Supabase is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    );
+  }
+}
+
+export interface CurrentUser {
+  id: string;
+  email: string | null;
+  fullName: string | null;
+}
+
+/** Validate the session and return the user, or null when not signed in. */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  return {
+    id: data.user.id,
+    email: data.user.email ?? null,
+    fullName:
+      (data.user.user_metadata?.full_name as string | undefined) ?? null,
+  };
+}
+
+/** All ACTIVE memberships of the signed-in user, with their organizations. */
+export async function getMemberships(): Promise<MembershipWithOrganization[]> {
+  const user = await getCurrentUser();
+  if (!user) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("memberships")
+    .select("*, organizations(id, name, phone, address, status)")
+    .eq("user_id", user.id)
+    .eq("status", "active");
+  if (error || !data) return [];
+  return data as unknown as MembershipWithOrganization[];
+}
+
+/** The user's pharmacy membership (MVP: the first active one). */
+export async function getActiveMembershipForUser(): Promise<MembershipWithOrganization | null> {
+  const memberships = await getMemberships();
+  const active = getActiveMembership(memberships);
+  if (!active) return null;
+  return memberships.find((m) => m.id === (active as MembershipWithOrganization).id)
+    ?? (active as MembershipWithOrganization);
+}
+
+/** Throw unless signed in; used by layouts and server actions. */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new AuthError("unauthenticated", "Please log in to continue.");
+  }
+  return user;
+}
+
+/** Throw unless signed in AND a member of a pharmacy. */
+export async function requireMembership(): Promise<{
+  user: CurrentUser;
+  membership: MembershipWithOrganization;
+  organization: OrganizationRow;
+}> {
+  const user = await requireUser();
+  const membership = await getActiveMembershipForUser();
+  if (!membership) {
+    throw new AuthError(
+      "no-membership",
+      "Create your pharmacy first to continue.",
+    );
+  }
+  return { user, membership, organization: membership.organizations as unknown as OrganizationRow };
+}
+
+/**
+ * Throw unless the user has `permission` in their pharmacy.
+ * Staff are therefore blocked from owner-only areas (Settings, staff
+ * management, subscription) by this check, not by hiding a link.
+ */
+export async function requirePermission(permission: Permission): Promise<{
+  user: CurrentUser;
+  membership: MembershipWithOrganization;
+  organization: OrganizationRow;
+}> {
+  const ctx = await requireMembership();
+  if (!canPerform(ctx.membership.role, permission)) {
+    throw new AuthError(
+      "forbidden",
+      "Your role does not allow this. Ask the pharmacy owner.",
+    );
+  }
+  return ctx;
+}
+
+export async function requireOwnerRole(): ReturnType<typeof requirePermission> {
+  return requirePermission("settings.manage");
+}
+
+/**
+ * Verify a branch belongs to the user's organization. Loads the branch
+ * from the database (RLS already restricts it to members) and checks
+ * organization_id against the resolved membership — never trusts the
+ * branch_id alone.
+ */
+export async function verifyBranchOwnership(branchId: string): Promise<BranchRow> {
+  const ctx = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("branches")
+    .select("*")
+    .eq("id", branchId)
+    .single();
+  if (error || !data) {
+    throw new AuthError("forbidden", "Branch not found in your pharmacy.");
+  }
+  const branch = data as BranchRow;
+  if (!branchBelongsToOrganization(branch.organization_id, ctx.organization.id)) {
+    throw new AuthError("forbidden", "That branch does not belong to your pharmacy.");
+  }
+  return branch;
+}
+
+/** Validate a browser-supplied organization_id against memberships. */
+export async function resolveOrganization(
+  organizationId: string,
+): Promise<MembershipWithOrganization> {
+  const memberships = await getMemberships();
+  const found = findMembership(memberships, organizationId);
+  if (!found) {
+    throw new AuthError(
+      "forbidden",
+      "You do not belong to that pharmacy.",
+    );
+  }
+  return found as MembershipWithOrganization;
+}
+
+/** Role of the signed-in user in their pharmacy (null when no membership). */
+export async function getCurrentRole(): Promise<AppRole | null> {
+  const membership = await getActiveMembershipForUser();
+  return membership?.role ?? null;
+}
+
+/** Redirect helpers for layouts (throw redirect, per Next.js convention). */
+export async function redirectIfUnauthenticated(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  return user;
+}
+
+export async function redirectIfNoMembership(): Promise<void> {
+  const membership = await getActiveMembershipForUser();
+  if (!membership) redirect("/create-pharmacy");
+}

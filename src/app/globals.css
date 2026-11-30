@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/*
+ * PharmacyOS BD — design tokens (Tailwind v4, CSS-first).
+ * Light theme only, as specified in Phase 0: white / soft-neutral
+ * backgrounds, professional pharmacy green primary, accessible contrast.
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), var(--font-noto-bengali),
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+
+  /* Pharmacy green — white text on brand-700 passes WCAG AA (approx. 5.9:1). */
+  --color-brand-50: #eef7f2;
+  --color-brand-100: #d7ecdf;
+  --color-brand-200: #b0d9c2;
+  --color-brand-300: #7fbfa0;
+  --color-brand-400: #4da37e;
+  --color-brand-500: #2c8765;
+  --color-brand-600: #157a52;
+  --color-brand-700: #0f6a45;
+  --color-brand-800: #0d5539;
+  --color-brand-900: #0b4530;
+  --color-brand-950: #062a1d;
+
+  --color-background: #ffffff;
+  --color-foreground: #1a231e;
+  --color-muted: #f4f6f5;
+  --color-muted-foreground: #5b6b63;
+  --color-border: #e3e8e5;
+  --color-input: #d5dcd8;
+  --color-ring: #0f6a45;
+
+  --color-primary: #0f6a45;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #eef7f2;
+  --color-secondary-foreground: #0b4530;
+  --color-accent: #eef7f2;
+  --color-accent-foreground: #0b4530;
+  --color-destructive: #b42318;
+  --color-destructive-foreground: #ffffff;
+
+  --radius-lg: 0.625rem;
+  --radius-md: calc(0.625rem - 2px);
+  --radius-sm: calc(0.625rem - 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
