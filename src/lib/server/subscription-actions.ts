@@ -12,9 +12,22 @@ import type { ActionResult } from "@/lib/server/auth-actions";
 /**
  * Step 4 Server Actions: submit a manual subscription payment (the
  * pharmacy Owner) and verify / reject one (platform admin only).
- * Amounts are validated with Zod and stored as NUMERIC; the 30-day
- * activation happens inside the database RPC, never in the browser.
+ * Amounts are validated with Zod and stored as NUMERIC; the activation
+ * period comes from the subscription_period_days platform setting
+ * inside the database RPC, never from the browser.
+ * The admin can also change one pharmacy's subscription end date
+ * directly (migration 0030) — extend or shorten, trial or active.
  */
+
+const subscriptionEndSchema = z.object({
+  organizationId: z.string().uuid("Invalid pharmacy"),
+  newEndDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date")
+    .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), {
+      message: "Enter a valid date",
+    }),
+});
 
 const subscriptionPaymentSchema = z.object({
   plan: z.enum(["starter", "standard", "professional", "business"]),
@@ -105,6 +118,53 @@ export async function verifySubscriptionPaymentAction(
   }
   revalidatePath("/admin/subscriptions");
   redirect("/admin/subscriptions");
+}
+
+/**
+ * Change one pharmacy's subscription end date (platform admin only).
+ * Trial subscriptions move trial_ends_at, paid ones move
+ * current_period_end; the RPC sets the end to 23:59:59 Dhaka time on
+ * the chosen day and writes the change to the audit log.
+ */
+export async function setSubscriptionEndAction(
+  organizationId: string,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return notConfigured();
+  await requirePlatformAdmin();
+  const parsed = subscriptionEndSchema.safeParse({
+    organizationId,
+    newEndDate: formData.get("newEndDate"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Enter a valid end date." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_subscription_end", {
+    p_organization_id: parsed.data.organizationId,
+    p_new_end_date: parsed.data.newEndDate,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: safeDbError(error.message, "Could not change the end date."),
+    };
+  }
+  revalidatePath("/admin/subscriptions");
+  redirect("/admin/subscriptions");
+}
+
+/**
+ * Form-action wrapper (see inventory-actions.ts): a form's `action`
+ * prop must be a direct Server Action reference returning void — inline
+ * `action={async () => {...}}` wrappers 500 the page in this Next.js
+ * version (digest 1929004280, seen live on /medicines 2026-11-29).
+ */
+export async function setSubscriptionEndFormAction(
+  organizationId: string,
+  formData: FormData,
+): Promise<void> {
+  await setSubscriptionEndAction(organizationId, formData);
 }
 
 /**

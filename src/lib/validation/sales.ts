@@ -63,6 +63,16 @@ export const saleSchema = z.object({
   paidAmount: moneyAmount,
   customerName: optionalText(200),
   customerPhone: optionalText(30),
+  customerId: z
+    .string()
+    .trim()
+    .transform((value) => (value === "" ? null : value))
+    .nullable()
+    .optional()
+    .refine(
+      (value) => value === null || value === undefined || /^[0-9a-f-]{36}$/i.test(value),
+      { message: "Choose a customer" },
+    ),
 });
 
 export type SaleFormValues = z.input<typeof saleSchema>;

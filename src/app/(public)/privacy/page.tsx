@@ -48,7 +48,7 @@ export default function PrivacyPage() {
       <h2 className="mt-8 text-xl font-medium">Your choices</h2>
       <p className="mt-2 text-muted-foreground">
         You can change your account details from the app. If you stop using
-        PharmacyOS BD, contact us to ask what happens to your stored data.
+        Flexpharma, contact us to ask what happens to your stored data.
       </p>
     </div>
   );

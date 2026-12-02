@@ -7,6 +7,7 @@ import { getSupplierBalances, listSuppliers } from "@/lib/server/purchases";
 import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Suppliers list (Phase 4) — the suppliers the pharmacy buys from.
@@ -18,17 +19,18 @@ export default async function SuppliersPage() {
   const balances = await getSupplierBalances();
   const role = await getCurrentRole();
   const canManage = canPerform(role, "suppliers.manage");
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Suppliers"
-        description="The suppliers your pharmacy buys from. Outstanding balances are calculated from purchases and payments."
+        title={t.pages.suppliers.title}
+        description={t.pages.suppliers.description}
         actions={
           canManage ? (
             <Button asChild>
               <Link href="/suppliers/new">
-                <Plus className="size-4" aria-hidden="true" /> Add supplier
+                <Plus className="size-4" aria-hidden="true" /> {t.purchases.addSupplier}
               </Link>
             </Button>
           ) : undefined
@@ -38,7 +40,7 @@ export default async function SuppliersPage() {
       {suppliers.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No suppliers yet. Add your first supplier to start buying stock.
+            {t.purchases.noSuppliers}
           </CardContent>
         </Card>
       ) : (
@@ -48,16 +50,16 @@ export default async function SuppliersPage() {
               <thead>
                 <tr className="border-b text-muted-foreground">
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Supplier
+                    {t.purchases.supplierName}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Contact person
+                    {t.purchases.contactPerson}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Phone
+                    {t.purchases.phone}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium text-right">
-                    Outstanding
+                    {t.purchases.outstanding}
                   </th>
                 </tr>
               </thead>

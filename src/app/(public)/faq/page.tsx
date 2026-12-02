@@ -21,11 +21,11 @@ const FAQS = [
   },
   {
     q: "Where does the medicine data come from?",
-    a: "From you. Each pharmacy enters its own medicines, batches, prices and suppliers. PharmacyOS BD never invents medicine names, manufacturers, registration numbers or prices.",
+    a: "From you. Each pharmacy enters its own medicines, batches, prices and suppliers. Flexpharma never invents medicine names, manufacturers, registration numbers or prices.",
   },
   {
-    q: "Is PharmacyOS BD approved by DGDA?",
-    a: "No. PharmacyOS BD is a business management tool for running a pharmacy — it is not a medical system and does not claim DGDA approval or certification, or any Shariah certification.",
+    q: "Is Flexpharma approved by DGDA?",
+    a: "No. Flexpharma is a business management tool for running a pharmacy — it is not a medical system and does not claim DGDA approval or certification, or any Shariah certification.",
   },
   {
     q: "Can I stop using it?",

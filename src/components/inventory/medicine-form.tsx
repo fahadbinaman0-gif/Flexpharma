@@ -49,6 +49,7 @@ export function MedicineForm({
       barcode: defaultValues?.barcode ?? "",
       packSize: defaultValues?.packSize ?? "",
       unit: defaultValues?.unit ?? "",
+      minStock: defaultValues?.minStock ?? 10,
     },
   });
 
@@ -57,7 +58,7 @@ export function MedicineForm({
     startTransition(async () => {
       const formData = new FormData();
       for (const [key, value] of Object.entries(values)) {
-        formData.set(key, value ?? "");
+        formData.set(key, value == null ? "" : String(value));
       }
       const result = medicineId
         ? await updateMedicineAction(medicineId, formData)
@@ -137,10 +138,22 @@ export function MedicineForm({
           inv.unit,
           <Input id="unit" placeholder="tablet" {...register("unit")} />,
         )}
+        {field(
+          "minStock",
+          inv.minStock,
+          <Input
+            id="minStock"
+            type="number"
+            min="0"
+            step="1"
+            inputMode="numeric"
+            {...register("minStock")}
+          />,
+        )}
       </div>
 
       <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
-        {isPending ? "…" : inv.saveMedicine}
+        {isPending ? t.common.saving : inv.saveMedicine}
       </Button>
     </form>
   );

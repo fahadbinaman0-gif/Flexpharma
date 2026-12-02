@@ -12,9 +12,9 @@ export default function TermsPage() {
         professional before launch.
       </p>
 
-      <h2 className="mt-8 text-xl font-medium">What PharmacyOS BD is</h2>
+      <h2 className="mt-8 text-xl font-medium">What Flexpharma is</h2>
       <p className="mt-2 text-muted-foreground">
-        PharmacyOS BD is a business management tool for independent retail
+        Flexpharma is a business management tool for independent retail
         pharmacies in Bangladesh: inventory, purchases, sales, expenses and
         reports. It is not a medical system. It does not give medical
         advice, does not diagnose or prescribe, and does not claim DGDA

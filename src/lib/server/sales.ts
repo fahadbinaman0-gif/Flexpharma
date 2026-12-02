@@ -1,13 +1,24 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
 import { todayDhakaISO } from "@/lib/dates";
-import { listBatches, listMedicines } from "@/lib/server/inventory";
+import {
+  listBatches,
+  listMedicines,
+  type BatchWithMedicine,
+} from "@/lib/server/inventory";
 import type {
   MedicineRow,
   PaymentRow,
   SaleItemRow,
   SaleRow,
 } from "@/lib/supabase/database.types";
+
+/** The FEFO batch behind a sellable medicine's displayed price. */
+export type FefoBatchInfo = {
+  batchNo: string;
+  expiryDate: string;
+  qty: number;
+};
 
 /** A medicine that can be sold right now, with its FEFO price. */
 export type SellableMedicine = {
@@ -16,7 +27,49 @@ export type SellableMedicine = {
   availableQty: number;
   /** Selling price of the earliest-expiry batch with stock (FEFO). */
   unitPrice: number;
+  /** The earliest-expiry unexpired batch with stock, or null. */
+  fefoBatch: FefoBatchInfo | null;
 };
+
+/**
+ * Pure sellable-stock summary: expired batches and empty batches never
+ * count, and the first qualifying batch (batches arrive expiry-first)
+ * sets the FEFO price and batch. Kept pure so the FEFO display rule is
+ * unit-testable without a database.
+ */
+export function summarizeSellable(
+  medicines: MedicineRow[],
+  batches: BatchWithMedicine[],
+  today: string,
+): SellableMedicine[] {
+  const byMedicine = new Map<string, SellableMedicine>();
+  for (const medicine of medicines) {
+    byMedicine.set(medicine.id, {
+      medicine,
+      availableQty: 0,
+      unitPrice: 0,
+      fefoBatch: null,
+    });
+  }
+  // Batches arrive expiry-first (listBatches orders by expiry_date),
+  // so the first unexpired batch with stock sets the FEFO price.
+  for (const batch of batches) {
+    if (batch.expiry_date < today) continue;
+    if (batch.quantity_on_hand <= 0) continue;
+    const entry = byMedicine.get(batch.medicine_id);
+    if (!entry) continue;
+    if (entry.availableQty === 0) {
+      entry.unitPrice = Number(batch.selling_price);
+      entry.fefoBatch = {
+        batchNo: batch.batch_no,
+        expiryDate: batch.expiry_date,
+        qty: batch.quantity_on_hand,
+      };
+    }
+    entry.availableQty += batch.quantity_on_hand;
+  }
+  return [...byMedicine.values()].filter((entry) => entry.availableQty > 0);
+}
 
 /**
  * Medicines with sellable stock, cheapest by expiry first. The unit
@@ -29,28 +82,7 @@ export async function listSellableMedicines(): Promise<SellableMedicine[]> {
     listMedicines(),
     listBatches(),
   ]);
-  const today = todayDhakaISO();
-  const byMedicine = new Map<string, SellableMedicine>();
-  for (const medicine of medicines) {
-    byMedicine.set(medicine.id, {
-      medicine,
-      availableQty: 0,
-      unitPrice: 0,
-    });
-  }
-  // Batches arrive expiry-first (listBatches orders by expiry_date),
-  // so the first unexpired batch with stock sets the FEFO price.
-  for (const batch of batches) {
-    if (batch.expiry_date < today) continue;
-    if (batch.quantity_on_hand <= 0) continue;
-    const entry = byMedicine.get(batch.medicine_id);
-    if (!entry) continue;
-    if (entry.availableQty === 0) {
-      entry.unitPrice = Number(batch.selling_price);
-    }
-    entry.availableQty += batch.quantity_on_hand;
-  }
-  return [...byMedicine.values()].filter((entry) => entry.availableQty > 0);
+  return summarizeSellable(medicines, batches, todayDhakaISO());
 }
 
 /**

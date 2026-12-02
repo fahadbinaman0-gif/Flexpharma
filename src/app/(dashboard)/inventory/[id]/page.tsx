@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AdjustmentForm } from "@/components/inventory/adjustment-form";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 import {
   getBatch,
   listMovementsForBatch,
@@ -38,6 +39,7 @@ export default async function BatchDetailPage({
   const { id } = await params;
   const batch = await getBatch(id);
   if (!batch) notFound();
+  const t = await getServerDictionary();
   const movements = await listMovementsForBatch(id);
   const role = await getCurrentRole();
   const canManage = canPerform(role, "inventory.manage");
@@ -45,8 +47,8 @@ export default async function BatchDetailPage({
   return (
     <div>
       <PageHeader
-        title={`Batch ${batch.batch_no}`}
-        description={`${batch.medicines.brand_name}${batch.medicines.strength ? ` ${batch.medicines.strength}` : ""} — expires ${formatDateBD(batch.expiry_date)}`}
+        title={`${t.dashboard.batch} ${batch.batch_no}`}
+        description={`${batch.medicines.brand_name}${batch.medicines.strength ? ` ${batch.medicines.strength}` : ""} — ${t.inventory.expiresOn.replace("{date}", formatDateBD(batch.expiry_date))}`}
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">

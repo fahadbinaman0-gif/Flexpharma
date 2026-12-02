@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { registerSchema, type RegisterFormValues } from "@/lib/validation/auth";
 import { signUpAction } from "@/lib/server/auth-actions";
@@ -159,9 +160,8 @@ export default function RegisterPage() {
           {field(
             "password",
             t.auth.password,
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.password)}
               {...register("password")}
@@ -170,9 +170,8 @@ export default function RegisterPage() {
           {field(
             "confirmPassword",
             t.auth.confirmPassword,
-            <Input
+            <PasswordInput
               id="confirmPassword"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.confirmPassword)}
               {...register("confirmPassword")}

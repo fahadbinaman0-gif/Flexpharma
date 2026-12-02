@@ -1,19 +1,10 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { AuthError } from "@/lib/server/membership";
 import { requirePlatformAdmin } from "@/lib/server/platform-admin";
-
-/** Developer Panel navigation (grows with each step). */
-const ADMIN_NAV = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/pharmacies", label: "Pharmacies" },
-  { href: "/admin/subscriptions", label: "Subscriptions" },
-  { href: "/admin/audit", label: "Audit log" },
-  { href: "/admin/settings", label: "Settings" },
-];
 
 /**
  * Developer Panel layout guard (Step 1 — access control only).
@@ -60,7 +51,7 @@ export default async function AdminLayout({
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold leading-tight">
-                PharmacyOS BD — Developer Panel
+                Flexpharma — Developer Panel
               </p>
               <p className="truncate text-xs leading-tight text-muted-foreground">
                 Platform administration
@@ -69,20 +60,7 @@ export default async function AdminLayout({
           </div>
           {email ? <LogoutButton email={email} /> : null}
         </div>
-        <nav
-          aria-label="Developer Panel"
-          className="mx-auto flex max-w-6xl gap-1 px-4 pb-2"
-        >
-          {ADMIN_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <AdminNav />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
     </div>

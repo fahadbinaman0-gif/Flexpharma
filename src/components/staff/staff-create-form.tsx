@@ -1,0 +1,137 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
+import { useLanguage } from "@/lib/i18n/language-context";
+import {
+  createStaffSchema,
+  type CreateStaffFormValues,
+} from "@/lib/validation/staff";
+import { createStaffAction } from "@/lib/server/staff-actions";
+
+/**
+ * Staff creation form (Phase 11, redesigned 2026-12-01) — Owner only.
+ * The Owner sets the staff member's password here and tells it to
+ * them — no invite email is sent. On success the action redirects
+ * back to /staff, so the new member appears in the list. On failure
+ * the server's message is shown here (including the plan-limit message).
+ */
+export function StaffCreateForm() {
+  const { t } = useLanguage();
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CreateStaffFormValues>({
+    resolver: zodResolver(createStaffSchema),
+    defaultValues: { name: "", email: "", role: "staff", password: "" },
+  });
+
+  const onSubmit = (values: CreateStaffFormValues) => {
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("name", values.name);
+      formData.set("email", values.email);
+      formData.set("role", values.role);
+      formData.set("password", values.password);
+      const result = await createStaffAction(formData);
+      if (!result.ok) setError(result.error);
+      // On success the action redirects.
+    });
+  };
+
+  const p = t.staff;
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      {error ? (
+        <div
+          role="alert"
+          className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>{error}</p>
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="name">{p.name}</Label>
+          <Input
+            id="name"
+            placeholder={p.namePlaceholder}
+            aria-invalid={Boolean(errors.name)}
+            {...register("name")}
+          />
+          {errors.name ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.name.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="email">{p.email}</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder={p.emailPlaceholder}
+            aria-invalid={Boolean(errors.email)}
+            {...register("email")}
+          />
+          {errors.email ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.email.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="role">{p.role}</Label>
+          <select
+            id="role"
+            aria-invalid={Boolean(errors.role)}
+            {...register("role")}
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+          >
+            <option value="manager">{p.roles.manager}</option>
+            <option value="staff">{p.roles.staff}</option>
+          </select>
+          {errors.role ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.role.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="password">{p.password}</Label>
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            aria-invalid={Boolean(errors.password)}
+            {...register("password")}
+          />
+          {errors.password ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.password.message}
+            </p>
+          ) : null}
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {p.passwordHint}
+          </p>
+        </div>
+      </div>
+
+      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+        {isPending ? p.adding : p.add}
+      </Button>
+    </form>
+  );
+}

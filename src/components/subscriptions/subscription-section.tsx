@@ -6,6 +6,7 @@ import {
 } from "@/lib/server/subscriptions";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Subscription section on the Settings page (Step 4, pharmacy side).
@@ -19,14 +20,22 @@ export async function SubscriptionSection() {
     getMySubscription(),
     listMySubscriptionPayments(),
   ]);
+  const t = await getServerDictionary();
+  const statusLabel = subscription
+    ? t.subscription.statuses[
+        subscription.status as keyof typeof t.subscription.statuses
+      ]
+    : "—";
 
   return (
     <div className="mb-6">
-      <h2 className="mb-3 text-base font-semibold">Subscription</h2>
+      <h2 className="mb-3 text-base font-semibold">{t.subscription.title}</h2>
       <div className="mb-4 grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground">Plan</p>
+            <p className="text-xs text-muted-foreground">
+              {t.subscription.plan}
+            </p>
             <p className="mt-1 font-medium capitalize">
               {subscription?.plan ?? "—"}
             </p>
@@ -34,16 +43,18 @@ export async function SubscriptionSection() {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground">Status</p>
-            <p className="mt-1 font-medium capitalize">
-              {subscription?.status ?? "—"}
+            <p className="text-xs text-muted-foreground">
+              {t.subscription.status}
             </p>
+            <p className="mt-1 font-medium">{statusLabel}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-xs text-muted-foreground">
-              {subscription?.status === "trial" ? "Trial ends" : "Paid until"}
+              {subscription?.status === "trial"
+                ? t.subscription.trialEnds
+                : t.subscription.paidUntil}
             </p>
             <p className="mt-1 font-medium">
               {subscription?.status === "trial" && subscription.trial_ends_at
@@ -62,11 +73,13 @@ export async function SubscriptionSection() {
         </CardContent>
       </Card>
 
-      <h3 className="mb-3 text-sm font-semibold">Payment history</h3>
+      <h3 className="mb-3 text-sm font-semibold">
+        {t.subscription.paymentHistory}
+      </h3>
       {payments.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No payments submitted yet.
+            {t.subscription.noPayments}
           </CardContent>
         </Card>
       ) : (
@@ -76,22 +89,22 @@ export async function SubscriptionSection() {
               <thead>
                 <tr className="border-b text-muted-foreground">
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Date
+                    {t.sales.date}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Plan
+                    {t.subscription.plan}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Method
+                    {t.subscription.method}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Transaction ID
+                    {t.subscription.trxId}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium text-right">
-                    Amount
+                    {t.subscription.amount}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Status
+                    {t.subscription.status}
                   </th>
                 </tr>
               </thead>

@@ -4,7 +4,6 @@ import { Menu, UserRound } from "lucide-react";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { Badge } from "@/components/ui/badge";
 
 export function TopBar({
   onMenuClick,
@@ -47,9 +46,6 @@ export function TopBar({
             <UserRound className="size-4" aria-hidden="true" />
           </span>
           <span className="hidden sm:inline">{t.common.guestPreview}</span>
-          <Badge variant="muted" className="hidden md:inline-flex">
-            {t.common.phaseLabel} 2
-          </Badge>
         </button>
       )}
     </header>

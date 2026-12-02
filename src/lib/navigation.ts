@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Building2,
   LayoutDashboard,
   Package,
   Pill,
@@ -8,10 +9,13 @@ import {
   ShoppingBag,
   ShoppingCart,
   Truck,
+  UserRound,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionary";
+import type { Permission } from "@/lib/server/permissions";
 
 export type NavItem = {
   href: string;
@@ -20,17 +24,27 @@ export type NavItem = {
   labelKey: keyof Dictionary["nav"];
   /** Phase that delivers the real feature (shown on its placeholder). */
   phase: number;
+  /**
+   * Permission that unlocks this page. Undefined = every member
+   * (the Dashboard). The Owner's module control (migration 0027)
+   * hides items the role may not use, and the dashboard layout
+   * refuses direct visits to them too.
+   */
+  permission?: Permission;
 };
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", icon: LayoutDashboard, labelKey: "dashboard", phase: 2 },
-  { href: "/pos", icon: ShoppingCart, labelKey: "pos", phase: 5 },
-  { href: "/sales", icon: Receipt, labelKey: "sales", phase: 5 },
-  { href: "/medicines", icon: Pill, labelKey: "medicines", phase: 3 },
-  { href: "/inventory", icon: Package, labelKey: "inventory", phase: 3 },
-  { href: "/purchases", icon: ShoppingBag, labelKey: "purchases", phase: 4 },
-  { href: "/suppliers", icon: Truck, labelKey: "suppliers", phase: 4 },
-  { href: "/expenses", icon: Wallet, labelKey: "expenses", phase: 6 },
-  { href: "/reports", icon: BarChart3, labelKey: "reports", phase: 6 },
-  { href: "/settings", icon: Settings, labelKey: "settings", phase: 2 },
+  { href: "/pos", icon: ShoppingCart, labelKey: "pos", phase: 5, permission: "pos.sell" },
+  { href: "/sales", icon: Receipt, labelKey: "sales", phase: 5, permission: "pos.sell" },
+  { href: "/medicines", icon: Pill, labelKey: "medicines", phase: 3, permission: "medicines.manage" },
+  { href: "/inventory", icon: Package, labelKey: "inventory", phase: 3, permission: "inventory.manage" },
+  { href: "/purchases", icon: ShoppingBag, labelKey: "purchases", phase: 4, permission: "purchases.manage" },
+  { href: "/suppliers", icon: Truck, labelKey: "suppliers", phase: 4, permission: "suppliers.manage" },
+  { href: "/customers", icon: UserRound, labelKey: "customers", phase: 16, permission: "customers.manage" },
+  { href: "/expenses", icon: Wallet, labelKey: "expenses", phase: 6, permission: "expenses.manage" },
+  { href: "/reports", icon: BarChart3, labelKey: "reports", phase: 6, permission: "reports.view" },
+  { href: "/branches", icon: Building2, labelKey: "branches", phase: 12, permission: "inventory.manage" },
+  { href: "/staff", icon: Users, labelKey: "staff", phase: 11, permission: "staff.manage" },
+  { href: "/settings", icon: Settings, labelKey: "settings", phase: 2, permission: "settings.manage" },
 ];

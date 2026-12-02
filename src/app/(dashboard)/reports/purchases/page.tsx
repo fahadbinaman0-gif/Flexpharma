@@ -6,6 +6,7 @@ import { listBranches } from "@/lib/server/inventory";
 import { parseReportParams } from "@/lib/server/report-filters";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Purchases report (Phase 6). Confirmed purchases for a date
@@ -24,12 +25,15 @@ export default async function PurchasesReportPage({
     branches.map((b) => b.id),
   );
   const summary = await getPurchasesSummary(branchId, from, to);
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Purchases"
-        description={`Confirmed purchases from ${formatDateBD(from)} to ${formatDateBD(to)}.`}
+        title={t.reports.links.purchases.title}
+        description={t.reports.purchasesDesc
+          .replace("{from}", formatDateBD(from))
+          .replace("{to}", formatDateBD(to))}
       />
       <ReportFilterForm
         action="/reports/purchases"
@@ -41,7 +45,9 @@ export default async function PurchasesReportPage({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Total purchases</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.totalPurchases}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(summary.total)}
             </p>
@@ -49,7 +55,9 @@ export default async function PurchasesReportPage({
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Paid</p>
+            <p className="text-sm text-muted-foreground">
+              {t.purchases.paid}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(summary.paid)}
             </p>
@@ -57,7 +65,9 @@ export default async function PurchasesReportPage({
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Still due</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.stillDue}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(summary.outstanding)}
             </p>
@@ -65,7 +75,9 @@ export default async function PurchasesReportPage({
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Purchases</p>
+            <p className="text-sm text-muted-foreground">
+              {t.pages.purchases.title}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {summary.purchase_count}
             </p>

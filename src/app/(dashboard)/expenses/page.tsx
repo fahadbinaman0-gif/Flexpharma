@@ -11,6 +11,7 @@ import { canPerform } from "@/lib/server/permissions";
 import { parseReportParams } from "@/lib/server/report-filters";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Expenses list (Phase 6). Business expenses for a date range,
@@ -34,17 +35,18 @@ export default async function ExpensesPage({
   const total = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
   const role = await getCurrentRole();
   const canManage = canPerform(role, "expenses.manage");
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Expenses"
-        description="Day-to-day business expenses — rent, utilities, salaries and more. Expenses are records: they are never edited or deleted."
+        title={t.pages.expenses.title}
+        description={t.pages.expenses.description}
         actions={
           canManage ? (
             <Button asChild>
               <Link href="/expenses/new">
-                <Plus className="size-4" aria-hidden="true" /> New expense
+                <Plus className="size-4" aria-hidden="true" /> {t.expenses.addExpense}
               </Link>
             </Button>
           ) : undefined
@@ -63,14 +65,14 @@ export default async function ExpensesPage({
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-muted-foreground">
-              Total expenses ({formatDateBD(from)} – {formatDateBD(to)})
+              {t.expenses.totalLabel} ({formatDateBD(from)} – {formatDateBD(to)})
             </p>
             <p className="mt-1 text-2xl font-semibold">{formatBDT(total)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Entries</p>
+            <p className="text-sm text-muted-foreground">{t.expenses.entries}</p>
             <p className="mt-1 text-2xl font-semibold">{expenses.length}</p>
           </CardContent>
         </Card>
@@ -79,7 +81,7 @@ export default async function ExpensesPage({
       {expenses.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No expenses in this period. Add the first one.
+            {t.expenses.noExpenses}
           </CardContent>
         </Card>
       ) : (
@@ -88,11 +90,11 @@ export default async function ExpensesPage({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">Category</th>
-                  <th className="px-4 py-3 font-medium">Branch</th>
-                  <th className="px-4 py-3 font-medium">Note</th>
-                  <th className="px-4 py-3 text-right font-medium">Amount</th>
+                  <th className="px-4 py-3 font-medium">{t.expenses.date}</th>
+                  <th className="px-4 py-3 font-medium">{t.expenses.category}</th>
+                  <th className="px-4 py-3 font-medium">{t.expenses.branch}</th>
+                  <th className="px-4 py-3 font-medium">{t.expenses.noteHeader}</th>
+                  <th className="px-4 py-3 text-right font-medium">{t.expenses.amount}</th>
                 </tr>
               </thead>
               <tbody>
@@ -101,8 +103,8 @@ export default async function ExpensesPage({
                     <td className="px-4 py-3">
                       {formatDateBD(expense.expense_date)}
                     </td>
-                    <td className="px-4 py-3 capitalize">
-                      {expense.category}
+                    <td className="px-4 py-3">
+                      {t.expenses.categories[expense.category]}
                     </td>
                     <td className="px-4 py-3">
                       {branchName(expense.branch_id)}

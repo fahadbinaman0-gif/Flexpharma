@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { submitSubscriptionPaymentAction } from "@/lib/server/subscription-actions";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 /**
  * Submit a manual subscription payment (Step 4, pharmacy side).
@@ -43,6 +44,7 @@ const PLAN_PRICES: Record<FormValues["plan"], string> = {
 };
 
 export function SubscriptionPaymentForm() {
+  const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -87,16 +89,14 @@ export function SubscriptionPaymentForm() {
       ) : null}
 
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Pay by bKash, Nagad or bank, then submit the transaction ID here. The
-        subscription activates after the payment is verified. Proposed prices:
-        Starter {PLAN_PRICES.starter}, Standard {PLAN_PRICES.standard},
-        Professional {PLAN_PRICES.professional}, Business{" "}
-        {PLAN_PRICES.business}.
+        {t.subscription.payNoteStart} Starter {PLAN_PRICES.starter}, Standard{" "}
+        {PLAN_PRICES.standard}, Professional {PLAN_PRICES.professional},
+        Business {PLAN_PRICES.business}.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="plan">Plan</Label>
+          <Label htmlFor="plan">{t.subscription.plan}</Label>
           <select
             id="plan"
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -114,7 +114,7 @@ export function SubscriptionPaymentForm() {
           ) : null}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="amount">Amount paid (৳)</Label>
+          <Label htmlFor="amount">{t.subscription.amountPaid}</Label>
           <Input
             id="amount"
             type="number"
@@ -131,16 +131,16 @@ export function SubscriptionPaymentForm() {
           ) : null}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="method">Payment method</Label>
+          <Label htmlFor="method">{t.pos.paymentMethod}</Label>
           <select
             id="method"
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             {...register("method")}
           >
-            <option value="bkash">bKash</option>
-            <option value="nagad">Nagad</option>
-            <option value="bank">Bank transfer</option>
-            <option value="other">Other</option>
+            <option value="bkash">{t.purchases.bkash}</option>
+            <option value="nagad">{t.purchases.nagad}</option>
+            <option value="bank">{t.subscription.bank}</option>
+            <option value="other">{t.purchases.other}</option>
           </select>
           {errors.method ? (
             <p role="alert" className="text-xs text-destructive">
@@ -149,7 +149,7 @@ export function SubscriptionPaymentForm() {
           ) : null}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="trxId">Transaction ID</Label>
+          <Label htmlFor="trxId">{t.subscription.trxId}</Label>
           <Input
             id="trxId"
             aria-invalid={Boolean(errors.trxId)}
@@ -162,13 +162,13 @@ export function SubscriptionPaymentForm() {
           ) : null}
         </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
-          <Label htmlFor="note">Note (optional)</Label>
+          <Label htmlFor="note">{t.expenses.note}</Label>
           <Input id="note" {...register("note")} />
         </div>
       </div>
 
       <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
-        {isPending ? "…" : "Submit payment"}
+        {isPending ? "…" : t.subscription.submitPayment}
       </Button>
     </form>
   );

@@ -6,6 +6,7 @@ import { InvoiceView } from "@/components/sales/invoice-view";
 import { getSale } from "@/lib/server/sales";
 import { listBranches } from "@/lib/server/inventory";
 import { requireMembership } from "@/lib/server/membership";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Printable invoice page (Phase 5). Thermal 80mm and A4 layouts,
@@ -25,13 +26,14 @@ export default async function InvoicePage({
   ]);
   if (!sale) notFound();
   const branch = branches.find((b) => b.id === sale.branch_id);
+  const t = await getServerDictionary();
 
   return (
     <div>
       <div className="print:hidden">
         <PageHeader
-          title={`Invoice ${sale.invoice_no}`}
-          description="Thermal 80mm or A4 — choose the format, then print."
+          title={`${t.sales.invoice} ${sale.invoice_no}`}
+          description={t.sales.invoiceDesc}
           actions={
             <Button variant="secondary" asChild>
               <Link href={`/sales/${sale.id}`}>Back to sale</Link>

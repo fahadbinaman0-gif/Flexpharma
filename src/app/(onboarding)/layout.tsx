@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { Cross } from "lucide-react";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import {
   getActiveMembershipForUser,
@@ -36,12 +36,16 @@ export default async function OnboardingLayout({
     <div className="flex min-h-screen flex-col bg-muted/40">
       <header className="flex items-center justify-between px-4 py-4 sm:px-6">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Cross className="size-5" aria-hidden="true" />
-          </span>
+          <Image
+            src="/flexpharma-mark.png"
+            alt="Flexpharma logo"
+            width={36}
+            height={36}
+            className="size-9 shrink-0 rounded-md"
+          />
           <span className="leading-tight">
             <span className="block text-[15px] font-bold tracking-tight">
-              PharmacyOS BD
+              Flexpharma
             </span>
             <span className="block text-[11px] text-muted-foreground">
               Manage Your Pharmacy. Simplify Your Business.
@@ -54,7 +58,7 @@ export default async function OnboardingLayout({
         {children}
       </main>
       <footer className="px-4 py-4 text-center text-xs text-muted-foreground">
-        PharmacyOS BD — Manage Your Pharmacy. Simplify Your Business.
+        Flexpharma — Manage Your Pharmacy. Simplify Your Business.
       </footer>
     </div>
   );

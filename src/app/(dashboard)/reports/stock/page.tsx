@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getLowStock, getStockValue } from "@/lib/server/reports";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Current stock report (Phase 6). Stock value at purchase price
@@ -15,30 +16,35 @@ export default async function StockReportPage() {
     getStockValue(null),
     getLowStock(null, 20),
   ]);
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Current stock"
-        description="What is on the shelves right now, valued at purchase price and at selling price."
+        title={t.reports.links.stock.title}
+        description={t.reports.stockDesc}
       />
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Batches in stock</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.batchesInStock}
+            </p>
             <p className="mt-1 text-2xl font-semibold">{value.batch_count}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Total units</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.totalUnits}
+            </p>
             <p className="mt-1 text-2xl font-semibold">{value.total_units}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-muted-foreground">
-              Stock value (purchase price)
+              {t.reports.stockValuePurchase}
             </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(value.stock_value_purchase)}
@@ -48,7 +54,7 @@ export default async function StockReportPage() {
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-muted-foreground">
-              Stock value (selling price)
+              {t.dashboard.stockValue}
             </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(value.stock_value_selling)}
@@ -59,7 +65,7 @@ export default async function StockReportPage() {
       {lowStock.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No stock right now. Add a purchase to fill the shelves.
+            {t.reports.noStock}
           </CardContent>
         </Card>
       ) : (
@@ -68,11 +74,21 @@ export default async function StockReportPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Medicine</th>
-                  <th className="px-4 py-3 font-medium">Batch</th>
-                  <th className="px-4 py-3 font-medium">Expiry</th>
-                  <th className="px-4 py-3 text-right font-medium">Left</th>
-                  <th className="px-4 py-3 text-right font-medium">Price</th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.inventory.medicine}
+                  </th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.inventory.batchNo}
+                  </th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.inventory.expiryDate}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.leftHeader}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.priceHeader}
+                  </th>
                 </tr>
               </thead>
               <tbody>

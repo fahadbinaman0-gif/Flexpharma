@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { getSupplierBalances, listSuppliers } from "@/lib/server/purchases";
 import { formatBDT } from "@/lib/money";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Supplier outstanding report (Phase 6). What is owed to each
@@ -15,23 +16,26 @@ export default async function SuppliersReportPage() {
     getSupplierBalances(),
   ]);
   const total = suppliers.reduce((sum, s) => sum + (balances[s.id] ?? 0), 0);
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Supplier outstanding"
-        description="What is owed to each supplier across confirmed purchases."
+        title={t.reports.links.suppliers.title}
+        description={t.reports.suppliersDesc}
       />
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Total outstanding</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.totalOutstanding}
+            </p>
             <p className="mt-1 text-2xl font-semibold">{formatBDT(total)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Suppliers</p>
+            <p className="text-sm text-muted-foreground">{t.nav.suppliers}</p>
             <p className="mt-1 text-2xl font-semibold">
               {suppliers.length}
             </p>
@@ -41,7 +45,7 @@ export default async function SuppliersReportPage() {
       {suppliers.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No suppliers yet. Add a supplier to start buying stock.
+            {t.purchases.noSuppliers}
           </CardContent>
         </Card>
       ) : (
@@ -50,10 +54,14 @@ export default async function SuppliersReportPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Supplier</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.purchases.supplierName}
+                  </th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.purchases.phone}
+                  </th>
                   <th className="px-4 py-3 text-right font-medium">
-                    Outstanding
+                    {t.purchases.outstanding}
                   </th>
                 </tr>
               </thead>

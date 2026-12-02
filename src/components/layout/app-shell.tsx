@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/topbar";
+import type { Permission } from "@/lib/server/permissions";
 
 /**
  * App shell: fixed sidebar on desktop, slide-over drawer on mobile,
@@ -11,9 +12,11 @@ import { TopBar } from "@/components/layout/topbar";
 export function AppShell({
   children,
   userEmail,
+  allowedPermissions,
 }: {
   children: ReactNode;
   userEmail?: string | null;
+  allowedPermissions?: Permission[];
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -21,7 +24,7 @@ export function AppShell({
     <div className="flex min-h-screen bg-muted/40">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-72 shrink-0 border-r bg-background print:hidden lg:block">
-        <Sidebar />
+        <Sidebar allowedPermissions={allowedPermissions} />
       </aside>
 
       {/* Mobile drawer */}
@@ -39,7 +42,10 @@ export function AppShell({
             className="absolute inset-0 cursor-default bg-black/40"
           />
           <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r bg-background shadow-lg">
-            <Sidebar onClose={() => setMobileOpen(false)} />
+            <Sidebar
+              onClose={() => setMobileOpen(false)}
+              allowedPermissions={allowedPermissions}
+            />
           </aside>
         </div>
       ) : null}
@@ -52,7 +58,7 @@ export function AppShell({
           {children}
         </main>
         <footer className="border-t bg-background px-4 py-4 text-center text-xs text-muted-foreground print:hidden sm:px-6">
-          PharmacyOS BD — Manage Your Pharmacy. Simplify Your Business.
+          Flexpharma — Manage Your Pharmacy. Simplify Your Business.
         </footer>
       </div>
     </div>

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { loginSchema, type LoginFormValues } from "@/lib/validation/auth";
 import { signInAction } from "@/lib/server/auth-actions";
@@ -100,9 +101,8 @@ export default function LoginPage() {
                 {t.auth.forgotPasswordLink}
               </Link>
             </div>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="current-password"
               aria-invalid={Boolean(errors.password)}
               {...register("password")}

@@ -8,7 +8,7 @@ import { z } from "zod";
 
 const email = z.email("Enter a valid email address");
 
-const bdPhone = z
+export const bdPhone = z
   .string()
   .trim()
   .regex(
@@ -42,3 +42,21 @@ export const resetPasswordSchema = z
   });
 
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+
+/** Change password from Settings — the signed-in user proves the current password first. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    password: z.string().min(8, "Password must be at least 8 characters long"),
+    confirmPassword: z.string().min(1, "Confirm your new password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  })
+  .refine((data) => data.password !== data.currentPassword, {
+    message: "New password must be different from the current password",
+    path: ["password"],
+  });
+
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

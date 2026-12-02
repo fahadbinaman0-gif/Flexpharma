@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { listSales } from "@/lib/server/sales";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Sales list (Phase 5). Every completed or returned sale, newest
@@ -14,16 +16,17 @@ import { formatDateBD } from "@/lib/dates";
  */
 export default async function SalesPage() {
   const sales = await listSales();
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Sales"
-        description="Every sale at the counter, with invoice number, payment method and total."
+        title={t.pages.sales.title}
+        description={t.pages.sales.description}
         actions={
           <Button asChild>
             <Link href="/pos">
-              <Plus className="size-4" aria-hidden="true" /> New sale
+              <Plus className="size-4" aria-hidden="true" /> {t.sales.newSale}
             </Link>
           </Button>
         }
@@ -32,7 +35,7 @@ export default async function SalesPage() {
       {sales.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No sales yet. Open the POS to make the first sale.
+            {t.sales.noSales}
           </CardContent>
         </Card>
       ) : (
@@ -42,22 +45,22 @@ export default async function SalesPage() {
               <thead>
                 <tr className="border-b text-muted-foreground">
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Invoice
+                    {t.sales.invoice}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Date
+                    {t.sales.date}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Customer
+                    {t.sales.customer}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Payment
+                    {t.sales.payment}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Status
+                    {t.sales.status}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
-                    Total
+                    {t.sales.total}
                   </th>
                 </tr>
               </thead>
@@ -74,8 +77,29 @@ export default async function SalesPage() {
                     </td>
                     <td className="px-4 py-3">{formatDateBD(sale.created_at)}</td>
                     <td className="px-4 py-3">{sale.customer_name ?? "—"}</td>
-                    <td className="px-4 py-3 capitalize">{sale.payment_method}</td>
-                    <td className="px-4 py-3 capitalize">{sale.status}</td>
+                    <td className="px-4 py-3">
+                      {
+                        t.purchases[
+                          sale.payment_method as
+                            | "cash"
+                            | "bkash"
+                            | "nagad"
+                            | "card"
+                            | "other"
+                        ]
+                      }
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge
+                        variant={
+                          sale.status === "returned" ? "destructive" : "default"
+                        }
+                      >
+                        {sale.status === "returned"
+                          ? t.sales.returned
+                          : t.sales.completed}
+                      </Badge>
+                    </td>
                     <td className="px-4 py-3 text-right">{formatBDT(sale.total)}</td>
                   </tr>
                 ))}

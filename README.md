@@ -1,4 +1,4 @@
-# PharmacyOS BD
+# Flexpharma
 
 **Manage Your Pharmacy. Simplify Your Business.**
 

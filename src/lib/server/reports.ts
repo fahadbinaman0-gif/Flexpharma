@@ -19,6 +19,7 @@ import {
 export type SalesSummary = {
   gross_sales: number;
   discounts: number;
+  returns: number;
   net_sales: number;
   sale_count: number;
   cogs: number;
@@ -29,6 +30,7 @@ export type SalesDayRow = {
   day: string;
   gross_sales: number;
   discounts: number;
+  returns: number;
   net_sales: number;
   sale_count: number;
 };
@@ -84,9 +86,33 @@ export type ExpiryRow = {
   bucket: string;
 };
 
+export type TopSellingRow = {
+  medicine_id: string;
+  brand_name: string;
+  strength: string | null;
+  units_sold: number;
+  revenue: number;
+};
+
+export type StockSummary = {
+  total_batches: number;
+  total_units: number;
+  in_stock: number;
+  low_stock: number;
+  out_of_stock: number;
+  expired: number;
+};
+
+export type PaymentSummary = {
+  received: number;
+  paid_out: number;
+  outstanding: number;
+};
+
 const ZERO_SALES: SalesSummary = {
   gross_sales: 0,
   discounts: 0,
+  returns: 0,
   net_sales: 0,
   sale_count: 0,
   cogs: 0,
@@ -260,4 +286,71 @@ export async function getExpiry(
   });
   if (error || !data) return [];
   return data as ExpiryRow[];
+}
+
+const ZERO_STOCK_SUMMARY: StockSummary = {
+  total_batches: 0,
+  total_units: 0,
+  in_stock: 0,
+  low_stock: 0,
+  out_of_stock: 0,
+  expired: 0,
+};
+
+const ZERO_PAYMENT: PaymentSummary = {
+  received: 0,
+  paid_out: 0,
+  outstanding: 0,
+};
+
+/** Best-selling medicines in the range, net of returns (dashboard). */
+export async function getTopSelling(
+  branchId: string | null,
+  from: string,
+  to: string,
+  limit = 5,
+): Promise<TopSellingRow[]> {
+  await requirePermission("reports.view");
+  const { organization, supabase } = await orgAndClient();
+  const { data, error } = await supabase.rpc("report_top_selling", {
+    p_organization_id: organization.id,
+    p_branch_id: branchId,
+    p_from: from,
+    p_to: to,
+    p_limit: limit,
+  });
+  if (error || !data) return [];
+  return data as TopSellingRow[];
+}
+
+/** Batch counts by stock bucket for the dashboard donut. */
+export async function getStockSummary(
+  branchId: string | null,
+): Promise<StockSummary> {
+  await requirePermission("reports.view");
+  const { organization, supabase } = await orgAndClient();
+  const { data, error } = await supabase.rpc("report_stock_summary", {
+    p_organization_id: organization.id,
+    p_branch_id: branchId,
+  });
+  if (error || !data || data.length === 0) return ZERO_STOCK_SUMMARY;
+  return data[0] as StockSummary;
+}
+
+/** Cash received / paid out in the range, plus what is still owed. */
+export async function getPaymentSummary(
+  branchId: string | null,
+  from: string,
+  to: string,
+): Promise<PaymentSummary> {
+  await requirePermission("reports.view");
+  const { organization, supabase } = await orgAndClient();
+  const { data, error } = await supabase.rpc("report_payment_summary", {
+    p_organization_id: organization.id,
+    p_branch_id: branchId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error || !data || data.length === 0) return ZERO_PAYMENT;
+  return data[0] as PaymentSummary;
 }

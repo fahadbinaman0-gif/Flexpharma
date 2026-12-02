@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PurchaseForm } from "@/components/purchases/purchase-form";
 import { listSuppliers } from "@/lib/server/purchases";
 import { listBranches, listMedicines } from "@/lib/server/inventory";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * New purchase (Phase 4). Creates a DRAFT — no stock changes until
@@ -16,12 +17,13 @@ export default async function NewPurchasePage() {
     listBranches(),
     listMedicines(),
   ]);
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="New purchase"
-        description="Record a purchase from a supplier. Confirm it later to add the stock."
+        title={t.purchases.addPurchase}
+        description={t.purchases.addPurchaseDesc}
         actions={
           <Button variant="secondary" asChild>
             <Link href="/purchases">Back to purchases</Link>

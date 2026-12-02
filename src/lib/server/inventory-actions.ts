@@ -15,6 +15,7 @@ import {
   getBatch,
 } from "@/lib/server/inventory";
 import { checkMedicineLimit } from "@/lib/server/plan-limits";
+import { getServerDictionary } from "@/lib/i18n/server";
 import {
   requirePermission,
   verifyBranchOwnership,
@@ -61,6 +62,7 @@ export async function createMedicineAction(
     barcode: formData.get("barcode"),
     packSize: formData.get("packSize"),
     unit: formData.get("unit"),
+    minStock: formData.get("minStock"),
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the form — some details are missing or invalid." };
@@ -80,6 +82,7 @@ export async function createMedicineAction(
     barcode: parsed.data.barcode ?? null,
     pack_size: parsed.data.packSize ?? null,
     unit: parsed.data.unit ?? null,
+    min_stock: parsed.data.minStock,
     data_source: "manual",
   });
   if (error) {
@@ -111,6 +114,7 @@ export async function updateMedicineAction(
     barcode: formData.get("barcode"),
     packSize: formData.get("packSize"),
     unit: formData.get("unit"),
+    minStock: formData.get("minStock"),
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the form — some details are missing or invalid." };
@@ -127,6 +131,7 @@ export async function updateMedicineAction(
       barcode: parsed.data.barcode ?? null,
       pack_size: parsed.data.packSize ?? null,
       unit: parsed.data.unit ?? null,
+      min_stock: parsed.data.minStock,
     })
     .eq("id", medicineId)
     .eq("organization_id", ctx.organization.id);
@@ -301,13 +306,14 @@ const DEMO_MEDICINES = [
 export async function seedDemoDataAction(): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("inventory.manage");
+  const t = await getServerDictionary();
   // Guard: seeding twice duplicates every demo medicine (seen live
   // 2026-11-29 — one tap produced 4 copies of each). Refuse when any
   // demo row already exists; remove the demo data first to re-seed.
   if ((await countDemoMedicines()) > 0) {
     return {
       ok: false,
-      error: "Demo data is already loaded. Remove it first to load it again.",
+      error: t.inventory.demoLoaded,
     };
   }
   const supabase = await createClient();
@@ -319,7 +325,7 @@ export async function seedDemoDataAction(): Promise<ActionResult> {
     .limit(1);
   const branchId = branches?.[0]?.id;
   if (!branchId) {
-    return { ok: false, error: "Your pharmacy has no branch yet." };
+    return { ok: false, error: t.inventory.noBranch };
   }
   const expiry = new Date();
   expiry.setFullYear(expiry.getFullYear() + 1);
@@ -343,7 +349,7 @@ export async function seedDemoDataAction(): Promise<ActionResult> {
     if (medError || !medicine) {
       return {
         ok: false,
-        error: safeDbError(medError?.message, "Could not load the demo data."),
+        error: safeDbError(medError?.message, t.inventory.demoLoadFailed),
       };
     }
     const { error: batchError } = await supabase.rpc("add_batch", {
@@ -359,7 +365,7 @@ export async function seedDemoDataAction(): Promise<ActionResult> {
     if (batchError) {
       return {
         ok: false,
-        error: safeDbError(batchError.message, "Could not load the demo data."),
+        error: safeDbError(batchError.message, t.inventory.demoLoadFailed),
       };
     }
   }
@@ -371,14 +377,31 @@ export async function seedDemoDataAction(): Promise<ActionResult> {
 export async function removeDemoDataAction(): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("inventory.manage");
+  const t = await getServerDictionary();
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_demo_data", {
     p_organization_id: ctx.organization.id,
   });
   if (error) {
+    // A sale or purchase that mixes demo and real medicines is never
+    // deleted by remove_demo_data (real records are never silently
+    // removed — migration 0013), so its items still reference the
+    // demo batch and the delete fails on the foreign key. The raw
+    // Postgres message means nothing to a pharmacy owner, so
+    // translate it into plain words, in the user's language.
+    if (
+      error.message.includes("foreign key") ||
+      error.message.includes("sale_items") ||
+      error.message.includes("purchase_items")
+    ) {
+      return {
+        ok: false,
+        error: t.inventory.demoBlocked,
+      };
+    }
     return {
       ok: false,
-      error: safeDbError(error.message, "Could not remove the demo data."),
+      error: safeDbError(error.message, t.inventory.demoRemoveFailed),
     };
   }
   revalidatePath("/medicines");
@@ -394,14 +417,6 @@ export async function removeDemoDataAction(): Promise<ActionResult> {
  * Client Components", digest 1929004280, seen live on /medicines
  * 2026-11-29). See tests/unit/form-actions.test.ts.
  */
-export async function seedDemoDataFormAction(): Promise<void> {
-  await seedDemoDataAction();
-}
-
-export async function removeDemoDataFormAction(): Promise<void> {
-  await removeDemoDataAction();
-}
-
 export async function deactivateMedicineFormAction(
   medicineId: string,
 ): Promise<void> {

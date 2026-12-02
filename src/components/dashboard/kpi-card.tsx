@@ -1,0 +1,78 @@
+import type { LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+/**
+ * KPI card — one headline figure with an icon, an optional
+ * month-over-month trend badge, and a muted sub-line. The trend is
+ * null when there is no previous value to compare against (a new
+ * pharmacy's first sale is not "+infinity %").
+ */
+export function KpiCard({
+  icon: Icon,
+  label,
+  value,
+  trend,
+  trendLabel,
+  subtext,
+  danger = false,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  trend: number | null;
+  trendLabel?: string;
+  subtext: string;
+  danger?: boolean;
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <span className="text-sm font-medium text-muted-foreground">
+          {label}
+        </span>
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+          <Icon className="size-4" />
+        </span>
+      </CardHeader>
+      <CardContent>
+        <p
+          className={cn(
+            "text-2xl font-bold tracking-tight",
+            danger && "text-red-600",
+          )}
+        >
+          {value}
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          {trend !== null && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium",
+                trend >= 0
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-red-50 text-red-600",
+              )}
+            >
+              {trend >= 0 ? (
+                <ArrowUpRight className="size-3" />
+              ) : (
+                <ArrowDownRight className="size-3" />
+              )}
+              {trend >= 0 ? "+" : ""}
+              {trend.toFixed(1)}%
+            </span>
+          )}
+          {trendLabel ? (
+            <>
+              <span>{trendLabel}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          ) : null}
+          <span>{subtext}</span>
+        </p>
+      </CardContent>
+    </Card>
+  );
+}

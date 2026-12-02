@@ -136,6 +136,38 @@ export async function listSubscriptions(): Promise<SubscriptionListRow[]> {
   }));
 }
 
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Trials ending within `days` (default 7), soonest first.
+ *
+ * This lives in a server function — not in a component — because
+ * `Date.now()` is impure and the linter forbids calling it during a
+ * component render. The overview page just awaits the result.
+ *
+ * Pass the already-fetched subscription rows when the caller has
+ * them: otherwise this would call list_subscriptions() a second time
+ * for the same data (the overview page used to do exactly that, one
+ * wasted round trip on every load).
+ */
+export async function listTrialsEndingSoon(
+  rows?: SubscriptionListRow[],
+  days = 7,
+): Promise<SubscriptionListRow[]> {
+  const subscriptions = rows ?? (await listSubscriptions());
+  const now = Date.now();
+  return subscriptions
+    .filter((row) => {
+      if (row.status !== "trial" || !row.trial_ends_at) return false;
+      const daysLeft =
+        (new Date(row.trial_ends_at).getTime() - now) / MS_PER_DAY;
+      return daysLeft >= 0 && daysLeft <= days;
+    })
+    .sort((a, b) =>
+      (a.trial_ends_at ?? "").localeCompare(b.trial_ends_at ?? ""),
+    );
+}
+
 /** One row of the Developer Panel subscription-payment list (Step 4). */
 export type SubscriptionPaymentListRow = {
   payment_id: string;

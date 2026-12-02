@@ -10,12 +10,13 @@ import {
   type ReactNode,
 } from "react";
 import {
+  LOCALE_COOKIE,
   getDictionary,
   type Dictionary,
   type Locale,
 } from "@/lib/i18n/dictionary";
 
-const STORAGE_KEY = "pharmacyos-language";
+const STORAGE_KEY = LOCALE_COOKIE;
 
 type LanguageContextValue = {
   locale: Locale;
@@ -74,6 +75,9 @@ function persistLocale(next: Locale): void {
   currentLocale = next;
   try {
     window.localStorage.setItem(STORAGE_KEY, next);
+    // The same value in a cookie, so server components render in the
+    // picked language too (see lib/i18n/server).
+    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
   } catch {
     // Storage unavailable — the choice still applies for this session.
   }

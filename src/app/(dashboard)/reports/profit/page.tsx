@@ -6,6 +6,7 @@ import { listBranches } from "@/lib/server/inventory";
 import { parseReportParams } from "@/lib/server/report-filters";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Profit report (Phase 6) — owner only.
@@ -28,22 +29,26 @@ export default async function ProfitReportPage({
     getProfit(branchId, from, to),
     getExpensesByCategory(branchId, from, to),
   ]);
+  const t = await getServerDictionary();
 
   const rows: { label: string; value: number; strong?: boolean }[] = [
-    { label: "Gross sales", value: profit.gross_sales },
-    { label: "Discounts given", value: -profit.discounts },
-    { label: "Net sales", value: profit.net_sales, strong: true },
-    { label: "Cost of goods sold (COGS)", value: -profit.cogs },
-    { label: "Gross profit", value: profit.gross_profit, strong: true },
-    { label: "Expenses", value: -profit.expenses },
-    { label: "Net profit", value: profit.net_profit, strong: true },
+    { label: t.reports.grossSales, value: profit.gross_sales },
+    { label: t.reports.discountsGiven, value: -profit.discounts },
+    { label: t.reports.returnsLabel, value: -profit.returns },
+    { label: t.reports.netSales, value: profit.net_sales, strong: true },
+    { label: t.reports.cogs, value: -profit.cogs },
+    { label: t.reports.grossProfit, value: profit.gross_profit, strong: true },
+    { label: t.reports.expensesLabel, value: -profit.expenses },
+    { label: t.reports.netProfit, value: profit.net_profit, strong: true },
   ];
 
   return (
     <div>
       <PageHeader
-        title="Profit"
-        description={`From ${formatDateBD(from)} to ${formatDateBD(to)}. Owner only — profit figures are sensitive.`}
+        title={t.reports.links.profit.title}
+        description={t.reports.profitDesc
+          .replace("{from}", formatDateBD(from))
+          .replace("{to}", formatDateBD(to))}
       />
       <ReportFilterForm
         action="/reports/profit"
@@ -71,24 +76,30 @@ export default async function ProfitReportPage({
             ))}
           </dl>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            COGS is the purchase price of the batches actually sold. Net
-            profit is gross profit minus the expenses recorded in this
-            period.
+            {t.reports.cogsNote}
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardContent className="pt-6">
-          <p className="mb-3 text-sm font-medium">Expenses by category</p>
+          <p className="mb-3 text-sm font-medium">
+            {t.reports.expensesByCategory}
+          </p>
           {byCategory.length === 0 ? (
             <p className="text-sm leading-relaxed text-muted-foreground">
-              No expenses in this period.
+              {t.reports.noExpensesPeriod}
             </p>
           ) : (
             <ul className="space-y-2 text-sm">
               {byCategory.map((row) => (
                 <li key={row.category} className="flex justify-between">
-                  <span className="capitalize">{row.category}</span>
+                  <span>
+                    {
+                      t.expenses.categories[
+                        row.category as keyof typeof t.expenses.categories
+                      ]
+                    }
+                  </span>
                   <span>
                     {formatBDT(row.total)} ({row.expense_count})
                   </span>

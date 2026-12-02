@@ -1,13 +1,20 @@
 "use client";
 
 import { Languages } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { LOCALES } from "@/lib/i18n/dictionary";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 
-/** Bangla / English toggle. Switches UI labels only — never medicine names. */
+/**
+ * Bangla / English toggle. Switches UI labels only — never medicine names.
+ * setLocale updates client components instantly and writes the cookie;
+ * router.refresh() re-renders the server parts in the new language too,
+ * so the whole page flips at once instead of only the forms.
+ */
 export function LanguageToggle() {
   const { locale, setLocale, t } = useLanguage();
+  const router = useRouter();
 
   return (
     <div
@@ -15,15 +22,21 @@ export function LanguageToggle() {
       role="group"
       aria-label={t.common.language}
     >
-      <Languages className="ml-1 size-4 text-muted-foreground" aria-hidden="true" />
+      <Languages
+        className="ml-1 hidden size-4 text-muted-foreground sm:block"
+        aria-hidden="true"
+      />
       {LOCALES.map((item) => (
         <button
           key={item.code}
           type="button"
-          onClick={() => setLocale(item.code)}
+          onClick={() => {
+            setLocale(item.code);
+            router.refresh();
+          }}
           aria-pressed={locale === item.code}
           className={cn(
-            "rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+            "rounded px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5",
             locale === item.code
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",

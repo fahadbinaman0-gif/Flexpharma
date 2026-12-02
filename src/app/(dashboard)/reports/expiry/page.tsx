@@ -5,32 +5,18 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getExpiry } from "@/lib/server/reports";
 import { listBranches } from "@/lib/server/inventory";
 import { formatBDT } from "@/lib/money";
-import { formatDateBD } from "@/lib/dates";
+import { formatDateBD, todayDhakaISO } from "@/lib/dates";
 import { expiryBucketSchema } from "@/lib/validation/reports";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
- * Expiry report (Phase 6). Batches by bucket — already expired,
- * or expiring within 30 / 60 / 90 days — with the branch filter.
- * Expired batches are never sold: FEFO only ever suggests
- * unexpired batches with stock.
+ * Expiry report (Phase 6, redesigned in R3 from the ShelfLifePro
+ * reference): four urgency cards — expired, urgent (within 30 days),
+ * soon (31–60), watch (61–90) — each with its batch count and stock
+ * value at cost, plus a bar showing how the at-risk value splits
+ * across the four. Expired batches are never sold: FEFO only ever
+ * suggests unexpired batches with stock.
  */
-const BUCKETS = [
-  { key: "all", label: "All with stock" },
-  { key: "expired", label: "Already expired" },
-  { key: "30", label: "Within 30 days" },
-  { key: "60", label: "Within 60 days" },
-  { key: "90", label: "Within 90 days" },
-  { key: "ok", label: "More than 90 days" },
-] as const;
-
-const BUCKET_LABEL: Record<string, string> = {
-  expired: "Expired",
-  "30": "Within 30 days",
-  "60": "Within 60 days",
-  "90": "Within 90 days",
-  ok: "More than 90 days",
-};
-
 export default async function ExpiryReportPage({
   searchParams,
 }: {
@@ -45,16 +31,114 @@ export default async function ExpiryReportPage({
     params.branchId && branches.some((b) => b.id === params.branchId)
       ? params.branchId
       : null;
-  const rows = await getExpiry(branchId, bucket);
+  const [rows, allRows] = await Promise.all([
+    getExpiry(branchId, bucket),
+    getExpiry(branchId, "all"),
+  ]);
+  const t = await getServerDictionary();
+  const today = todayDhakaISO();
+  const buckets = [
+    { key: "all", label: t.reports.bucketAll },
+    { key: "expired", label: t.reports.bucketExpired },
+    { key: "30", label: t.reports.within30 },
+    { key: "60", label: t.reports.within60 },
+    { key: "90", label: t.reports.within90 },
+    { key: "ok", label: t.reports.moreThan90 },
+  ] as const;
+  const bucketLabel: Record<string, string> = {
+    expired: t.inventory.expiredStock,
+    "30": t.reports.within30,
+    "60": t.reports.within60,
+    "90": t.reports.within90,
+    ok: t.reports.moreThan90,
+  };
+  const cardDefs = [
+    {
+      key: "expired",
+      label: t.reports.bucketExpired,
+      pill: "bg-red-100 text-red-800",
+      bar: "bg-red-500",
+    },
+    {
+      key: "30",
+      label: t.reports.urgent,
+      pill: "bg-amber-100 text-amber-800",
+      bar: "bg-amber-500",
+    },
+    {
+      key: "60",
+      label: t.reports.soon,
+      pill: "bg-yellow-100 text-yellow-800",
+      bar: "bg-yellow-500",
+    },
+    {
+      key: "90",
+      label: t.reports.watch,
+      pill: "bg-lime-100 text-lime-800",
+      bar: "bg-lime-500",
+    },
+  ] as const;
+  const cards = cardDefs.map((def) => {
+    const inBucket = allRows.filter((row) => row.bucket === def.key);
+    return {
+      ...def,
+      count: inBucket.length,
+      value: inBucket.reduce(
+        (sum, row) => sum + row.quantity_on_hand * Number(row.purchase_price),
+        0,
+      ),
+    };
+  });
+  const totalAtRisk = cards.reduce((sum, card) => sum + card.value, 0);
 
   return (
     <div>
       <PageHeader
-        title="Expiring & expired stock"
-        description="Batches by expiry bucket. Expired batches are blocked from normal sales — record them as expired or damaged from the inventory page."
+        title={t.reports.links.expiry.title}
+        description={t.reports.expiryDesc}
       />
+
+      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {cards.map((card) => (
+          <Link
+            key={card.key}
+            href={`/reports/expiry?bucket=${card.key}${branchId ? `&branchId=${branchId}` : ""}`}
+            aria-current={bucket === card.key ? "page" : undefined}
+            className={`rounded-lg border bg-card ${bucket === card.key ? "ring-2 ring-brand-700" : ""}`}
+          >
+            <CardContent className="space-y-1 pt-4">
+              <span
+                className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${card.pill}`}
+              >
+                {card.label}
+              </span>
+              <p className="text-2xl font-bold">{card.count}</p>
+              <p className="text-sm text-muted-foreground">
+                {t.reports.expiryValue}: {formatBDT(card.value)}
+              </p>
+            </CardContent>
+          </Link>
+        ))}
+      </div>
+      {totalAtRisk > 0 ? (
+        <div
+          className="mb-4 flex h-2 overflow-hidden rounded-full bg-muted"
+          aria-hidden="true"
+        >
+          {cards.map((card) =>
+            card.value > 0 ? (
+              <div
+                key={card.key}
+                className={card.bar}
+                style={{ width: `${(card.value / totalAtRisk) * 100}%` }}
+              />
+            ) : null,
+          )}
+        </div>
+      ) : null}
+
       <div className="mb-4 flex flex-wrap gap-2">
-        {BUCKETS.map((b) => (
+        {buckets.map((b) => (
           <Link
             key={b.key}
             href={`/reports/expiry?bucket=${b.key}${branchId ? `&branchId=${branchId}` : ""}`}
@@ -72,14 +156,14 @@ export default async function ExpiryReportPage({
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
         <input type="hidden" name="bucket" value={bucket} />
         <label className="flex flex-col gap-1.5 text-sm" htmlFor="branchId">
-          Branch
+          {t.reports.branch}
           <select
             id="branchId"
             name="branchId"
             defaultValue={branchId ?? ""}
             className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
-            <option value="">All branches</option>
+            <option value="">{t.reports.allBranches}</option>
             {branches.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.name}
@@ -88,13 +172,13 @@ export default async function ExpiryReportPage({
           </select>
         </label>
         <Button type="submit" variant="secondary">
-          Show
+          {t.reports.show}
         </Button>
       </form>
       {rows.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No batches in this bucket.
+            {t.reports.noBatchesBucket}
           </CardContent>
         </Card>
       ) : (
@@ -103,43 +187,75 @@ export default async function ExpiryReportPage({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Medicine</th>
-                  <th className="px-4 py-3 font-medium">Batch</th>
-                  <th className="px-4 py-3 font-medium">Expiry</th>
-                  <th className="px-4 py-3 font-medium">Bucket</th>
-                  <th className="px-4 py-3 text-right font-medium">Left</th>
-                  <th className="px-4 py-3 text-right font-medium">Value</th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.inventory.medicine}
+                  </th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.inventory.batchNo}
+                  </th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.inventory.expiryDate}
+                  </th>
+                  <th className="px-4 py-3 font-medium">
+                    {t.reports.bucketHeader}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.leftHeader}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.valueHeader}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.batch_id} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/medicines/${row.medicine_id}`}
-                        className="underline"
-                      >
-                        {row.brand_name}
-                        {row.strength ? ` ${row.strength}` : ""}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">{row.batch_no}</td>
-                    <td className="px-4 py-3">
-                      {formatDateBD(row.expiry_date)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {BUCKET_LABEL[row.bucket] ?? row.bucket}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {row.quantity_on_hand}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {formatBDT(
-                        row.quantity_on_hand * Number(row.purchase_price),
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {rows.map((row) => {
+                  const days = Math.round(
+                    (Date.parse(row.expiry_date) - Date.parse(today)) /
+                      86_400_000,
+                  );
+                  return (
+                    <tr key={row.batch_id} className="border-b last:border-0">
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/medicines/${row.medicine_id}`}
+                          className="underline"
+                        >
+                          {row.brand_name}
+                          {row.strength ? ` ${row.strength}` : ""}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">{row.batch_no}</td>
+                      <td className="px-4 py-3">
+                        {formatDateBD(row.expiry_date)}
+                        <span
+                          className={`block text-xs ${
+                            days <= 30
+                              ? "font-medium text-red-700"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          {days < 0
+                            ? t.dashboard.expiredDaysAgo.replace(
+                                "{n}",
+                                String(-days),
+                              )
+                            : t.dashboard.daysLeft.replace("{n}", String(days))}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {bucketLabel[row.bucket] ?? row.bucket}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {row.quantity_on_hand}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {formatBDT(
+                          row.quantity_on_hand * Number(row.purchase_price),
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

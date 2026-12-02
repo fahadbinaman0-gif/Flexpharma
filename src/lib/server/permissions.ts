@@ -18,6 +18,7 @@ export type Permission =
   | "inventory.manage"
   | "purchases.manage"
   | "suppliers.manage"
+  | "customers.manage"
   | "expenses.manage"
   | "reports.view"
   | "reports.viewAll"
@@ -32,6 +33,7 @@ const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     "inventory.manage",
     "purchases.manage",
     "suppliers.manage",
+    "customers.manage",
     "expenses.manage",
     "reports.view",
     "reports.viewAll",
@@ -45,6 +47,7 @@ const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     "inventory.manage",
     "purchases.manage",
     "suppliers.manage",
+    "customers.manage",
     "expenses.manage",
     "reports.view",
   ],

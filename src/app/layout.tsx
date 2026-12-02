@@ -19,12 +19,17 @@ const notoBengali = Noto_Sans_Bengali({
 });
 
 export const metadata: Metadata = {
-  title: "PharmacyOS BD — Manage Your Pharmacy. Simplify Your Business.",
+  title: "Flexpharma — Manage Your Pharmacy. Simplify Your Business.",
   description:
     "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // lang stays "en" in the static HTML: reading the locale cookie here
+  // would make every page (including the public landing) dynamic and
+  // break the /_not-found prerender. The LanguageProvider corrects
+  // document.documentElement.lang on hydration, and server pages read
+  // the cookie themselves via getServerDictionary().
   return (
     <html
       lang="en"

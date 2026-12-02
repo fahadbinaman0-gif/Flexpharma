@@ -1,5 +1,13 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import {
+  Boxes,
+  CalendarClock,
+  Receipt,
+  ShoppingBag,
+  TrendingUp,
+  Truck,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import {
@@ -11,6 +19,7 @@ import { getSupplierBalances, listSuppliers } from "@/lib/server/purchases";
 import { formatBDT } from "@/lib/money";
 import { todayDhakaISO } from "@/lib/dates";
 import { monthStart } from "@/lib/validation/reports";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Reports hub (Phase 6). Today's and this month's sales at a
@@ -23,6 +32,7 @@ export default async function ReportsPage() {
   // at request time — connection() opts out of prerendering before
   // any Date is read (see src/lib/supabase/server.ts).
   await connection();
+  const t = await getServerDictionary();
   const today = todayDhakaISO();
   const [todaySales, monthSales, expiring, lowStock, suppliers, balances] =
     await Promise.all([
@@ -41,80 +51,101 @@ export default async function ReportsPage() {
   const links = [
     {
       href: "/reports/sales",
-      title: "Daily & monthly sales",
-      body: "Sales by day, with gross sales, discounts and net sales.",
+      title: t.reports.links.sales.title,
+      body: t.reports.links.sales.body,
+      icon: Receipt,
     },
     {
       href: "/reports/profit",
-      title: "Profit",
-      body: "Gross sales, discounts, COGS, gross profit, expenses and net profit. Owner only.",
+      title: t.reports.links.profit.title,
+      body: t.reports.links.profit.body,
+      icon: TrendingUp,
     },
     {
       href: "/reports/purchases",
-      title: "Purchases",
-      body: "Confirmed purchases, what is paid and what is still due.",
+      title: t.reports.links.purchases.title,
+      body: t.reports.links.purchases.body,
+      icon: ShoppingBag,
     },
     {
       href: "/reports/stock",
-      title: "Current stock",
-      body: "Stock value at purchase and selling price, and the lowest stock.",
+      title: t.reports.links.stock.title,
+      body: t.reports.links.stock.body,
+      icon: Boxes,
     },
     {
       href: "/reports/expiry",
-      title: "Expiring & expired stock",
-      body: "Batches expiring within 90, 60 or 30 days, and already expired.",
+      title: t.reports.links.expiry.title,
+      body: t.reports.links.expiry.body,
+      icon: CalendarClock,
     },
     {
       href: "/reports/suppliers",
-      title: "Supplier outstanding",
-      body: "What is owed to each supplier.",
+      title: t.reports.links.suppliers.title,
+      body: t.reports.links.suppliers.body,
+      icon: Truck,
     },
   ];
 
   return (
     <div>
       <PageHeader
-        title="Reports"
-        description="Honest business reports. Sales revenue is never labelled as profit."
+        title={t.pages.reports.title}
+        description={t.pages.reports.description}
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Sales today</p>
+            <p className="text-sm text-muted-foreground">
+              {t.dashboard.salesToday}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(todaySales.net_sales)}
             </p>
             <p className="text-xs text-muted-foreground">
-              {todaySales.sale_count} sale
-              {todaySales.sale_count === 1 ? "" : "s"} ·{" "}
-              {formatBDT(todaySales.discounts)} discounts
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Sales this month</p>
-            <p className="mt-1 text-2xl font-semibold">
-              {formatBDT(monthSales.net_sales)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {monthSales.sale_count} sale
-              {monthSales.sale_count === 1 ? "" : "s"}
+              {todaySales.sale_count}{" "}
+              {todaySales.sale_count === 1
+                ? t.dashboard.sale
+                : t.dashboard.sales}{" "}
+              ·{" "}
+              {t.reports.discounts.replace(
+                "{amount}",
+                formatBDT(todaySales.discounts),
+              )}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-muted-foreground">
-              Expiring within 30 days
+              {t.dashboard.salesThisMonth}
             </p>
             <p className="mt-1 text-2xl font-semibold">
-              {expiring.length} batch{expiring.length === 1 ? "" : "es"}
+              {formatBDT(monthSales.net_sales)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {monthSales.sale_count}{" "}
+              {monthSales.sale_count === 1
+                ? t.dashboard.sale
+                : t.dashboard.sales}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-sm text-muted-foreground">
+              {t.dashboard.expiring30}
+            </p>
+            <p className="mt-1 text-2xl font-semibold">
+              {expiring.length}{" "}
+              {expiring.length === 1
+                ? t.inventory.batchOne
+                : t.inventory.batchesMany}
             </p>
             <p className="text-xs text-muted-foreground">
               <Link href="/reports/expiry" className="underline">
-                See the expiry report
+                {t.reports.seeExpiry}
               </Link>
             </p>
           </CardContent>
@@ -122,13 +153,16 @@ export default async function ReportsPage() {
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-muted-foreground">
-              Supplier outstanding
+              {t.reports.supplierOutstanding}
             </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(outstanding)}
             </p>
             <p className="text-xs text-muted-foreground">
-              {suppliers.length} supplier{suppliers.length === 1 ? "" : "s"}
+              {suppliers.length}{" "}
+              {suppliers.length === 1
+                ? t.reports.supplier
+                : t.reports.suppliers}
             </p>
           </CardContent>
         </Card>
@@ -137,13 +171,19 @@ export default async function ReportsPage() {
       {lowStock.length > 0 ? (
         <Card className="mb-4">
           <CardContent className="pt-6">
-            <p className="mb-3 text-sm font-medium">Lowest stock right now</p>
+            <p className="mb-3 text-sm font-medium">
+              {t.reports.lowestStockNow}
+            </p>
             <ul className="space-y-1 text-sm">
               {lowStock.map((row) => (
                 <li key={`${row.medicine_id}-${row.batch_no}`}>
                   {row.brand_name}
-                  {row.strength ? ` ${row.strength}` : ""} — batch{" "}
-                  {row.batch_no}: {row.quantity_on_hand} left
+                  {row.strength ? ` ${row.strength}` : ""} — {t.dashboard.batch}{" "}
+                  {row.batch_no}:{" "}
+                  {t.dashboard.left.replace(
+                    "{n}",
+                    String(row.quantity_on_hand),
+                  )}
                 </li>
               ))}
             </ul>
@@ -156,6 +196,10 @@ export default async function ReportsPage() {
           <Link key={link.href} href={link.href}>
             <Card className="h-full transition-colors hover:border-primary">
               <CardContent className="pt-6">
+                <link.icon
+                  className="mb-3 size-5 text-brand-700"
+                  aria-hidden="true"
+                />
                 <p className="font-medium">{link.title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {link.body}

@@ -4,6 +4,7 @@ import { ExpenseForm } from "@/components/expenses/expense-form";
 import { listBranches } from "@/lib/server/inventory";
 import { requirePermission } from "@/lib/server/membership";
 import { todayDhakaISO } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * New expense (Phase 6). Owner / Manager only — enforced by the
@@ -12,11 +13,12 @@ import { todayDhakaISO } from "@/lib/dates";
 export default async function NewExpensePage() {
   await requirePermission("expenses.manage");
   const branches = await listBranches();
+  const t = await getServerDictionary();
   return (
     <div>
       <PageHeader
-        title="New expense"
-        description="Record a business expense. It becomes a permanent record — expenses are never edited or deleted."
+        title={t.expenses.addExpense}
+        description={t.expenses.newDesc}
       />
       <Card>
         <CardContent className="pt-6">

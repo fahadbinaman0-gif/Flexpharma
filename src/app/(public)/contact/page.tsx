@@ -12,7 +12,7 @@ export default function ContactPage() {
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Contact us</h1>
       <p className="mt-3 text-muted-foreground">
-        Questions about PharmacyOS BD — plans, the trial, payments, or
+        Questions about Flexpharma — plans, the trial, payments, or
         anything that is not working? Write or call the team directly.
       </p>
 

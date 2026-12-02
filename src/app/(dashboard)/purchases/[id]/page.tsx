@@ -1,19 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { PurchasePaymentForm } from "@/components/purchases/purchase-payment-form";
+import { PurchaseReturnForm } from "@/components/returns/purchase-return-form";
 import {
   getPurchase,
   listPurchaseItems,
   listPurchasePayments,
 } from "@/lib/server/purchases";
+import { listPurchaseReturns } from "@/lib/server/returns";
 import { listMedicines } from "@/lib/server/inventory";
 import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 import {
   confirmPurchaseFormAction,
   reversePurchaseFormAction,
@@ -35,26 +39,35 @@ export default async function PurchaseDetailPage({
   const { id } = await params;
   const purchase = await getPurchase(id);
   if (!purchase) notFound();
-  const [items, payments, medicines] = await Promise.all([
+  const t = await getServerDictionary();
+  const [items, payments, medicines, returns] = await Promise.all([
     listPurchaseItems(id),
     listPurchasePayments(id),
     listMedicines(),
+    listPurchaseReturns(id),
   ]);
   const medicineNames = new Map(
     medicines.map((m) => [m.id, m.brand_name]),
   );
   const role = await getCurrentRole();
   const canManage = canPerform(role, "purchases.manage");
-  const due = purchase.total - purchase.paid_amount;
+  const totalReturned = returns.reduce(
+    (sum, r) => sum + Number(r.refund_amount),
+    0,
+  );
+  const due = purchase.total - totalReturned - purchase.paid_amount;
+  const hasReturnable = items.some(
+    (item) => item.quantity - (item.quantity_returned ?? 0) > 0,
+  );
 
   return (
     <div>
       <PageHeader
-        title={`Purchase ${purchase.invoice_no}`}
+        title={`${t.purchases.purchaseTitle} ${purchase.invoice_no}`}
         description={`${purchase.suppliers.name} · ${formatDateBD(purchase.created_at)}`}
         actions={
           <Button variant="secondary" asChild>
-            <Link href="/purchases">Back to purchases</Link>
+            <Link href="/purchases">{t.purchases.backToPurchases}</Link>
           </Button>
         }
       />
@@ -62,53 +75,77 @@ export default async function PurchaseDetailPage({
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground">Status</p>
-            <p className="mt-1 font-medium capitalize">{purchase.status}</p>
+            <p className="text-xs text-muted-foreground">{t.purchases.status}</p>
+            <p className="mt-1">
+              <Badge
+                variant={
+                  purchase.status === "draft"
+                    ? "secondary"
+                    : purchase.status === "confirmed"
+                      ? "default"
+                      : "destructive"
+                }
+              >
+                {purchase.status === "draft"
+                  ? t.purchases.draft
+                  : purchase.status === "confirmed"
+                    ? t.purchases.confirmed
+                    : t.purchases.reversed}
+              </Badge>
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="text-xs text-muted-foreground">{t.purchases.total}</p>
             <p className="mt-1 font-medium">{formatBDT(purchase.total)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground">Paid</p>
+            <p className="text-xs text-muted-foreground">{t.purchases.paid}</p>
             <p className="mt-1 font-medium">{formatBDT(purchase.paid_amount)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground">Due</p>
+            <p className="text-xs text-muted-foreground">{t.purchases.due}</p>
             <p className="mt-1 font-medium">{formatBDT(due)}</p>
+            {totalReturned > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t.returns.refund} {formatBDT(totalReturned)}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </div>
 
-      <h2 className="mb-3 text-base font-semibold">Items</h2>
+      <h2 className="mb-3 text-base font-semibold">{t.purchases.items}</h2>
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b text-muted-foreground">
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Medicine
+                  {t.inventory.medicine}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Batch
+                  {t.inventory.batchNo}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Expiry
+                  {t.inventory.expiryDate}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium text-right">
-                  Qty
+                  {t.sales.qty}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium text-right">
-                  Purchase price
+                  {t.returns.returned}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium text-right">
-                  Line total
+                  {t.inventory.purchasePrice}
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium text-right">
+                  {t.sales.lineTotal}
                 </th>
               </tr>
             </thead>
@@ -122,6 +159,9 @@ export default async function PurchaseDetailPage({
                   <td className="px-4 py-3">{formatDateBD(item.expiry_date)}</td>
                   <td className="px-4 py-3 text-right">{item.quantity}</td>
                   <td className="px-4 py-3 text-right">
+                    {item.quantity_returned ?? 0}
+                  </td>
+                  <td className="px-4 py-3 text-right">
                     {formatBDT(item.purchase_price)}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -134,28 +174,95 @@ export default async function PurchaseDetailPage({
         </div>
       </Card>
 
+      {purchase.status === "confirmed" && canManage ? (
+        <>
+          <h2 className="mb-3 mt-8 text-base font-semibold">
+            {t.returns.returnItems}
+          </h2>
+          <Card>
+            <CardContent className="pt-6">
+              {hasReturnable ? (
+                <PurchaseReturnForm
+                  purchaseId={purchase.id}
+                  items={items}
+                  medicineNames={medicineNames}
+                />
+              ) : (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {t.returns.noReturnablePurchaseItems}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      ) : null}
+
+      {returns.length > 0 ? (
+        <>
+          <h2 className="mb-3 mt-8 text-base font-semibold">
+            {t.returns.returnHistory}
+          </h2>
+          <Card>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t.returns.returnedOn}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t.returns.item}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                      {t.returns.refund}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {returns.map((ret) => (
+                    <tr key={ret.id} className="border-b last:border-0">
+                      <td className="px-4 py-3">
+                        {formatDateBD(ret.created_at)}
+                      </td>
+                      <td className="px-4 py-3">
+                        {ret.purchase_return_items
+                          .map(
+                            (ri) =>
+                              `${medicineNames.get(ri.medicine_id) ?? ri.medicine_id} × ${ri.quantity}`,
+                          )
+                          .join(", ")}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {formatBDT(ret.refund_amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      ) : null}
+
       {canManage && purchase.status === "draft" ? (
         <div className="mt-6 rounded-md border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
-          <p>
-            Confirming adds every item to stock through the ledger. A
-            confirmed purchase can only be reversed as a whole.
-          </p>
+          <p>{t.purchases.confirmNote}</p>
           <form
             className="mt-3"
             action={confirmPurchaseFormAction.bind(null, purchase.id)}
           >
-            <Button type="submit">Confirm purchase</Button>
+            <Button type="submit">{t.purchases.confirmPurchase}</Button>
           </form>
         </div>
       ) : null}
 
       {purchase.status === "confirmed" ? (
         <>
-          <h2 className="mb-3 mt-8 text-base font-semibold">Payments</h2>
+          <h2 className="mb-3 mt-8 text-base font-semibold">{t.purchases.payments}</h2>
           {payments.length === 0 ? (
             <Card>
               <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-                No payments recorded yet.
+                {t.purchases.noPayments}
               </CardContent>
             </Card>
           ) : (
@@ -165,16 +272,16 @@ export default async function PurchaseDetailPage({
                   <thead>
                     <tr className="border-b text-muted-foreground">
                       <th scope="col" className="px-4 py-3 font-medium">
-                        Date
+                        {t.sales.date}
                       </th>
                       <th scope="col" className="px-4 py-3 font-medium">
-                        Method
+                        {t.sales.method}
                       </th>
                       <th scope="col" className="px-4 py-3 font-medium">
-                        Note
+                        {t.sales.note}
                       </th>
                       <th scope="col" className="px-4 py-3 font-medium text-right">
-                        Amount
+                        {t.sales.amount}
                       </th>
                     </tr>
                   </thead>
@@ -184,7 +291,18 @@ export default async function PurchaseDetailPage({
                         <td className="px-4 py-3">
                           {formatDateBD(payment.created_at)}
                         </td>
-                        <td className="px-4 py-3 capitalize">{payment.method}</td>
+                        <td className="px-4 py-3">
+                          {
+                            t.purchases[
+                              payment.method as
+                                | "cash"
+                                | "bkash"
+                                | "nagad"
+                                | "card"
+                                | "other"
+                            ]
+                          }
+                        </td>
                         <td className="px-4 py-3">{payment.note ?? "—"}</td>
                         <td className="px-4 py-3 text-right">
                           {formatBDT(payment.amount)}
@@ -203,19 +321,15 @@ export default async function PurchaseDetailPage({
               </CardContent>
             </Card>
           ) : null}
-          {canManage ? (
+          {canManage && returns.length === 0 ? (
             <div className="mt-6 rounded-md border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
-              <p>
-                Reversing removes the stock this purchase added. It is
-                refused when a payment was recorded or the stock has been
-                sold.
-              </p>
+              <p>{t.purchases.reverseNote}</p>
               <form
                 className="mt-3"
                 action={reversePurchaseFormAction.bind(null, purchase.id)}
               >
                 <Button type="submit" variant="destructive">
-                  Reverse purchase
+                  {t.purchases.reversePurchase}
                 </Button>
               </form>
             </div>

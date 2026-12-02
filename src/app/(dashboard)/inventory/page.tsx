@@ -2,58 +2,96 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { formatBDT } from "@/lib/money";
-import { formatDateBD } from "@/lib/dates";
-import { expiryBucket } from "@/lib/validation/inventory";
+import { formatDateBD, todayDhakaISO } from "@/lib/dates";
+import { stockStatus, type StockStatus } from "@/lib/validation/inventory";
 import { listBatches } from "@/lib/server/inventory";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
- * Inventory list (Phase 3): every batch with expiry, prices and stock.
- * Expiry is colour-coded by bucket (expired / 30 / 60 / 90 days) — the
- * full expiry dashboard arrives in Phase 6. FEFO is only a suggestion:
- * the earliest-expiring batch with stock is the one to use first.
+ * Inventory list (Phase 3, redesigned in R3 from the CareVix
+ * reference): every batch with its stock status against the
+ * medicine's own minimum stock level, the minimum itself, and the
+ * nearest expiry in days. Batches arrive expiry-first, so the top
+ * of the table is always the most urgent stock. FEFO is only a
+ * suggestion: the earliest-expiring batch with stock is the one to
+ * use first.
  */
-const BUCKET_LABEL: Record<string, { label: string; className: string }> = {
-  expired: {
-    label: "Expired",
-    className: "bg-red-100 text-red-800",
-  },
-  "30": {
-    label: "Expiring ≤ 30 days",
-    className: "bg-amber-100 text-amber-800",
-  },
-  "60": {
-    label: "Expiring ≤ 60 days",
-    className: "bg-yellow-100 text-yellow-800",
-  },
-  "90": {
-    label: "Expiring ≤ 90 days",
-    className: "bg-lime-100 text-lime-800",
-  },
-  ok: {
-    label: "OK",
-    className: "bg-emerald-100 text-emerald-800",
-  },
+const PILL_CLASS: Record<StockStatus, string> = {
+  expired: "bg-red-100 text-red-800",
+  out_of_stock: "bg-red-100 text-red-800",
+  low_stock: "bg-amber-100 text-amber-800",
+  in_stock: "bg-emerald-100 text-emerald-800",
 };
 
 export default async function InventoryPage() {
   const batches = await listBatches();
   const totalStock = batches.reduce((sum, b) => sum + b.quantity_on_hand, 0);
+  const t = await getServerDictionary();
+  const today = todayDhakaISO();
+  const counts: Record<StockStatus, number> = {
+    expired: 0,
+    out_of_stock: 0,
+    low_stock: 0,
+    in_stock: 0,
+  };
+  for (const batch of batches) {
+    counts[
+      stockStatus(
+        batch.quantity_on_hand,
+        batch.medicines.min_stock ?? 10,
+        batch.expiry_date,
+        today,
+      )
+    ]++;
+  }
+  const statusLabel: Record<StockStatus, string> = {
+    expired: t.dashboard.expired,
+    out_of_stock: t.dashboard.outOfStock,
+    low_stock: t.dashboard.lowStock,
+    in_stock: t.dashboard.inStock,
+  };
+  const summary: { status: StockStatus; count: number }[] = [
+    { status: "in_stock", count: counts.in_stock },
+    { status: "low_stock", count: counts.low_stock },
+    { status: "out_of_stock", count: counts.out_of_stock },
+    { status: "expired", count: counts.expired },
+  ];
 
   return (
     <div>
       <PageHeader
-        title="Inventory"
-        description={`Batch-wise stock for every medicine. ${batches.length} ${batches.length === 1 ? "batch" : "batches"}, ${totalStock} units on hand.`}
+        title={t.pages.inventory.title}
+        description={`${t.pages.inventory.description} ${batches.length} ${
+          batches.length === 1
+            ? t.inventory.batchOne
+            : t.inventory.batchesMany
+        }, ${totalStock} ${t.inventory.unitsOnHand}.`}
       />
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        FEFO suggestion: the batch expiring first is used first. Expired
-        batches are never suggested.
+        {t.inventory.fefoNote}
       </p>
+
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {summary.map(({ status, count }) => (
+          <Card key={status}>
+            <CardContent className="pt-4">
+              <p className="text-2xl font-bold">{count}</p>
+              <p>
+                <span
+                  className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${PILL_CLASS[status]}`}
+                >
+                  {statusLabel[status]}
+                </span>
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       {batches.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No batches yet. Add a batch to start tracking stock.
+            {t.inventory.noBatches}
           </CardContent>
         </Card>
       ) : (
@@ -63,25 +101,37 @@ export default async function InventoryPage() {
               <thead>
                 <tr className="border-b text-muted-foreground">
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Medicine
+                    {t.inventory.medicine}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Batch
+                    {t.inventory.batchNo}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Expiry
+                    {t.inventory.stock}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Selling
+                    {t.inventory.minStock}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Stock
+                    {t.inventory.expiryDate}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {t.inventory.sellingPrice}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {batches.map((batch) => {
-                  const bucket = BUCKET_LABEL[expiryBucket(batch.expiry_date)];
+                  const status = stockStatus(
+                    batch.quantity_on_hand,
+                    batch.medicines.min_stock ?? 10,
+                    batch.expiry_date,
+                    today,
+                  );
+                  const days = Math.round(
+                    (Date.parse(batch.expiry_date) - Date.parse(today)) /
+                      86_400_000,
+                  );
                   return (
                     <tr key={batch.id} className="border-b last:border-0">
                       <td className="px-4 py-3">
@@ -106,15 +156,34 @@ export default async function InventoryPage() {
                         </Link>
                       </td>
                       <td className="px-4 py-3">
-                        {formatDateBD(batch.expiry_date)}{" "}
                         <span
-                          className={`ml-1 rounded px-1.5 py-0.5 text-xs font-medium ${bucket.className}`}
+                          className={`rounded px-1.5 py-0.5 text-xs font-medium ${PILL_CLASS[status]}`}
                         >
-                          {bucket.label}
+                          {statusLabel[status]}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {batch.quantity_on_hand} {t.inventory.unitsOnHand}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {batch.medicines.min_stock ?? 10}
+                      </td>
+                      <td className="px-4 py-3">
+                        {formatDateBD(batch.expiry_date)}
+                        <span
+                          className={`block text-xs ${
+                            days <= 30 ? "font-medium text-red-700" : "text-muted-foreground"
+                          }`}
+                        >
+                          {days < 0
+                            ? t.dashboard.expiredDaysAgo.replace(
+                                "{n}",
+                                String(-days),
+                              )
+                            : t.dashboard.daysLeft.replace("{n}", String(days))}
                         </span>
                       </td>
                       <td className="px-4 py-3">{formatBDT(batch.selling_price)}</td>
-                      <td className="px-4 py-3">{batch.quantity_on_hand}</td>
                     </tr>
                   );
                 })}

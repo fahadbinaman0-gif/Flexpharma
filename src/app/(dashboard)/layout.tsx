@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
@@ -7,9 +8,17 @@ import {
   getActiveMembershipForUser,
   getCurrentUser,
 } from "@/lib/server/membership";
+import {
+  getModuleAccess,
+  resolveModuleAccess,
+} from "@/lib/server/module-access";
+import { TOGGLEABLE_MODULES } from "@/lib/modules";
+import { NAV_ITEMS } from "@/lib/navigation";
+import type { Permission } from "@/lib/server/permissions";
 import { getMySubscription } from "@/lib/server/subscriptions";
 import { subscriptionEnforcement } from "@/lib/subscriptions/plans";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Dashboard layout guard (defense in depth — the proxy in src/proxy.ts
@@ -49,31 +58,73 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   await connection();
-  const user = await getCurrentUser();
+  // The user and the membership are fetched in parallel: both derive
+  // from the session cookie independently (getActiveMembershipForUser
+  // calls getCurrentUser internally and returns null when signed out,
+  // it never throws), and getCurrentUser() is cached per request, so
+  // one navigation costs one Auth round trip here instead of three.
+  const [user, membership] = await Promise.all([
+    getCurrentUser(),
+    getActiveMembershipForUser(),
+  ]);
   if (!user) redirect("/login");
-  const membership = await getActiveMembershipForUser();
   if (!membership) redirect("/create-pharmacy");
-  const subscription = await getMySubscription();
+  // Subscription + module access are independent reads (both need only
+  // the membership above), so they run in parallel instead of one
+  // after the other — one less sequential round trip per navigation.
+  const [subscription, overrides] = await Promise.all([
+    getMySubscription(),
+    getModuleAccess(membership.organization_id, membership.role),
+  ]);
   const enforcement = subscriptionEnforcement(subscription, new Date());
   const endDate =
     subscription?.status === "trial"
       ? subscription.trial_ends_at
       : subscription?.current_period_end;
   const isOwner = membership.role === "owner";
+  const t = await getServerDictionary();
+
+  // Owner-controlled module access (migration 0027): one read serves
+  // both the sidebar and the direct-visit gate below. The first path
+  // segment maps to a nav item; its permission decides. The Dashboard
+  // has no permission, so it is always reachable. A missing
+  // x-pathname header (never expected — the proxy sets it) means no
+  // gate runs here; server actions still enforce the toggle.
+  const allowedPermissions: Permission[] = (
+    [
+      ...TOGGLEABLE_MODULES,
+      "reports.viewAll",
+      "staff.manage",
+      "settings.manage",
+      "subscription.manage",
+    ] as Permission[]
+  ).filter((p) => resolveModuleAccess(membership.role, p, overrides));
+  const pathname = (await headers()).get("x-pathname") ?? "";
+  const segment = pathname.split("/").filter(Boolean)[0];
+  const target = segment
+    ? NAV_ITEMS.find((item) => item.href === `/${segment}`)
+    : undefined;
+  if (
+    target?.permission &&
+    !resolveModuleAccess(membership.role, target.permission, overrides)
+  ) {
+    redirect("/dashboard");
+  }
 
   if (enforcement.state === "locked") {
     return (
-      <AppShell userEmail={user.email}>
+      <AppShell userEmail={user.email} allowedPermissions={allowedPermissions}>
         <div className="mx-auto max-w-3xl">
           <h1 className="text-2xl font-bold tracking-tight">
-            Your subscription has expired
+            {t.subscription.expiredTitle}
           </h1>
           <p className="mt-3 leading-relaxed text-muted-foreground">
             {endDate
-              ? `Your plan ended on ${formatDateBD(endDate)} and the 7-day grace period has passed, so the app is locked. `
-              : "Your subscription has expired, so the app is locked. "}
-            Your data is safe — nothing has been deleted. Renew the plan
-            to keep using the app.
+              ? t.subscription.expiredBody.replace(
+                  "{date}",
+                  formatDateBD(endDate),
+                )
+              : t.subscription.expiredBodyNoDate}
           </p>
           {isOwner ? (
             <div className="mt-8">
@@ -81,7 +132,7 @@ export default async function DashboardLayout({
             </div>
           ) : (
             <p className="mt-6 leading-relaxed text-muted-foreground">
-              Ask your pharmacy owner to renew the plan from Settings.
+              {t.subscription.askOwnerRenewSettings}
             </p>
           )}
         </div>
@@ -90,22 +141,25 @@ export default async function DashboardLayout({
   }
 
   return (
-    <AppShell userEmail={user.email}>
+    <AppShell userEmail={user.email} allowedPermissions={allowedPermissions}>
       {enforcement.state === "grace" && endDate ? (
         <div
           role="alert"
           className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"
         >
-          Your plan ended on {formatDateBD(endDate)}. You have{" "}
-          {enforcement.graceDaysLeft}{" "}
-          {enforcement.graceDaysLeft === 1 ? "day" : "days"} left to renew
-          — after that the app will lock.{" "}
+          {t.subscription.planEnded.replace("{date}", formatDateBD(endDate))}{" "}
+          {enforcement.graceDaysLeft === 1
+            ? t.subscription.daysLeftOne
+            : t.subscription.daysLeftMany.replace(
+                "{n}",
+                String(enforcement.graceDaysLeft),
+              )}{" "}
           {isOwner ? (
             <Link href="/settings" className="font-medium underline">
-              Renew from Settings
+              {t.subscription.renewFromSettings}
             </Link>
           ) : (
-            "Ask your pharmacy owner to renew."
+            t.subscription.askOwnerRenew
           )}
         </div>
       ) : null}

@@ -57,6 +57,7 @@ export async function createSaleAction(
     paidAmount: formData.get("paidAmount") ?? 0,
     customerName: formData.get("customerName"),
     customerPhone: formData.get("customerPhone"),
+    customerId: formData.get("customerId"),
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the sale — some details are missing or invalid." };
@@ -76,6 +77,7 @@ export async function createSaleAction(
     p_customer_name: parsed.data.customerName ?? null,
     p_customer_phone: parsed.data.customerPhone ?? null,
     p_idempotency_key: idempotencyKey,
+    p_customer_id: parsed.data.customerId ?? null,
   });
   if (error || !data) {
     return {

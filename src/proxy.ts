@@ -9,7 +9,9 @@ import {
 } from "@/lib/supabase/env";
 
 /**
- * Proxy (Next 16) — session refresh + route protection.
+ * Proxy (Next 16) — session-presence check + route protection.
+ * (Token refresh happens in the dashboard layout / server actions,
+ * where getUser() runs; the proxy itself makes no network call.)
  *
  * This is an OPTIMISTIC check only: it redirects based on whether a
  * session exists. Real authorization always happens again on the server
@@ -49,7 +51,14 @@ function isPublicPath(pathname: string): boolean {
 }
 
 export default async function proxy(request: NextRequest) {
-  const response = NextResponse.next({ request });
+  // The dashboard layout reads this header to know which module the
+  // request targets, so the Owner's module switches can refuse a
+  // direct visit to a switched-off page. It carries only the path.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
   const { pathname } = request.nextUrl;
 
   if (!isSupabaseConfigured()) {
@@ -77,10 +86,18 @@ export default async function proxy(request: NextRequest) {
     },
   );
 
-  // getUser() validates the token with Supabase — never getSession() here.
+  // Session-presence check only (no network): getSession() reads the
+  // session from the cookies, while getUser() validates the token with
+  // Supabase Auth on every request — that extra round trip ran on
+  // EVERY navigation and was a visible part of why pages felt slow
+  // on mobile. The token is still validated, just one step later: the
+  // dashboard layout and every server action call getUser(), so an
+  // expired or forged cookie still ends at /login and can never read
+  // another pharmacy's data (RLS is the final safety net).
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
 
   if (!user && !isPublicPath(pathname)) {
     return NextResponse.redirect(new URL("/login", request.url));

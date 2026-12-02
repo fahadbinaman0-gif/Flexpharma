@@ -38,6 +38,14 @@ const wholeUnits = z
     message: "Enter a whole number more than zero",
   });
 
+/** Minimum stock level for a medicine: 0 or more whole units. */
+const minStockUnits = z
+  .union([z.string(), z.number()])
+  .transform((value) => (typeof value === "number" ? value : Number(value)))
+  .refine((value) => Number.isInteger(value) && value >= 0, {
+    message: "Enter a whole number of 0 or more",
+  });
+
 export const medicineSchema = z.object({
   brandName: z.string().trim().min(1, "Enter the brand name").max(200),
   genericName: optionalText(200),
@@ -47,6 +55,9 @@ export const medicineSchema = z.object({
   barcode: optionalText(100),
   packSize: optionalText(100),
   unit: optionalText(100),
+  // The level at or below which stock counts as low. Default 10 keeps
+  // the old hard-coded 1–10 rule for medicines saved before R3.
+  minStock: minStockUnits.default(10),
 });
 
 export type MedicineFormValues = z.input<typeof medicineSchema>; // input type: transforms run inside the resolver, so the form sees pre-transform values
@@ -91,6 +102,27 @@ export function expiryBucket(expiryDate: string | Date): "expired" | "30" | "60"
   if (days <= 60) return "60";
   if (days <= 90) return "90";
   return "ok";
+}
+
+export type StockStatus = "expired" | "out_of_stock" | "low_stock" | "in_stock";
+
+/**
+ * Stock status of one batch, from its quantity, its medicine's minimum
+ * stock level and its expiry date. Expired wins over everything — an
+ * expired batch is never sellable, however many units it holds. The
+ * same rule lives in report_stock_summary (migration 0022) and drives
+ * both the dashboard donut and the inventory table.
+ */
+export function stockStatus(
+  quantity: number,
+  minStock: number,
+  expiryDate: string,
+  todayISO: string,
+): StockStatus {
+  if (expiryDate < todayISO) return "expired";
+  if (quantity <= 0) return "out_of_stock";
+  if (quantity <= minStock) return "low_stock";
+  return "in_stock";
 }
 
 /** FEFO ordering for batches already loaded in memory (pure, unit-tested). */

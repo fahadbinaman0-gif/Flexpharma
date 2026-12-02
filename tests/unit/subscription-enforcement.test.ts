@@ -68,7 +68,10 @@ describe("subscription enforcement in write actions", () => {
     );
     expect(source).toContain("subscriptionEnforcement");
     expect(source).toContain("graceDaysLeft");
-    expect(source).toContain("Your subscription has expired");
+    // The banner/lock copy now comes from the dictionary (EN + BN),
+    // so the layout references the keys, not the English sentence.
+    expect(source).toContain("t.subscription.expiredTitle");
+    expect(source).toContain("t.subscription.daysLeftMany");
     expect(source).toContain("SubscriptionSection");
   });
 });

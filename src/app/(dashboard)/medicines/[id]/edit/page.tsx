@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MedicineForm } from "@/components/inventory/medicine-form";
 import { getMedicine } from "@/lib/server/inventory";
 import { AuthError, requirePermission } from "@/lib/server/membership";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /** Edit a medicine (Phase 3) — Owner / Manager only. */
 export default async function EditMedicinePage({
@@ -24,11 +25,12 @@ export default async function EditMedicinePage({
   }
   const medicine = await getMedicine(id);
   if (!medicine) notFound();
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Edit medicine"
+        title={t.inventory.editMedicine}
         description={medicine.brand_name}
       />
       <Card className="max-w-2xl">
@@ -47,6 +49,7 @@ export default async function EditMedicinePage({
               barcode: medicine.barcode ?? "",
               packSize: medicine.pack_size ?? "",
               unit: medicine.unit ?? "",
+              minStock: medicine.min_stock ?? 10,
             }}
           />
         </CardContent>

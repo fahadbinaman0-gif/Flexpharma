@@ -13,9 +13,11 @@
  * All functions return null / throw a typed AuthError the caller turns
  * into a redirect or a safe error message — internals are never leaked.
  */
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import {
   branchBelongsToOrganization,
   canPerform,
@@ -57,18 +59,28 @@ export interface CurrentUser {
 }
 
 /** Validate the session and return the user, or null when not signed in. */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
-  return {
-    id: data.user.id,
-    email: data.user.email ?? null,
-    fullName:
-      (data.user.user_metadata?.full_name as string | undefined) ?? null,
-  };
-}
+/**
+ * The signed-in user, cached per request (React cache()): the dashboard
+ * layout, the membership lookups and every server action all ask for
+ * the user, and without this each ask costs its own round trip to
+ * Supabase Auth. Within one request the session cannot change, so one
+ * validated answer is shared; a new request re-validates. (The proxy
+ * does its own cheap session-presence check — see src/proxy.ts.)
+ */
+export const getCurrentUser = cache(
+  async (): Promise<CurrentUser | null> => {
+    if (!isSupabaseConfigured()) return null;
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return null;
+    return {
+      id: data.user.id,
+      email: data.user.email ?? null,
+      fullName:
+        (data.user.user_metadata?.full_name as string | undefined) ?? null,
+    };
+  },
+);
 
 /** All ACTIVE memberships of the signed-in user, with their organizations. */
 export async function getMemberships(): Promise<MembershipWithOrganization[]> {
@@ -108,8 +120,12 @@ export async function requireMembership(): Promise<{
   membership: MembershipWithOrganization;
   organization: OrganizationRow;
 }> {
-  const user = await requireUser();
-  const membership = await getActiveMembershipForUser();
+  // User + membership resolve in parallel: both read the same cached
+  // getCurrentUser(), so this costs one Auth round trip, not two.
+  const [user, membership] = await Promise.all([
+    requireUser(),
+    getActiveMembershipForUser(),
+  ]);
   if (!membership) {
     throw new AuthError(
       "no-membership",
@@ -123,6 +139,12 @@ export async function requireMembership(): Promise<{
  * Throw unless the user has `permission` in their pharmacy.
  * Staff are therefore blocked from owner-only areas (Settings, staff
  * management, subscription) by this check, not by hiding a link.
+ *
+ * For the eight toggleable modules the Owner's switch is also
+ * consulted (migration 0027): a Manager or Staff member whose module
+ * the Owner switched off is refused here, so the toggle is enforced
+ * in every server action and gated page — not only in the sidebar.
+ * Owners skip the extra read: they always have everything.
  */
 export async function requirePermission(permission: Permission): Promise<{
   user: CurrentUser;
@@ -134,6 +156,17 @@ export async function requirePermission(permission: Permission): Promise<{
     throw new AuthError(
       "forbidden",
       "Your role does not allow this. Ask the pharmacy owner.",
+    );
+  }
+  const allowed = await canPerformForOrg(
+    ctx.organization.id,
+    ctx.membership.role,
+    permission,
+  );
+  if (!allowed) {
+    throw new AuthError(
+      "forbidden",
+      "The pharmacy owner switched off this module for your role.",
     );
   }
   return ctx;

@@ -6,11 +6,13 @@ import { PosScreen } from "@/components/sales/pos-screen";
 import { listBranches } from "@/lib/server/inventory";
 import { listSellableMedicines, listTodaySales } from "@/lib/server/sales";
 import { formatBDT } from "@/lib/money";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
- * POS (Phase 5). The counter screen: search, cart, full payment,
- * complete sale. Totals are shown for the counter and recomputed by
- * the database at the sale.
+ * POS (Phase 5, baki added in Phase 16). The counter screen: search,
+ * cart, payment, complete sale. Walk-in sales take full payment; a
+ * picked customer may pay part now and owe the rest. Totals are
+ * shown for the counter and recomputed by the database at the sale.
  */
 export default async function PosPage() {
   const [branches, sellable, todaySales] = await Promise.all([
@@ -18,6 +20,7 @@ export default async function PosPage() {
     listSellableMedicines(),
     listTodaySales(),
   ]);
+  const t = await getServerDictionary();
   const todayTotal = todaySales.reduce(
     (sum, sale) => sum + Number(sale.total),
     0,
@@ -26,11 +29,11 @@ export default async function PosPage() {
   return (
     <div>
       <PageHeader
-        title="POS"
-        description="Fast, reliable point of sale. Search a medicine, add it to the cart, take full payment."
+        title={t.pages.pos.title}
+        description={t.pages.pos.description}
         actions={
           <Button variant="secondary" asChild>
-            <Link href="/sales">All sales</Link>
+            <Link href="/sales">{t.pos.allSales}</Link>
           </Button>
         }
       />
@@ -39,23 +42,25 @@ export default async function PosPage() {
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
             {sellable.length === 0 ? (
               <>
-                No medicine has sellable stock yet. Add a medicine and a
-                batch first — or load the clearly-marked demo data from the{" "}
+                {t.pos.noSellableStockStart}{" "}
                 <Link href="/medicines" className="font-medium text-brand-700 hover:underline">
-                  Medicines
+                  {t.nav.medicines}
                 </Link>{" "}
-                page to try the counter.
+                {t.pos.noSellableStockEnd}
               </>
             ) : (
-              "Your pharmacy has no branch yet."
+              t.pos.noBranch
             )}
           </CardContent>
         </Card>
       ) : null}
       {todaySales.length > 0 ? (
         <p className="mb-4 text-sm text-muted-foreground">
-          Today: {todaySales.length} sale{todaySales.length === 1 ? "" : "s"}{" "}
-          · {formatBDT(todayTotal)}
+          {todaySales.length === 1
+            ? t.pos.todayOne.replace("{amount}", formatBDT(todayTotal))
+            : t.pos.todayMany
+                .replace("{count}", String(todaySales.length))
+                .replace("{amount}", formatBDT(todayTotal))}
         </p>
       ) : null}
       <PosScreen branches={branches} sellable={sellable} />

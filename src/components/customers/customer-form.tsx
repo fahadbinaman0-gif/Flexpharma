@@ -1,0 +1,120 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/lib/i18n/language-context";
+import {
+  customerSchema,
+  type CustomerFormValues,
+} from "@/lib/validation/customers";
+import {
+  createCustomerAction,
+  updateCustomerAction,
+} from "@/lib/server/customer-actions";
+
+/**
+ * Customer form (Phase 16) — used for both adding and editing.
+ * A due balance is never typed here: it is calculated from sales
+ * minus payments (once the owner decides on baki).
+ */
+export function CustomerForm({
+  customerId,
+  defaultValues,
+}: {
+  customerId?: string;
+  defaultValues?: Partial<CustomerFormValues>;
+}) {
+  const { t } = useLanguage();
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CustomerFormValues>({
+    resolver: zodResolver(customerSchema),
+    defaultValues: {
+      name: defaultValues?.name ?? "",
+      phone: defaultValues?.phone ?? "",
+      address: defaultValues?.address ?? "",
+      notes: defaultValues?.notes ?? "",
+    },
+  });
+
+  const onSubmit = (values: CustomerFormValues) => {
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(values)) {
+        formData.set(key, value ?? "");
+      }
+      const result = customerId
+        ? await updateCustomerAction(customerId, formData)
+        : await createCustomerAction(formData);
+      if (!result.ok) setError(result.error);
+      // On success the action redirects.
+    });
+  };
+
+  const field = (
+    id: keyof CustomerFormValues,
+    label: string,
+    input: React.ReactNode,
+  ) => (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      {input}
+      {errors[id] ? (
+        <p role="alert" className="text-xs text-destructive">
+          {errors[id]?.message}
+        </p>
+      ) : null}
+    </div>
+  );
+
+  const p = t.customers;
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      {error ? (
+        <div
+          role="alert"
+          className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>{error}</p>
+        </div>
+      ) : null}
+
+      {field(
+        "name",
+        p.customerName,
+        <Input id="name" aria-invalid={Boolean(errors.name)} {...register("name")} />,
+      )}
+      {field(
+        "phone",
+        p.phone,
+        <Input id="phone" type="tel" placeholder="01712345678" {...register("phone")} />,
+      )}
+      {field(
+        "address",
+        p.address,
+        <Input id="address" {...register("address")} />,
+      )}
+      {field(
+        "notes",
+        p.notes,
+        <Input id="notes" {...register("notes")} />,
+      )}
+
+      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+        {isPending ? "…" : p.saveCustomer}
+      </Button>
+    </form>
+  );
+}

@@ -13,16 +13,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { resetPasswordSchema, type ResetPasswordFormValues } from "@/lib/validation/onboarding";
 import { updatePasswordAction } from "@/lib/server/auth-actions";
 
 /**
  * Reset password — reached from the Supabase reset email via
- * /auth/callback?next=/reset-password, which exchanges the code for a
- * session first. Updating the password here signs the user in.
+ * /auth/callback?next=/reset-password, which verifies the link's
+ * token hash for a session first. Updating the password here signs
+ * the user in.
  */
 export default function ResetPasswordPage() {
   const { t } = useLanguage();
@@ -67,9 +68,8 @@ export default function ResetPasswordPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">{t.auth.password}</Label>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.password)}
               {...register("password")}
@@ -82,9 +82,8 @@ export default function ResetPasswordPage() {
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="confirmPassword">{t.auth.confirmPassword}</Label>
-            <Input
+            <PasswordInput
               id="confirmPassword"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.confirmPassword)}
               {...register("confirmPassword")}

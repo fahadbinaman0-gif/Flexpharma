@@ -1,8 +1,21 @@
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { formatDateBD } from "@/lib/dates";
-import { listPharmacies } from "@/lib/server/platform-admin";
+import {
+  listPharmacies,
+  listSubscriptions,
+} from "@/lib/server/platform-admin";
+
+/** Status badge colour: trial is neutral, active is green, the rest are red. */
+function statusVariant(
+  status: string | null,
+): "default" | "secondary" | "destructive" {
+  if (status === "active") return "default";
+  if (status === "trial") return "secondary";
+  return "destructive";
+}
 
 /**
  * Developer Panel — pharmacy list (Step 3).
@@ -12,7 +25,15 @@ import { listPharmacies } from "@/lib/server/platform-admin";
  * live on the Subscriptions page (Step 4).
  */
 export default async function AdminPharmaciesPage() {
-  const pharmacies = await listPharmacies();
+  const [pharmacies, subscriptions] = await Promise.all([
+    listPharmacies(),
+    listSubscriptions(),
+  ]);
+  // Plan and status come from the subscriptions list (Step 4 data);
+  // the pharmacy list itself (Step 3) never carried them.
+  const subscriptionByOrg = new Map(
+    subscriptions.map((row) => [row.organization_id, row]),
+  );
   return (
     <div>
       <PageHeader
@@ -39,6 +60,12 @@ export default async function AdminPharmaciesPage() {
                     Owner
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
+                    Plan
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
                     Phone
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
@@ -53,37 +80,54 @@ export default async function AdminPharmaciesPage() {
                 </tr>
               </thead>
               <tbody>
-                {pharmacies.map((pharmacy) => (
-                  <tr
-                    key={pharmacy.organization_id}
-                    className="border-b last:border-0"
-                  >
-                    <td className="px-4 py-3">
-                      <span className="font-medium text-foreground">
-                        {pharmacy.pharmacy_name}
-                      </span>
-                      {pharmacy.address ? (
-                        <span className="block text-xs text-muted-foreground">
-                          {pharmacy.address}
+                {pharmacies.map((pharmacy) => {
+                  const sub = subscriptionByOrg.get(
+                    pharmacy.organization_id,
+                  );
+                  return (
+                    <tr
+                      key={pharmacy.organization_id}
+                      className="border-b last:border-0"
+                    >
+                      <td className="px-4 py-3">
+                        <span className="font-medium text-foreground">
+                          {pharmacy.pharmacy_name}
                         </span>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      {pharmacy.owner_name ?? "—"}
-                      {pharmacy.owner_email ? (
-                        <span className="block text-xs text-muted-foreground">
-                          {pharmacy.owner_email}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3">{pharmacy.phone}</td>
+                        {pharmacy.address ? (
+                          <span className="block text-xs text-muted-foreground">
+                            {pharmacy.address}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3">
+                        {pharmacy.owner_name ?? "—"}
+                        {pharmacy.owner_email ? (
+                          <span className="block text-xs text-muted-foreground">
+                            {pharmacy.owner_email}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3 capitalize">
+                        {sub?.plan ?? "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        {sub?.status ? (
+                          <Badge variant={statusVariant(sub.status)}>
+                            {sub.status}
+                          </Badge>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-4 py-3">{pharmacy.phone}</td>
                     <td className="px-4 py-3">{pharmacy.branch_count}</td>
                     <td className="px-4 py-3">{pharmacy.member_count}</td>
                     <td className="px-4 py-3">
                       {formatDateBD(pharmacy.created_at)}
                     </td>
-                  </tr>
-                ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

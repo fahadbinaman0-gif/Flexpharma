@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBDT } from "@/lib/money";
 import { formatDateTimeBD } from "@/lib/dates";
+import { useLanguage } from "@/lib/i18n/language-context";
 import type { SaleWithItems } from "@/lib/server/sales";
 
 /**
@@ -27,6 +28,7 @@ export function InvoiceView({
   pharmacyAddress: string | null;
   branchName: string;
 }) {
+  const { t } = useLanguage();
   const [format, setFormat] = useState<"thermal" | "a4">("thermal");
   const isReturned = sale.status === "returned";
 
@@ -58,7 +60,7 @@ export function InvoiceView({
           </button>
         </div>
         <Button onClick={() => window.print()}>
-          <Printer className="size-4" aria-hidden="true" /> Print
+          <Printer className="size-4" aria-hidden="true" /> {t.sales.print}
         </Button>
       </div>
 
@@ -81,30 +83,47 @@ export function InvoiceView({
 
           <div className="mt-4 space-y-0.5 border-t pt-3">
             <p className="flex justify-between">
-              <span className="text-muted-foreground">Invoice</span>
+              <span className="text-muted-foreground">{t.sales.invoice}</span>
               <span className="font-medium">{sale.invoice_no}</span>
             </p>
             <p className="flex justify-between">
-              <span className="text-muted-foreground">Date</span>
+              <span className="text-muted-foreground">{t.sales.date}</span>
               <span>{formatDateTimeBD(sale.created_at)}</span>
             </p>
             <p className="flex justify-between">
-              <span className="text-muted-foreground">Customer</span>
-              <span>{sale.customer_name ?? "Walk-in"}</span>
+              <span className="text-muted-foreground">
+                {t.sales.customer}
+              </span>
+              <span>{sale.customer_name ?? t.sales.walkIn}</span>
             </p>
             {sale.customer_phone ? (
               <p className="flex justify-between">
-                <span className="text-muted-foreground">Phone</span>
+                <span className="text-muted-foreground">
+                  {t.branches.phoneHeader}
+                </span>
                 <span>{sale.customer_phone}</span>
               </p>
             ) : null}
             <p className="flex justify-between">
-              <span className="text-muted-foreground">Payment</span>
-              <span className="capitalize">{sale.payment_method}</span>
+              <span className="text-muted-foreground">
+                {t.sales.payment}
+              </span>
+              <span>
+                {
+                  t.purchases[
+                    sale.payment_method as
+                      | "cash"
+                      | "bkash"
+                      | "nagad"
+                      | "card"
+                      | "other"
+                  ]
+                }
+              </span>
             </p>
             {isReturned ? (
               <p className="pt-1 text-center font-bold uppercase tracking-wide text-destructive">
-                Returned
+                {t.sales.returned}
               </p>
             ) : null}
           </div>
@@ -113,13 +132,13 @@ export function InvoiceView({
             <thead>
               <tr className="border-y text-muted-foreground">
                 <th scope="col" className="py-2 pr-2 font-medium">
-                  Item
+                  {t.sales.item}
                 </th>
                 <th scope="col" className="py-2 text-right font-medium">
-                  Qty
+                  {t.sales.qty}
                 </th>
                 <th scope="col" className="py-2 text-right font-medium">
-                  Amount
+                  {t.subscription.amount}
                 </th>
               </tr>
             </thead>
@@ -132,7 +151,8 @@ export function InvoiceView({
                       {item.medicines.strength ? ` ${item.medicines.strength}` : ""}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Batch {item.batch_no} · {formatBDT(item.unit_price)} each
+                      {t.dashboard.batch} {item.batch_no} ·{" "}
+                      {formatBDT(item.unit_price)} {t.pos.each}
                     </span>
                   </td>
                   <td className="py-2 text-right">{item.quantity}</td>
@@ -144,25 +164,38 @@ export function InvoiceView({
 
           <dl className="mt-4 space-y-1 border-t pt-3">
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Subtotal</dt>
+              <dt className="text-muted-foreground">{t.pos.subtotal}</dt>
               <dd>{formatBDT(sale.subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Discount</dt>
+              <dt className="text-muted-foreground">{t.pos.discount}</dt>
               <dd>− {formatBDT(sale.discount)}</dd>
             </div>
             <div className="flex justify-between text-base font-bold">
-              <dt>Total</dt>
+              <dt>{t.sales.total}</dt>
               <dd>{formatBDT(sale.total)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Paid ({sale.payment_method})</dt>
+              <dt className="text-muted-foreground">
+                {t.sales.paid} (
+                {
+                  t.purchases[
+                    sale.payment_method as
+                      | "cash"
+                      | "bkash"
+                      | "nagad"
+                      | "card"
+                      | "other"
+                  ]
+                }
+                )
+              </dt>
               <dd>{formatBDT(sale.paid_amount)}</dd>
             </div>
           </dl>
 
           <p className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
-            Thank you. Please check your medicines before leaving.
+            {t.sales.thanks}
           </p>
         </CardContent>
       </Card>

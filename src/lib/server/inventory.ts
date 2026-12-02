@@ -63,7 +63,10 @@ export async function listBranches(): Promise<BranchRow[]> {
 }
 
 export type BatchWithMedicine = InventoryBatchRow & {
-  medicines: Pick<MedicineRow, "brand_name" | "generic_name" | "strength" | "dosage_form">;
+  medicines: Pick<
+    MedicineRow,
+    "brand_name" | "generic_name" | "strength" | "dosage_form" | "min_stock"
+  >;
 };
 
 export async function listBatches(): Promise<BatchWithMedicine[]> {
@@ -71,7 +74,7 @@ export async function listBatches(): Promise<BatchWithMedicine[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("inventory_batches")
-    .select("*, medicines(brand_name, generic_name, strength, dosage_form)")
+    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock)")
     .eq("organization_id", organization.id)
     .order("expiry_date", { ascending: true });
   if (error || !data) return [];
@@ -87,7 +90,7 @@ export async function getBatch(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("inventory_batches")
-    .select("*, medicines(brand_name, generic_name, strength, dosage_form)")
+    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock)")
     .eq("id", batchId)
     .eq("organization_id", organization.id)
     .single();

@@ -1,0 +1,112 @@
+import { createClient } from "@/lib/supabase/server";
+import { requireMembership } from "@/lib/server/membership";
+import type {
+  MedicineRow,
+  PurchaseReturnItemRow,
+  PurchaseReturnRow,
+  SaleReturnItemRow,
+  SaleReturnRow,
+} from "@/lib/supabase/database.types";
+
+/**
+ * Phase 14 read helpers (server only). Every query is scoped to the
+ * user's own organization, resolved from their authenticated
+ * membership — the browser never supplies an organization_id.
+ * RLS enforces the same scope in the database.
+ */
+
+export type SaleReturnItemWithMedicine = SaleReturnItemRow & {
+  medicines: Pick<
+    MedicineRow,
+    "brand_name" | "generic_name" | "strength" | "dosage_form"
+  >;
+};
+
+export type SaleReturnWithItems = SaleReturnRow & {
+  sale_return_items: SaleReturnItemWithMedicine[];
+};
+
+export type PurchaseReturnItemWithMedicine = PurchaseReturnItemRow & {
+  medicines: Pick<
+    MedicineRow,
+    "brand_name" | "generic_name" | "strength" | "dosage_form"
+  >;
+};
+
+export type PurchaseReturnWithItems = PurchaseReturnRow & {
+  purchase_return_items: PurchaseReturnItemWithMedicine[];
+};
+
+export async function listSaleReturns(
+  saleId: string,
+): Promise<SaleReturnWithItems[]> {
+  const { organization } = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sale_returns")
+    .select(
+      "*, sale_return_items(*, medicines(brand_name, generic_name, strength, dosage_form))",
+    )
+    .eq("sale_id", saleId)
+    .eq("organization_id", organization.id)
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data as unknown as SaleReturnWithItems[];
+}
+
+export async function listPurchaseReturns(
+  purchaseId: string,
+): Promise<PurchaseReturnWithItems[]> {
+  const { organization } = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("purchase_returns")
+    .select(
+      "*, purchase_return_items(*, medicines(brand_name, generic_name, strength, dosage_form))",
+    )
+    .eq("purchase_id", purchaseId)
+    .eq("organization_id", organization.id)
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data as unknown as PurchaseReturnWithItems[];
+}
+
+/** Total refunded for returns of the given sales (sale-date basis). */
+export async function getReturnsTotalForSaleIds(
+  saleIds: string[],
+): Promise<number> {
+  if (saleIds.length === 0) return 0;
+  const { organization } = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sale_returns")
+    .select("refund_amount")
+    .in("sale_id", saleIds)
+    .eq("organization_id", organization.id);
+  if (error || !data) return 0;
+  return data.reduce((sum, row) => sum + Number(row.refund_amount), 0);
+}
+
+/**
+ * Refunded totals per purchase, for the purchases list: a purchase's
+ * due is total − returned − paid. One query for the whole pharmacy —
+ * no per-row lookup. Returns an empty map on error (the list then
+ * shows the pre-return due, never crashes).
+ */
+export async function listPurchaseReturnTotals(): Promise<Map<string, number>> {
+  const { organization } = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("purchase_returns")
+    .select("purchase_id, refund_amount")
+    .eq("organization_id", organization.id);
+  const totals = new Map<string, number>();
+  if (error || !data) return totals;
+  for (const row of data) {
+    totals.set(
+      row.purchase_id,
+      (totals.get(row.purchase_id) ?? 0) + Number(row.refund_amount),
+    );
+  }
+  return totals;
+}

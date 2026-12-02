@@ -57,6 +57,11 @@ export async function signInAction(formData: FormData): Promise<ActionResult> {
       error: safeAuthError(error.message, "Could not log you in. Check your email and password."),
     };
   }
+  // An invited staff member logs in directly (not through the invite
+  // link): activate their 'invited' membership now, so the membership
+  // check below sees them. Best effort — a failure here just leaves
+  // the membership 'invited' and the redirect below still applies.
+  await supabase.rpc("activate_invited_membership");
   const membership = await getActiveMembershipForUser();
   if (!membership) redirect("/create-pharmacy");
   redirect("/dashboard");
@@ -163,6 +168,58 @@ export async function updatePasswordAction(
     };
   }
   redirect("/dashboard");
+}
+
+/**
+ * Change password from Settings — the signed-in user proves the
+ * current password first, so a stolen session alone cannot lock the
+ * owner out of their own account. No redirect: the user stays on
+ * Settings and sees the confirmation there.
+ */
+export async function changePasswordAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return notConfigured();
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  if (currentPassword.length === 0) {
+    return { ok: false, error: "Enter your current password." };
+  }
+  if (password.length < 8) {
+    return { ok: false, error: "Password must be at least 8 characters long." };
+  }
+  if (password !== confirmPassword) {
+    return { ok: false, error: "Passwords do not match." };
+  }
+  if (password === currentPassword) {
+    return {
+      ok: false,
+      error: "New password must be different from the current password.",
+    };
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) {
+    return { ok: false, error: "You must be signed in to change your password." };
+  }
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+  if (signInError) {
+    return { ok: false, error: "Current password is incorrect." };
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    return {
+      ok: false,
+      error: safeAuthError(error.message, "Could not update your password. Try again."),
+    };
+  }
+  return { ok: true, message: "Password updated." };
 }
 
 /**

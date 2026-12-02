@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { MedicineForm } from "@/components/inventory/medicine-form";
 import { AuthError, requirePermission } from "@/lib/server/membership";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /** Add a medicine (Phase 3) — Owner / Manager only. */
 export default async function NewMedicinePage() {
@@ -16,12 +17,13 @@ export default async function NewMedicinePage() {
     }
     throw error;
   }
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Add medicine"
-        description="Enter the medicine exactly as it is sold. Nothing is invented here."
+        title={t.inventory.addMedicine}
+        description={t.inventory.addMedicineDesc}
       />
       <Card className="max-w-2xl">
         <CardHeader>

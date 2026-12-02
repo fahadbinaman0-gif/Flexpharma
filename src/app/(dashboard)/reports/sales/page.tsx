@@ -6,6 +6,7 @@ import { listBranches } from "@/lib/server/inventory";
 import { parseReportParams } from "@/lib/server/report-filters";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Sales report (Phase 6). Daily and monthly sales for a date
@@ -27,12 +28,15 @@ export default async function SalesReportPage({
     getSalesSummary(branchId, from, to),
     getSalesByDay(branchId, from, to),
   ]);
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Daily & monthly sales"
-        description={`Completed sales from ${formatDateBD(from)} to ${formatDateBD(to)}. Returned sales are not counted.`}
+        title={t.reports.links.sales.title}
+        description={t.reports.salesDesc
+          .replace("{from}", formatDateBD(from))
+          .replace("{to}", formatDateBD(to))}
       />
       <ReportFilterForm
         action="/reports/sales"
@@ -41,10 +45,12 @@ export default async function SalesReportPage({
         branchId={branchId}
         branches={branches}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Gross sales</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.grossSales}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(summary.gross_sales)}
             </p>
@@ -52,7 +58,9 @@ export default async function SalesReportPage({
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Discounts</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.discountsLabel}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(summary.discounts)}
             </p>
@@ -60,7 +68,19 @@ export default async function SalesReportPage({
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Net sales</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.returnsLabel}
+            </p>
+            <p className="mt-1 text-2xl font-semibold">
+              {formatBDT(summary.returns)}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-sm text-muted-foreground">
+              {t.reports.netSales}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatBDT(summary.net_sales)}
             </p>
@@ -68,7 +88,9 @@ export default async function SalesReportPage({
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Sales</p>
+            <p className="text-sm text-muted-foreground">
+              {t.reports.salesCount}
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {summary.sale_count}
             </p>
@@ -78,7 +100,7 @@ export default async function SalesReportPage({
       {byDay.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No completed sales in this period.
+            {t.reports.noSalesPeriod}
           </CardContent>
         </Card>
       ) : (
@@ -87,11 +109,22 @@ export default async function SalesReportPage({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Day</th>
-                  <th className="px-4 py-3 text-right font-medium">Gross</th>
-                  <th className="px-4 py-3 text-right font-medium">Discounts</th>
-                  <th className="px-4 py-3 text-right font-medium">Net sales</th>
-                  <th className="px-4 py-3 text-right font-medium">Sales</th>
+                  <th className="px-4 py-3 font-medium">{t.reports.day}</th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.gross}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.discountsLabel}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.returnsLabel}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.netSales}
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    {t.reports.salesCount}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -103,6 +136,9 @@ export default async function SalesReportPage({
                     </td>
                     <td className="px-4 py-3 text-right">
                       {formatBDT(row.discounts)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {formatBDT(row.returns)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       {formatBDT(row.net_sales)}

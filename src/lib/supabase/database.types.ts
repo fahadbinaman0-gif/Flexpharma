@@ -89,11 +89,31 @@ export type MedicineRow = {
   barcode: string | null;
   pack_size: string | null;
   unit: string | null;
+  min_stock: number;
   data_source: string;
   last_verified_at: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type MedicineCatalogRow = {
+  id: string;
+  system:
+    | "allopathic"
+    | "ayurvedic"
+    | "herbal"
+    | "homeopathic_biochemic"
+    | "unani";
+  brand_name: string;
+  generic_name: string | null;
+  strength: string | null;
+  dosage_form: string | null;
+  manufacturer: string | null;
+  retail_price: number | null;
+  use_for: "Human" | "Animal" | null;
+  source_ref: string | null;
+  created_at: string;
 };
 
 export type InventoryBatchRow = {
@@ -141,6 +161,28 @@ export type SupplierRow = {
   updated_at: string;
 };
 
+export type CustomerRow = {
+  id: string;
+  organization_id: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  notes: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OrganizationModuleAccessRow = {
+  id: string;
+  organization_id: string;
+  role: string;
+  module: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type PurchaseRow = {
   id: string;
   organization_id: string;
@@ -166,8 +208,61 @@ export type PurchaseItemRow = {
   batch_no: string;
   expiry_date: string;
   quantity: number;
+  quantity_returned: number;
   purchase_price: number;
   selling_price: number;
+  line_total: number;
+  created_at: string;
+};
+
+export type SaleReturnRow = {
+  id: string;
+  organization_id: string;
+  branch_id: string;
+  sale_id: string;
+  condition: "good" | "damaged";
+  refund_amount: number;
+  refund_method: string;
+  note: string | null;
+  idempotency_key: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type SaleReturnItemRow = {
+  id: string;
+  sale_return_id: string;
+  sale_item_id: string;
+  medicine_id: string;
+  batch_id: string;
+  quantity: number;
+  unit_price: number;
+  purchase_price: number;
+  line_total: number;
+  created_at: string;
+};
+
+export type PurchaseReturnRow = {
+  id: string;
+  organization_id: string;
+  branch_id: string;
+  purchase_id: string;
+  refund_amount: number;
+  note: string | null;
+  idempotency_key: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type PurchaseReturnItemRow = {
+  id: string;
+  purchase_return_id: string;
+  purchase_item_id: string;
+  medicine_id: string;
+  batch_id: string;
+  batch_no: string;
+  quantity: number;
+  purchase_price: number;
   line_total: number;
   created_at: string;
 };
@@ -225,6 +320,7 @@ export type SaleRow = {
   payment_method: PaymentMethod;
   customer_name: string | null;
   customer_phone: string | null;
+  customer_id: string | null;
   sold_by: string | null;
   idempotency_key: string;
   created_at: string;
@@ -237,6 +333,7 @@ export type SaleItemRow = {
   batch_id: string;
   batch_no: string;
   quantity: number;
+  quantity_returned: number;
   unit_price: number;
   line_total: number;
   created_at: string;
@@ -357,6 +454,7 @@ export type Database = {
               | "barcode"
               | "pack_size"
               | "unit"
+              | "min_stock"
               | "data_source"
               | "last_verified_at"
               | "is_active"
@@ -373,6 +471,7 @@ export type Database = {
             | "barcode"
             | "pack_size"
             | "unit"
+            | "min_stock"
             | "data_source"
             | "last_verified_at"
             | "is_active"
@@ -387,6 +486,27 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      medicine_catalog: {
+        Row: MedicineCatalogRow;
+        Insert: Pick<
+          MedicineCatalogRow,
+          "system" | "brand_name"
+        > &
+          Partial<
+            Pick<
+              MedicineCatalogRow,
+              | "generic_name"
+              | "strength"
+              | "dosage_form"
+              | "manufacturer"
+              | "retail_price"
+              | "use_for"
+              | "source_ref"
+            >
+          >;
+        Update: never;
+        Relationships: [];
       };
       inventory_batches: {
         Row: InventoryBatchRow;
@@ -457,6 +577,43 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "suppliers_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customers: {
+        Row: CustomerRow;
+        Insert: Pick<CustomerRow, "organization_id" | "name"> &
+          Partial<
+            Pick<CustomerRow, "phone" | "address" | "notes" | "is_active">
+          >;
+        Update: Partial<
+          Pick<CustomerRow, "name" | "phone" | "address" | "notes" | "is_active">
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "customers_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      organization_module_access: {
+        Row: OrganizationModuleAccessRow;
+        Insert: Pick<
+          OrganizationModuleAccessRow,
+          "organization_id" | "role" | "module"
+        > &
+          Partial<Pick<OrganizationModuleAccessRow, "enabled">>;
+        Update: Partial<Pick<OrganizationModuleAccessRow, "enabled">>;
+        Relationships: [
+          {
+            foreignKeyName: "organization_module_access_organization_id_fkey";
             columns: ["organization_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
@@ -550,6 +707,30 @@ export type Database = {
           },
         ];
       };
+      sale_returns: {
+        Row: SaleReturnRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      sale_return_items: {
+        Row: SaleReturnItemRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      purchase_returns: {
+        Row: PurchaseReturnRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      purchase_return_items: {
+        Row: PurchaseReturnItemRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       expenses: {
         Row: ExpenseRow;
         Insert: Pick<
@@ -606,6 +787,42 @@ export type Database = {
       organization_role: {
         Args: { p_organization_id: string };
         Returns: string | null;
+      };
+      invite_member: {
+        Args: {
+          p_organization_id: string;
+          p_user_id: string;
+          p_role: string;
+        };
+        Returns: undefined;
+      };
+      add_staff_member: {
+        Args: {
+          p_organization_id: string;
+          p_user_id: string;
+          p_role: string;
+        };
+        Returns: undefined;
+      };
+      activate_invited_membership: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+      list_org_members: {
+        Args: { p_organization_id: string };
+        Returns: {
+          membership_id: string;
+          user_id: string;
+          email: string;
+          full_name: string | null;
+          role: string;
+          status: string;
+          created_at: string;
+        }[];
+      };
+      set_default_branch: {
+        Args: { p_branch_id: string };
+        Returns: undefined;
       };
       is_platform_admin: {
         Args: Record<string, never>;
@@ -714,11 +931,29 @@ export type Database = {
           p_customer_name?: string | null;
           p_customer_phone?: string | null;
           p_idempotency_key?: string | null;
+          p_customer_id?: string | null;
         };
         Returns: string;
       };
       reverse_sale: {
         Args: { p_sale_id: string };
+        Returns: string;
+      };
+      create_sale_return: {
+        Args: {
+          p_sale_id: string;
+          p_items: unknown;
+          p_condition?: string | null;
+          p_idempotency_key?: string | null;
+        };
+        Returns: string;
+      };
+      create_purchase_return: {
+        Args: {
+          p_purchase_id: string;
+          p_items: unknown;
+          p_idempotency_key?: string | null;
+        };
         Returns: string;
       };
       supplier_balances: {
@@ -727,6 +962,46 @@ export type Database = {
           supplier_id: string;
           outstanding: number;
         }[];
+      };
+      customer_balances: {
+        Args: { p_organization_id: string };
+        Returns: {
+          customer_id: string;
+          outstanding: number;
+        }[];
+      };
+      catalog_stats: {
+        Args: Record<string, never>;
+        Returns: {
+          system: string;
+          medicine_count: number;
+        }[];
+      };
+      public_catalog_count: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      search_catalog_smart: {
+        Args: {
+          p_term: string;
+          p_system: string | null;
+          p_limit: number;
+        };
+        Returns: MedicineCatalogRow[];
+      };
+      sale_due: {
+        Args: { p_sale_id: string };
+        Returns: number;
+      };
+      record_due_payment: {
+        Args: {
+          p_sale_id: string;
+          p_method: string;
+          p_amount: number;
+          p_note?: string | null;
+          p_idempotency_key?: string | null;
+        };
+        Returns: string;
       };
       submit_subscription_payment: {
         Args: {
@@ -770,6 +1045,10 @@ export type Database = {
         Args: { p_payment_id: string; p_approve: boolean };
         Returns: string;
       };
+      set_subscription_end: {
+        Args: { p_organization_id: string; p_new_end_date: string };
+        Returns: string;
+      };
       list_platform_audit_log: {
         Args: { p_limit?: number | null };
         Returns: {
@@ -804,6 +1083,7 @@ export type Database = {
         Returns: {
           gross_sales: number;
           discounts: number;
+          returns: number;
           net_sales: number;
           sale_count: number;
           cogs: number;
@@ -821,6 +1101,7 @@ export type Database = {
           day: string;
           gross_sales: number;
           discounts: number;
+          returns: number;
           net_sales: number;
           sale_count: number;
         }[];
@@ -835,11 +1116,55 @@ export type Database = {
         Returns: {
           gross_sales: number;
           discounts: number;
+          returns: number;
           net_sales: number;
           cogs: number;
           gross_profit: number;
           expenses: number;
           net_profit: number;
+        }[];
+      };
+      report_top_selling: {
+        Args: {
+          p_organization_id: string;
+          p_branch_id?: string | null;
+          p_from: string;
+          p_to: string;
+          p_limit?: number;
+        };
+        Returns: {
+          medicine_id: string;
+          brand_name: string;
+          strength: string | null;
+          units_sold: number;
+          revenue: number;
+        }[];
+      };
+      report_stock_summary: {
+        Args: {
+          p_organization_id: string;
+          p_branch_id?: string | null;
+        };
+        Returns: {
+          total_batches: number;
+          total_units: number;
+          in_stock: number;
+          low_stock: number;
+          out_of_stock: number;
+          expired: number;
+        }[];
+      };
+      report_payment_summary: {
+        Args: {
+          p_organization_id: string;
+          p_branch_id?: string | null;
+          p_from: string;
+          p_to: string;
+        };
+        Returns: {
+          received: number;
+          paid_out: number;
+          outstanding: number;
         }[];
       };
       report_purchases_summary: {

@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { listPurchases } from "@/lib/server/purchases";
+import { listPurchaseReturnTotals } from "@/lib/server/returns";
 import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Purchases list (Phase 4). Draft purchases change no stock —
@@ -15,20 +18,24 @@ import { formatDateBD } from "@/lib/dates";
  * Staff can view; only Owner / Manager can create.
  */
 export default async function PurchasesPage() {
-  const purchases = await listPurchases();
+  const [purchases, returnTotals] = await Promise.all([
+    listPurchases(),
+    listPurchaseReturnTotals(),
+  ]);
   const role = await getCurrentRole();
   const canManage = canPerform(role, "purchases.manage");
+  const t = await getServerDictionary();
 
   return (
     <div>
       <PageHeader
-        title="Purchases"
-        description="Buy stock from suppliers. Confirmed purchases increase stock through stock movements, in one transaction."
+        title={t.pages.purchases.title}
+        description={t.pages.purchases.description}
         actions={
           canManage ? (
             <Button asChild>
               <Link href="/purchases/new">
-                <Plus className="size-4" aria-hidden="true" /> New purchase
+                <Plus className="size-4" aria-hidden="true" /> {t.purchases.addPurchase}
               </Link>
             </Button>
           ) : undefined
@@ -38,7 +45,7 @@ export default async function PurchasesPage() {
       {purchases.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No purchases yet. Create your first purchase to fill the shelves.
+            {t.purchases.noPurchases}
           </CardContent>
         </Card>
       ) : (
@@ -48,27 +55,34 @@ export default async function PurchasesPage() {
               <thead>
                 <tr className="border-b text-muted-foreground">
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Invoice
+                    {t.purchases.invoiceNo}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Supplier
+                    {t.purchases.supplier}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Date
+                    {t.purchases.purchaseDate}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Status
+                    {t.purchases.status}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium text-right">
-                    Total
+                    {t.purchases.total}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium text-right">
-                    Due
+                    {t.purchases.due}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {purchases.map((purchase) => (
+                {purchases.map((purchase) => {
+                  // Due is total − returned − paid (Phase 14): the list
+                  // used to ignore returns and overstate what is owed.
+                  const due =
+                    Number(purchase.total) -
+                    (returnTotals.get(purchase.id) ?? 0) -
+                    Number(purchase.paid_amount);
+                  return (
                   <tr key={purchase.id} className="border-b last:border-0">
                     <td className="px-4 py-3">
                       <Link
@@ -82,15 +96,34 @@ export default async function PurchasesPage() {
                     <td className="px-4 py-3">
                       {formatDateBD(purchase.created_at)}
                     </td>
-                    <td className="px-4 py-3 capitalize">{purchase.status}</td>
+                    <td className="px-4 py-3">
+                      <Badge
+                        variant={
+                          purchase.status === "draft"
+                            ? "secondary"
+                            : purchase.status === "confirmed"
+                              ? "default"
+                              : "destructive"
+                        }
+                      >
+                        {purchase.status === "draft"
+                          ? t.purchases.draft
+                          : purchase.status === "confirmed"
+                            ? t.purchases.confirmed
+                            : t.purchases.reversed}
+                      </Badge>
+                    </td>
                     <td className="px-4 py-3 text-right">
                       {formatBDT(purchase.total)}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      {formatBDT(purchase.total - purchase.paid_amount)}
+                    <td
+                      className={`px-4 py-3 text-right ${due > 0 ? "font-medium text-red-700" : "text-muted-foreground"}`}
+                    >
+                      {formatBDT(due)}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
