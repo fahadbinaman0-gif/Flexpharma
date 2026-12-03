@@ -5,7 +5,7 @@ import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBDT } from "@/lib/money";
-import { formatDateTimeBD } from "@/lib/dates";
+import { formatDateBD, formatTimeBD } from "@/lib/dates";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { SaleWithItems } from "@/lib/server/sales";
 
@@ -24,6 +24,7 @@ export function InvoiceView({
   proprietorName,
   pharmacyEmail,
   branchName,
+  qrDataUrl,
 }: {
   sale: SaleWithItems;
   pharmacyName: string;
@@ -33,6 +34,9 @@ export function InvoiceView({
   proprietorName?: string | null;
   pharmacyEmail?: string | null;
   branchName: string;
+  /** QR image (data URL) drawn on the server; omitted when the
+   * invoice is rendered without one. */
+  qrDataUrl?: string;
 }) {
   const { t } = useLanguage();
   const [format, setFormat] = useState<"thermal" | "a4">("thermal");
@@ -79,6 +83,9 @@ export function InvoiceView({
       >
         <CardContent className="pt-6 text-sm">
           <div className="text-center">
+            <p className="text-base font-bold uppercase tracking-wide">
+              {t.sales.invoice}
+            </p>
             <p className="text-base font-bold">{pharmacyName}</p>
             {pharmacyAddress ? <p className="text-muted-foreground">{pharmacyAddress}</p> : null}
             {branchName || pharmacyPhone ? (
@@ -104,14 +111,16 @@ export function InvoiceView({
             ) : null}
           </div>
 
-          <div className="mt-4 space-y-0.5 border-t pt-3">
+          <div className="mt-4 space-y-0.5 border-t border-dashed pt-3">
+            <p className="text-center font-medium">{sale.invoice_no}</p>
             <p className="flex justify-between">
-              <span className="text-muted-foreground">{t.sales.invoice}</span>
-              <span className="font-medium">{sale.invoice_no}</span>
-            </p>
-            <p className="flex justify-between">
-              <span className="text-muted-foreground">{t.sales.date}</span>
-              <span>{formatDateTimeBD(sale.created_at)}</span>
+              <span>
+                <span className="text-muted-foreground">
+                  {t.sales.date}:{" "}
+                </span>
+                {formatDateBD(sale.created_at)}
+              </span>
+              <span>{formatTimeBD(sale.created_at)}</span>
             </p>
             <p className="flex justify-between">
               <span className="text-muted-foreground">
@@ -221,6 +230,13 @@ export function InvoiceView({
               <dd>{formatBDT(sale.paid_amount)}</dd>
             </div>
           </dl>
+
+          {qrDataUrl ? (
+            <div className="mt-4 flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the QR is a generated data URL; next/image cannot optimize it. */}
+              <img src={qrDataUrl} alt="" className="h-[120px] w-[120px]" />
+            </div>
+          ) : null}
 
           <p className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
             {t.sales.thanks}
