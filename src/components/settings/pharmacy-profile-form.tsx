@@ -16,7 +16,8 @@ import { updatePharmacyProfileAction } from "@/lib/server/settings-actions";
 
 /**
  * Pharmacy profile form (Settings) — the Owner edits the pharmacy's
- * name, phone and address. Stays on the page after saving.
+ * name, phone, address, drug license, proprietor, email and opening
+ * hours. Stays on the page after saving.
  */
 export function PharmacyProfileForm({
   defaultValues,
@@ -83,6 +84,26 @@ export function PharmacyProfileForm({
         "address",
         t.pages.settings.address,
         <Input id="address" {...register("address")} />,
+      )}
+      {field(
+        "drugLicense",
+        t.pages.settings.drugLicense,
+        <Input id="drugLicense" {...register("drugLicense")} />,
+      )}
+      {field(
+        "proprietor",
+        t.pages.settings.proprietor,
+        <Input id="proprietor" {...register("proprietor")} />,
+      )}
+      {field(
+        "email",
+        t.pages.settings.email,
+        <Input id="email" inputMode="email" {...register("email")} />,
+      )}
+      {field(
+        "openingHours",
+        t.pages.settings.openingHours,
+        <Input id="openingHours" {...register("openingHours")} />,
       )}
       {error ? (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">

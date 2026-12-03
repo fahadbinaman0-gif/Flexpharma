@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Menu, UserRound } from "lucide-react";
 import { LanguageToggle } from "@/components/layout/language-toggle";
-import { LogoutButton } from "@/components/layout/logout-button";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export function TopBar({
@@ -58,7 +58,7 @@ export function TopBar({
       <LanguageToggle />
 
       {userEmail ? (
-        <LogoutButton
+        <AccountMenu
           email={userEmail}
           displayName={pharmacyName}
           avatarUrl={avatarUrl}

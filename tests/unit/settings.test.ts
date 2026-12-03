@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   accountProfileSchema,
@@ -63,6 +63,51 @@ describe("Settings — validation", () => {
         pharmacyName: "Faiyans pharmacy",
         phone: "01833444710",
         address: "Cum",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a pharmacy profile with drug license, proprietor, email and opening hours", () => {
+    expect(
+      pharmacyProfileSchema.safeParse({
+        pharmacyName: "Flexpharma Medicine",
+        phone: "01862685903",
+        address: "Nandirchar",
+        drugLicense: "DL-12345",
+        proprietor: "Fahad Bin Aman",
+        email: "flexpharmabd@gmail.com",
+        openingHours: "9:00 AM - 10:00 PM",
+      }).success,
+    ).toBe(true);
+    // All four new fields are optional — blank is fine.
+    expect(
+      pharmacyProfileSchema.safeParse({
+        pharmacyName: "Flexpharma Medicine",
+        phone: "01862685903",
+        address: "Nandirchar",
+        drugLicense: "",
+        proprietor: "",
+        email: "",
+        openingHours: "",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("refuses a bad pharmacy email and a too-long drug license", () => {
+    expect(
+      pharmacyProfileSchema.safeParse({
+        pharmacyName: "Flexpharma Medicine",
+        phone: "01862685903",
+        address: "Nandirchar",
+        email: "not-an-email",
+      }).success,
+    ).toBe(false);
+    expect(
+      pharmacyProfileSchema.safeParse({
+        pharmacyName: "Flexpharma Medicine",
+        phone: "01862685903",
+        address: "Nandirchar",
+        drugLicense: "x".repeat(51),
       }).success,
     ).toBe(false);
   });
@@ -192,6 +237,44 @@ describe("Settings — actions and page", () => {
     expect(migration0033).toContain("auth.uid()");
   });
 
+  it("migration 0034 adds drug license, proprietor, email and opening hours to organizations", () => {
+    const migration0034 = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../supabase/migrations/0034_pharmacy_profile_fields.sql",
+      ),
+      "utf8",
+    );
+    expect(migration0034).toContain("drug_license_no text");
+    expect(migration0034).toContain("proprietor_name text");
+    expect(migration0034).toContain("email text");
+    expect(migration0034).toContain("opening_hours text");
+    expect(migration0034).toContain("public.organizations");
+  });
+
+  it("the profile action writes the new columns, blank as null", () => {
+    expect(settingsActions).toContain("drug_license_no");
+    expect(settingsActions).toContain("proprietor_name");
+    expect(settingsActions).toContain("opening_hours");
+    expect(settingsActions).toContain("parsed.data.drugLicense || null");
+    expect(settingsActions).toContain("parsed.data.email || null");
+  });
+
+  it("the pharmacy form shows the four new fields", () => {
+    const form = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/settings/pharmacy-profile-form.tsx",
+      ),
+      "utf8",
+    );
+    for (const id of ["drugLicense", "proprietor", "email", "openingHours"]) {
+      expect(form).toContain(`"${id}"`);
+    }
+    expect(form).toContain("t.pages.settings.drugLicense");
+    expect(form).toContain("t.pages.settings.openingHours");
+  });
+
   it("the account action validates and uploads the photo before saving", () => {
     // JPG/PNG/WebP only, max 2 MB, one file per user at
     // <user-id>/avatar.<ext> in the avatars bucket; a failed upload
@@ -221,21 +304,47 @@ describe("Settings — actions and page", () => {
   });
 
   it("the top bar shows the profile photo when one is set", () => {
-    const logoutButton = readFileSync(
+    const accountMenu = readFileSync(
       path.resolve(
         __dirname,
-        "../../src/components/layout/logout-button.tsx",
+        "../../src/components/layout/account-menu.tsx",
       ),
       "utf8",
     );
-    expect(logoutButton).toContain("avatarUrl");
-    expect(logoutButton).toContain('from "next/image"');
-    expect(logoutButton).toContain("rounded-full object-cover");
+    expect(accountMenu).toContain("avatarUrl");
+    expect(accountMenu).toContain('from "next/image"');
+    expect(accountMenu).toContain("rounded-full object-cover");
     const settingsServer = readFileSync(
       path.resolve(__dirname, "../../src/lib/server/settings.ts"),
       "utf8",
     );
     expect(settingsServer).toContain("address, avatar_url");
+  });
+
+  it("the top-bar photo links to the pharmacy profile; log out is a separate button", () => {
+    const accountMenu = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/account-menu.tsx",
+      ),
+      "utf8",
+    );
+    // The photo sits inside a link to the pharmacy profile…
+    expect(accountMenu).toContain('profileHref = "/settings/profile"');
+    expect(accountMenu).toContain("href={profileHref}");
+    // …and the sign-out call sits on its own <button>, not on the link.
+    expect(accountMenu).toContain("signOutAction");
+    expect(accountMenu).toContain("<button");
+    expect(accountMenu).not.toContain("LogoutButton");
+    // The old one-button chip is gone.
+    expect(
+      existsSync(
+        path.resolve(
+          __dirname,
+          "../../src/components/layout/logout-button.tsx",
+        ),
+      ),
+    ).toBe(false);
   });
 
   it("the settings hub links to a sub-page per section", () => {

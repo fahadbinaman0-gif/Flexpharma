@@ -8,11 +8,35 @@ import { todayDhakaISO } from "@/lib/dates";
  * validation is never trusted as security.
  */
 
-/** Pharmacy profile: the Owner edits the organization's name/phone/address. */
+/**
+ * Pharmacy profile: the Owner edits the organization's name, phone,
+ * address, drug license, proprietor, email and opening hours. Only
+ * name, phone and address are required — the rest are optional and
+ * stay blank until the user fills them in. Blank optionals arrive
+ * as "" from the form; the action stores them as null.
+ */
 export const pharmacyProfileSchema = z.object({
   pharmacyName: z.string().trim().min(2, "Enter your pharmacy name").max(120),
   phone: bdPhone,
   address: z.string().trim().min(5, "Enter your pharmacy address").max(300),
+  drugLicense: z
+    .string()
+    .trim()
+    .max(50, "Drug license number is too long")
+    .optional(),
+  proprietor: z
+    .string()
+    .trim()
+    .max(120, "Proprietor name is too long")
+    .optional(),
+  email: z
+    .union([z.literal(""), z.string().trim().email("Enter a valid email")])
+    .optional(),
+  openingHours: z
+    .string()
+    .trim()
+    .max(120, "Opening hours is too long")
+    .optional(),
 });
 
 export type PharmacyProfileFormValues = z.infer<typeof pharmacyProfileSchema>;

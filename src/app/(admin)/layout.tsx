@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
-import { LogoutButton } from "@/components/layout/logout-button";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { AuthError } from "@/lib/server/membership";
 import { requirePlatformAdmin } from "@/lib/server/platform-admin";
 
@@ -62,7 +62,9 @@ export default async function AdminLayout({
               </p>
             </div>
           </Link>
-          {email ? <LogoutButton email={email} /> : null}
+          {email ? (
+            <AccountMenu email={email} profileHref="/admin" />
+          ) : null}
         </div>
         <AdminNav />
       </header>

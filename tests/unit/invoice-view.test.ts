@@ -37,4 +37,13 @@ describe("Invoice view", () => {
       "!item.medicines.brand_name.endsWith(",
     );
   });
+
+  it("shows drug license, proprietor and email on the invoice when set, and hides them when blank", () => {
+    expect(invoiceView).toContain("t.sales.drugLicense");
+    expect(invoiceView).toContain("t.sales.proprietor");
+    expect(invoiceView).toContain("{drugLicense ? (");
+    expect(invoiceView).toContain("{proprietorName ? (");
+    expect(invoiceView).toContain("{pharmacyEmail ? (");
+    expect(invoiceView).toContain("drugLicense?: string | null");
+  });
 });

@@ -33,6 +33,10 @@ export async function updatePharmacyProfileAction(
       pharmacyName: formData.get("pharmacyName"),
       phone: formData.get("phone"),
       address: formData.get("address"),
+      drugLicense: formData.get("drugLicense") ?? undefined,
+      proprietor: formData.get("proprietor") ?? undefined,
+      email: formData.get("email") ?? undefined,
+      openingHours: formData.get("openingHours") ?? undefined,
     });
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message };
@@ -44,6 +48,10 @@ export async function updatePharmacyProfileAction(
         name: parsed.data.pharmacyName,
         phone: parsed.data.phone,
         address: parsed.data.address,
+        drug_license_no: parsed.data.drugLicense || null,
+        proprietor_name: parsed.data.proprietor || null,
+        email: parsed.data.email || null,
+        opening_hours: parsed.data.openingHours || null,
       })
       .eq("id", organization.id);
     if (error) return { ok: false, error: "Could not save the pharmacy profile." };

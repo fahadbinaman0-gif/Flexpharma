@@ -65,10 +65,10 @@ describe("Brand link home", () => {
   });
 
   it("the account button shows the pharmacy name, not the email", () => {
-    const logoutButton = readFileSync(
+    const accountMenu = readFileSync(
       path.resolve(
         __dirname,
-        "../../src/components/layout/logout-button.tsx",
+        "../../src/components/layout/account-menu.tsx",
       ),
       "utf8",
     );
@@ -76,7 +76,7 @@ describe("Brand link home", () => {
       path.resolve(__dirname, "../../src/app/(dashboard)/layout.tsx"),
       "utf8",
     );
-    expect(logoutButton).toContain("{displayName ?? email}");
+    expect(accountMenu).toContain("{displayName ?? email}");
     expect(topBar).toContain("displayName={pharmacyName}");
     expect(dashboardLayout).toContain(
       "pharmacyName={profile?.name ?? null}",

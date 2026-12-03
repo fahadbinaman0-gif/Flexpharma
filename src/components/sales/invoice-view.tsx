@@ -20,12 +20,18 @@ export function InvoiceView({
   pharmacyName,
   pharmacyPhone,
   pharmacyAddress,
+  drugLicense,
+  proprietorName,
+  pharmacyEmail,
   branchName,
 }: {
   sale: SaleWithItems;
   pharmacyName: string;
   pharmacyPhone: string;
   pharmacyAddress: string | null;
+  drugLicense?: string | null;
+  proprietorName?: string | null;
+  pharmacyEmail?: string | null;
   branchName: string;
 }) {
   const { t } = useLanguage();
@@ -82,6 +88,19 @@ export function InvoiceView({
                   : ""}
                 {pharmacyPhone}
               </p>
+            ) : null}
+            {drugLicense ? (
+              <p className="text-muted-foreground">
+                {t.sales.drugLicense}: {drugLicense}
+              </p>
+            ) : null}
+            {proprietorName ? (
+              <p className="text-muted-foreground">
+                {t.sales.proprietor}: {proprietorName}
+              </p>
+            ) : null}
+            {pharmacyEmail ? (
+              <p className="text-muted-foreground">{pharmacyEmail}</p>
             ) : null}
           </div>
 

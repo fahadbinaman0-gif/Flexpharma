@@ -29,6 +29,10 @@ export default async function SettingsProfilePage() {
               pharmacyName: profile.name,
               phone: profile.phone,
               address: profile.address,
+              drugLicense: profile.drug_license_no ?? "",
+              proprietor: profile.proprietor_name ?? "",
+              email: profile.email ?? "",
+              openingHours: profile.opening_hours ?? "",
             }}
           />
         </CardContent>

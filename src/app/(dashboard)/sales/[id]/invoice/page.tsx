@@ -46,6 +46,9 @@ export default async function InvoicePage({
         pharmacyName={organization.name}
         pharmacyPhone={organization.phone}
         pharmacyAddress={organization.address}
+        drugLicense={organization.drug_license_no}
+        proprietorName={organization.proprietor_name}
+        pharmacyEmail={organization.email}
         branchName={branch?.name ?? ""}
       />
     </div>

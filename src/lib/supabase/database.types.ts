@@ -35,6 +35,10 @@ export type OrganizationRow = {
   name: string;
   phone: string;
   address: string;
+  drug_license_no: string | null;
+  proprietor_name: string | null;
+  email: string | null;
+  opening_hours: string | null;
   status: OrganizationStatus;
   created_at: string;
   updated_at: string;
@@ -63,7 +67,18 @@ export type MembershipRow = {
 
 /** A membership joined with its organization (what server code works with). */
 export type MembershipWithOrganization = MembershipRow & {
-  organizations: Pick<OrganizationRow, "id" | "name" | "phone" | "address" | "status">;
+  organizations: Pick<
+    OrganizationRow,
+    | "id"
+    | "name"
+    | "phone"
+    | "address"
+    | "drug_license_no"
+    | "proprietor_name"
+    | "email"
+    | "opening_hours"
+    | "status"
+  >;
 };
 
 export type PlatformAdminRow = {
@@ -417,7 +432,19 @@ export type Database = {
         Row: OrganizationRow;
         Insert: Pick<OrganizationRow, "name" | "phone" | "address"> &
           Partial<Pick<OrganizationRow, "status">>;
-        Update: Partial<Pick<OrganizationRow, "name" | "phone" | "address" | "status">>;
+        Update: Partial<
+          Pick<
+            OrganizationRow,
+            | "name"
+            | "phone"
+            | "address"
+            | "drug_license_no"
+            | "proprietor_name"
+            | "email"
+            | "opening_hours"
+            | "status"
+          >
+        >;
         Relationships: [];
       };
       branches: {
