@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // pdfkit loads its standard fonts from its own package directory at
+  // runtime; bundling it breaks that lookup (HTTP 500 on /i/[id]),
+  // so it stays external to the server bundle.
+  serverExternalPackages: ["pdfkit"],
   images: {
     // Profile photos live in the public "avatars" Supabase Storage
     // bucket (migration 0033) and are shown with next/image.

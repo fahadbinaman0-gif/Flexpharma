@@ -480,6 +480,8 @@ const en = {
   sales: {
     newSale: "New sale",
     noSales: "No sales yet. Open the POS to make the first sale.",
+    searchPlaceholder: "Search invoice, customer or phone…",
+    noSearchResults: "No sales match that search.",
     invoice: "Invoice",
     saleTitle: "Sale",
     invoiceDesc: "Thermal 80mm or A4 — choose the format, then print.",
@@ -1422,6 +1424,8 @@ const bn: Dictionary = {
   sales: {
     newSale: "নতুন বিক্রয়",
     noSales: "এখনো বিক্রয় হয়নি। প্রথম বিক্রয় করতে POS খুলুন।",
+    searchPlaceholder: "ইনভয়েস, কাস্টমার বা ফোন দিয়ে খুঁজুন…",
+    noSearchResults: "এই খোঁজে কোনো বিক্রি পাওয়া যায়নি।",
     invoice: "ইনভয়েস",
     saleTitle: "বিক্রয়",
     invoiceDesc: "থার্মাল ৮০ মিমি বা A4 — ফরম্যাট বেছে নিন, তারপর প্রিন্ট করুন।",

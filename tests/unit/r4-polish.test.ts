@@ -18,9 +18,11 @@ describe("R4 polish", () => {
   });
 
   it("sales list shows the status as a badge", () => {
-    const page = read("src/app/(dashboard)/sales/page.tsx");
-    expect(page).toContain("<Badge");
-    expect(page).toContain('"destructive"');
+    // The table moved into SalesLiveSearch when search was added;
+    // the badge still renders on every sales row.
+    const list = read("src/components/sales/sales-live-search.tsx");
+    expect(list).toContain("<Badge");
+    expect(list).toContain('"destructive"');
   });
 
   it("purchases list shows the status as a badge and a returns-aware due", () => {

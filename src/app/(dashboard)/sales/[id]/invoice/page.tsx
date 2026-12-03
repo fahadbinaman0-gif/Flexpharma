@@ -4,7 +4,6 @@ import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { InvoiceView } from "@/components/sales/invoice-view";
-import { invoiceQrText } from "@/lib/invoice-qr";
 import { getSale } from "@/lib/server/sales";
 import { listBranches } from "@/lib/server/inventory";
 import { requireMembership } from "@/lib/server/membership";
@@ -29,18 +28,16 @@ export default async function InvoicePage({
   if (!sale) notFound();
   const branch = branches.find((b) => b.id === sale.branch_id);
   const t = await getServerDictionary();
-  // The QR is drawn on the server so it prints with the invoice —
-  // no third-party QR service ever sees the sale.
-  const qrDataUrl = await QRCode.toDataURL(
-    invoiceQrText({
-      pharmacyName: organization.name,
-      invoiceNo: sale.invoice_no,
-      createdAt: sale.created_at,
-      total: sale.total,
-      paidAmount: sale.paid_amount,
-    }),
-    { width: 160, margin: 1, errorCorrectionLevel: "M" },
-  );
+  // The QR points at the public invoice PDF (/i/[id]) and is drawn
+  // on the server so it prints with the invoice — no third-party QR
+  // service ever sees the sale.
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://flexpharma.vercel.app";
+  const qrDataUrl = await QRCode.toDataURL(`${appUrl}/i/${sale.id}`, {
+    width: 160,
+    margin: 1,
+    errorCorrectionLevel: "M",
+  });
 
   return (
     <div>

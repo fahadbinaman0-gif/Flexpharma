@@ -42,6 +42,10 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/auth/callback",
+  // Public invoice PDF: a scanned QR opens the receipt's PDF with no
+  // login. The sale's random UUID in the URL is the only key; the
+  // route itself returns one sale only, never a list.
+  "/i",
 ];
 
 function isPublicPath(pathname: string): boolean {
