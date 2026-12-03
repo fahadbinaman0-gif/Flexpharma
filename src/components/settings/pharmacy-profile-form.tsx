@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OpeningHoursField } from "@/components/settings/opening-hours-field";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   pharmacyProfileSchema,
@@ -32,6 +33,7 @@ export function PharmacyProfileForm({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<PharmacyProfileFormValues>({
     resolver: zodResolver(pharmacyProfileSchema),
@@ -100,11 +102,28 @@ export function PharmacyProfileForm({
         t.pages.settings.email,
         <Input id="email" inputMode="email" {...register("email")} />,
       )}
-      {field(
-        "openingHours",
-        t.pages.settings.openingHours,
-        <Input id="openingHours" {...register("openingHours")} />,
-      )}
+      <Controller
+        name="openingHours"
+        control={control}
+        render={({ field }) => (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="openingHours">
+              {t.pages.settings.openingHours}
+            </Label>
+            <OpeningHoursField
+              id="openingHours"
+              value={field.value ?? ""}
+              onChange={field.onChange}
+              ariaInvalid={!!errors.openingHours}
+            />
+            {errors.openingHours ? (
+              <p role="alert" className="text-xs text-destructive">
+                {errors.openingHours.message}
+              </p>
+            ) : null}
+          </div>
+        )}
+      />
       {error ? (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <CircleAlert className="size-4" aria-hidden="true" /> {error}

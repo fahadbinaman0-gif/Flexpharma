@@ -5,7 +5,10 @@ import {
   formatDateBD,
   formatDateTimeBD,
   formatTimeBD,
+  openingHoursPick,
   parseDateParts,
+  parseOpeningHours,
+  parseTime12,
 } from "@/lib/dates";
 
 describe("Bangladesh date/time formatting (Asia/Dhaka)", () => {
@@ -97,5 +100,75 @@ describe("parseDateParts (dropdown date fields)", () => {
   it("round-trips through dobPick: parsed parts reassemble the same date", () => {
     const parts = parseDateParts("2026-12-04");
     expect(dobPick(parts, {}).value).toBe("2026-12-04");
+  });
+});
+
+describe("Opening-hours picking (Opens / Closes)", () => {
+  it("parses a stored value into open/close parts and reassembles it", () => {
+    const parts = parseOpeningHours("9:00 AM - 10:00 PM");
+    expect(parts).toEqual({
+      openHour: "9",
+      openMinute: "00",
+      openPeriod: "AM",
+      closeHour: "10",
+      closeMinute: "00",
+      closePeriod: "PM",
+    });
+    expect(openingHoursPick(parts, {}).value).toBe("9:00 AM - 10:00 PM");
+  });
+
+  it("parses 12-hour times, including noon and midnight", () => {
+    expect(parseTime12("12:30 PM")).toEqual({
+      hour: "12",
+      minute: "30",
+      period: "PM",
+    });
+    expect(parseTime12("12:00 AM")).toEqual({
+      hour: "12",
+      minute: "00",
+      period: "AM",
+    });
+    expect(parseTime12("9:45 am")).toEqual({
+      hour: "9",
+      minute: "45",
+      period: "AM",
+    });
+  });
+
+  it("parses anything else to blank parts, so a bad value never shows a wrong time", () => {
+    expect(parseOpeningHours("")).toEqual({
+      openHour: "",
+      openMinute: "",
+      openPeriod: "",
+      closeHour: "",
+      closeMinute: "",
+      closePeriod: "",
+    });
+    expect(parseOpeningHours("9-10")).toEqual(
+      parseOpeningHours(""),
+    );
+    expect(parseTime12("25:00 AM")).toEqual({
+      hour: "",
+      minute: "",
+      period: "",
+    });
+  });
+
+  it("keeps a half-picked time visible and reports no value until both times are complete", () => {
+    const blank = parseOpeningHours("");
+    const half = openingHoursPick(blank, { openHour: "9" });
+    expect(half.parts.openHour).toBe("9");
+    expect(half.value).toBe("");
+    const openDone = openingHoursPick(half.parts, {
+      openMinute: "00",
+      openPeriod: "AM",
+    });
+    expect(openDone.value).toBe("");
+    const done = openingHoursPick(openDone.parts, {
+      closeHour: "10",
+      closeMinute: "00",
+      closePeriod: "PM",
+    });
+    expect(done.value).toBe("9:00 AM - 10:00 PM");
   });
 });

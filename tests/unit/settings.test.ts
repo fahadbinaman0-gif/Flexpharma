@@ -275,6 +275,30 @@ describe("Settings — actions and page", () => {
     expect(form).toContain("t.pages.settings.openingHours");
   });
 
+  it("opening hours is picked from time dropdowns, not typed free text", () => {
+    const form = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/settings/pharmacy-profile-form.tsx",
+      ),
+      "utf8",
+    );
+    expect(form).toContain("OpeningHoursField");
+    expect(form).toContain("Controller");
+    expect(form).not.toContain('register("openingHours")');
+    const field = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/settings/opening-hours-field.tsx",
+      ),
+      "utf8",
+    );
+    expect(field).toContain("parseOpeningHours");
+    expect(field).toContain("openingHoursPick");
+    expect(field).toContain("settings.opens");
+    expect(field).toContain("settings.closes");
+  });
+
   it("the account action validates and uploads the photo before saving", () => {
     // JPG/PNG/WebP only, max 2 MB, one file per user at
     // <user-id>/avatar.<ext> in the avatars bucket; a failed upload

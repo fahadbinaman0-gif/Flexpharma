@@ -806,6 +806,10 @@ const en = {
       drugLicense: "Drug license no.",
       proprietor: "Proprietor name",
       openingHours: "Opening hours",
+      opens: "Opens",
+      closes: "Closes",
+      hour: "Hour",
+      minute: "Minute",
       accountTitle: "My account",
       accountDescription:
         "Your own personal details. Email and role cannot be changed here.",
@@ -1738,6 +1742,10 @@ const bn: Dictionary = {
       drugLicense: "ড্রাগ লাইসেন্স নং",
       proprietor: "স্বত্বাধিকারীর নাম",
       openingHours: "খোলার সময়",
+      opens: "খোলে",
+      closes: "বন্ধ হয়",
+      hour: "ঘণ্টা",
+      minute: "মিনিট",
       accountTitle: "আমার অ্যাকাউন্ট",
       accountDescription:
         "আপনার নিজের তথ্য। ইমেইল ও ভূমিকা এখান থেকে বদলানো যায় না।",
