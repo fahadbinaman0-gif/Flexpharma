@@ -5,6 +5,7 @@ import {
   formatDateBD,
   formatDateTimeBD,
   formatTimeBD,
+  parseDateParts,
 } from "@/lib/dates";
 
 describe("Bangladesh date/time formatting (Asia/Dhaka)", () => {
@@ -67,5 +68,34 @@ describe("Date-of-birth picking (Day / Month / Year)", () => {
       { year: "2028" },
     );
     expect(feb29.value).toBe("2028-02-29");
+  });
+});
+
+describe("parseDateParts (dropdown date fields)", () => {
+  it("splits a full YYYY-MM-DD value into day/month/year parts", () => {
+    expect(parseDateParts("2026-12-13")).toEqual({
+      day: "13",
+      month: "12",
+      year: "2026",
+    });
+  });
+
+  it("returns all-blank parts for an empty or malformed value", () => {
+    expect(parseDateParts("")).toEqual({ day: "", month: "", year: "" });
+    expect(parseDateParts("13/12/2026")).toEqual({
+      day: "",
+      month: "",
+      year: "",
+    });
+    expect(parseDateParts("2026-12")).toEqual({
+      day: "",
+      month: "",
+      year: "",
+    });
+  });
+
+  it("round-trips through dobPick: parsed parts reassemble the same date", () => {
+    const parts = parseDateParts("2026-12-04");
+    expect(dobPick(parts, {}).value).toBe("2026-12-04");
   });
 });

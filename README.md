@@ -42,7 +42,7 @@ What does **not** exist yet (and is not faked):
 Requires Node.js 20+ (built and tested with Node v24.22.1, npm 10.9.4).
 
 ```bash
-cd pharmacyos-bd
+cd Flexpharma
 npm install
 npm run dev        # http://localhost:3000 — redirects to /dashboard
 npm run typecheck  # tsc --noEmit

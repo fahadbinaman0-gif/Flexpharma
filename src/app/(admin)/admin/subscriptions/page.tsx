@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { EndDateField } from "@/components/admin/end-date-field";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   listSubscriptionPayments,
@@ -156,17 +156,14 @@ export default async function AdminSubscriptionsPage() {
                           )}
                           className="flex items-center gap-2"
                         >
-                          <Input
-                            type="date"
+                          <EndDateField
                             name="newEndDate"
-                            aria-label={`New end date for ${row.pharmacy_name}`}
+                            ariaLabel={`New end date for ${row.pharmacy_name}`}
                             defaultValue={toDhakaDateInput(
                               row.status === "trial"
                                 ? row.trial_ends_at
                                 : row.current_period_end,
                             )}
-                            required
-                            className="h-9 w-40"
                           />
                           <Button type="submit" size="sm">
                             Save

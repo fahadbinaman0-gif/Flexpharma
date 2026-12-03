@@ -54,6 +54,20 @@ export function dobPick(
   return { parts: clamped, value: `${next.year}-${next.month}-${clamped.day}` };
 }
 
+/**
+ * Split a YYYY-MM-DD value into Day / Month / Year parts for a
+ * dropdown date field. Anything that is not a full date parses to
+ * all-blank parts, so a missing default never shows a wrong date.
+ */
+export function parseDateParts(value: string): DateParts {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return {
+    day: match?.[3] ?? "",
+    month: match?.[2] ?? "",
+    year: match?.[1] ?? "",
+  };
+}
+
 /** e.g. en: 29 Nov 2026 · bn: ২৯ নভে ২০২৬ */
 export function formatDateBD(value: Date | string, locale: Locale = "en"): string {
   return new Intl.DateTimeFormat(tagFor(locale), {

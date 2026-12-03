@@ -28,6 +28,10 @@ const subscriptionsPage = readFileSync(
   ),
   "utf8",
 );
+const endDateField = readFileSync(
+  path.resolve(__dirname, "../../src/components/admin/end-date-field.tsx"),
+  "utf8",
+);
 const databaseTypes = readFileSync(
   path.resolve(__dirname, "../../src/lib/supabase/database.types.ts"),
   "utf8",
@@ -107,12 +111,35 @@ describe("Subscription end date (migration 0030)", () => {
 
   it("the subscriptions page has a per-row end-date form (trial/active only)", () => {
     expect(subscriptionsPage).toContain("setSubscriptionEndFormAction");
-    expect(subscriptionsPage).toContain('type="date"');
+    // Day / Month / Year dropdowns, not the native date input (US
+    // mm/dd/yyyy on the admin's phone) — the hidden input still carries
+    // the completed YYYY-MM-DD value under the same name.
+    expect(subscriptionsPage).toContain("EndDateField");
+    expect(subscriptionsPage).not.toContain('type="date"');
     expect(subscriptionsPage).toContain('name="newEndDate"');
     expect(subscriptionsPage).toContain("toDhakaDateInput");
     expect(subscriptionsPage).toContain("Asia/Dhaka");
     expect(subscriptionsPage).toContain(
       'row.status === "trial" || row.status === "active"',
     );
+  });
+});
+
+describe("EndDateField (Day / Month / Year order)", () => {
+  it("renders three dropdowns in Day, Month, Year order with a hidden YYYY-MM-DD input", () => {
+    const dayAt = endDateField.indexOf("— day");
+    const monthAt = endDateField.indexOf("— month");
+    const yearAt = endDateField.indexOf("— year");
+    expect(dayAt).toBeGreaterThan(-1);
+    expect(monthAt).toBeGreaterThan(dayAt);
+    expect(yearAt).toBeGreaterThan(monthAt);
+    expect(endDateField).toContain('type="hidden"');
+    expect(endDateField).toContain('name={name}');
+  });
+
+  it("keeps half-picked parts in local state via dobPick (no snap-back)", () => {
+    expect(endDateField).toContain("dobPick");
+    expect(endDateField).toContain("parseDateParts(defaultValue)");
+    expect(endDateField).not.toContain('type="date"');
   });
 });
