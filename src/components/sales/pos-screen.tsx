@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { Check, CircleAlert, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -50,15 +51,22 @@ const PAYMENT_METHODS = paymentMethodSchema.options;
 export function PosScreen({
   branches,
   sellable,
+  canAddMedicine,
 }: {
   branches: BranchRow[];
   sellable: SellableMedicine[];
+  /** The Owner's Medicines switch for this role: only then does the
+   * Add medicine button show — otherwise the catalog would open with
+   * no way to add. */
+  canAddMedicine?: boolean;
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [query, setQuery] = useState("");
+  const [browseOpen, setBrowseOpen] = useState(false);
+  const [browseQuery, setBrowseQuery] = useState("");
   // Amount received now, for every payment method. Empty means 0.
   const [receivedStr, setReceivedStr] = useState("");
   const [customerQuery, setCustomerQuery] = useState("");
@@ -106,47 +114,65 @@ export function PosScreen({
   const discount = Number(discountRaw ?? 0);
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
 
+  // One search for the counter, used by the quick results under the
+  // box and by the Browse medicine dialog: every word must appear
+  // somewhere across brand / generic / strength / dosage /
+  // manufacturer / barcode, and the exact brand comes first — so
+  // "napa" offers Napa before Anapain, and Enter (which adds
+  // matches[0]) adds Napa, not a look-alike. With no term the list
+  // is the whole stocked range in brand order.
+  function searchSellable(term: string): SellableMedicine[] {
+    const trimmed = term.trim();
+    const ranked =
+      trimmed === ""
+        ? [...sellable].sort((a, b) =>
+            a.medicine.brand_name.localeCompare(b.medicine.brand_name),
+          )
+        : sellable
+            .filter((entry) => {
+              const m = entry.medicine;
+              return medicineMatchesQuery(
+                [
+                  m.brand_name,
+                  m.generic_name,
+                  m.strength,
+                  m.dosage_form,
+                  m.manufacturer,
+                  m.barcode,
+                ],
+                trimmed,
+              );
+            })
+            .sort((a, b) => {
+              const rank =
+                medicineSearchRank(
+                  a.medicine.brand_name,
+                  a.medicine.generic_name,
+                  trimmed,
+                ) -
+                medicineSearchRank(
+                  b.medicine.brand_name,
+                  b.medicine.generic_name,
+                  trimmed,
+                );
+              return rank !== 0
+                ? rank
+                : a.medicine.brand_name.localeCompare(b.medicine.brand_name);
+            });
+    return ranked;
+  }
+
   const matches = useMemo(() => {
-    const term = query.trim();
-    if (!term) return sellable.slice(0, 8);
-    // Same smart search as the Medicines page (see src/lib/search.ts):
-    // every word must appear somewhere across brand / generic /
-    // strength / dosage / manufacturer / barcode, and the exact brand
-    // comes first — so "napa" offers Napa before Anapain, and Enter
-    // (which adds matches[0]) adds Napa, not a look-alike.
-    return sellable
-      .filter((entry) => {
-        const m = entry.medicine;
-        return medicineMatchesQuery(
-          [
-            m.brand_name,
-            m.generic_name,
-            m.strength,
-            m.dosage_form,
-            m.manufacturer,
-            m.barcode,
-          ],
-          term,
-        );
-      })
-      .sort((a, b) => {
-        const rank =
-          medicineSearchRank(
-            a.medicine.brand_name,
-            a.medicine.generic_name,
-            term,
-          ) -
-          medicineSearchRank(
-            b.medicine.brand_name,
-            b.medicine.generic_name,
-            term,
-          );
-        return rank !== 0
-          ? rank
-          : a.medicine.brand_name.localeCompare(b.medicine.brand_name);
-      })
-      .slice(0, 8);
+    // With no query the quick list keeps the old order (first 8 as
+    // loaded); with a query it is the ranked search.
+    if (!query.trim()) return sellable.slice(0, 8);
+    return searchSellable(query).slice(0, 8);
   }, [query, sellable]);
+
+  const browseMatches = useMemo(
+    () => searchSellable(browseQuery),
+    [browseQuery, sellable],
+  );
 
   const subtotal = useMemo(() => {
     let total = 0;
@@ -181,7 +207,7 @@ export function PosScreen({
       .replace("{date}", formatDateBD(entry.fefoBatch.expiryDate));
   }
 
-  function addMedicine(entry: SellableMedicine) {
+  function addToCart(entry: SellableMedicine) {
     const index = items.findIndex((i) => i.medicineId === entry.medicine.id);
     if (index >= 0) {
       const current = Number(items[index].quantity);
@@ -191,6 +217,10 @@ export function PosScreen({
       return;
     }
     append({ medicineId: entry.medicine.id, quantity: 1 });
+  }
+
+  function addMedicine(entry: SellableMedicine) {
+    addToCart(entry);
     setQuery("");
   }
 
@@ -312,7 +342,26 @@ export function PosScreen({
       <div className="space-y-4 lg:col-span-3">
         <Card>
           <CardContent className="space-y-3 pt-6">
-            <Label htmlFor="pos-search">{t.pos.searchLabel}</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="pos-search">{t.pos.searchLabel}</Label>
+              <span className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setBrowseOpen(true)}
+                >
+                  {t.pos.browseMedicine}
+                </Button>
+                {canAddMedicine ? (
+                  <Button type="button" variant="secondary" size="sm" asChild>
+                    <Link href="/medicines/catalog">
+                      {t.inventory.addMedicine}
+                    </Link>
+                  </Button>
+                ) : null}
+              </span>
+            </div>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -358,6 +407,112 @@ export function PosScreen({
                 ))}
               </ul>
             )}
+            {browseOpen ? (
+              <div
+                className="fixed inset-0 z-50"
+                role="dialog"
+                aria-modal="true"
+                aria-label={t.pos.browseMedicine}
+              >
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setBrowseOpen(false)}
+                  className="absolute inset-0 cursor-default bg-black/40"
+                />
+                <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[80vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-lg">
+                  <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+                    <h2 className="text-base font-semibold">
+                      {t.pos.browseMedicine}
+                    </h2>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setBrowseOpen(false)}
+                    >
+                      {t.pos.browseMedicineDone}
+                    </Button>
+                  </div>
+                  <div className="border-b px-4 py-3">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        value={browseQuery}
+                        onChange={(e) => setBrowseQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") e.preventDefault();
+                        }}
+                        placeholder={t.pos.browseMedicinePlaceholder}
+                        className="pl-9"
+                        autoComplete="off"
+                        autoFocus
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {t.pos.browseMedicineHint}
+                    </p>
+                  </div>
+                  <ul className="flex-1 divide-y overflow-y-auto px-4">
+                    {browseMatches.length === 0 ? (
+                      <li className="py-4 text-sm text-muted-foreground">
+                        {t.pos.browseMedicineEmpty}
+                      </li>
+                    ) : (
+                      browseMatches.map((entry) => {
+                        const inCart = items.find(
+                          (i) => i.medicineId === entry.medicine.id,
+                        );
+                        return (
+                          <li key={entry.medicine.id}>
+                            <button
+                              type="button"
+                              onClick={() => addToCart(entry)}
+                              className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-muted/50"
+                            >
+                              <span>
+                                <span className="block text-sm font-medium">
+                                  {entry.medicine.brand_name}
+                                  {entry.medicine.strength
+                                    ? ` ${entry.medicine.strength}`
+                                    : ""}
+                                  {entry.medicine.dosage_form
+                                    ? ` · ${entry.medicine.dosage_form}`
+                                    : ""}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {t.pos.inStock.replace(
+                                    "{n}",
+                                    String(entry.availableQty),
+                                  )}
+                                  {batchLine(entry)
+                                    ? ` · ${batchLine(entry)}`
+                                    : ""}
+                                  {inCart
+                                    ? ` · ${t.pos.inCart.replace("{n}", String(inCart.quantity))}`
+                                    : ""}
+                                </span>
+                              </span>
+                              <span className="flex shrink-0 items-center gap-2">
+                                {inCart ? (
+                                  <Check
+                                    className="size-4 text-brand-700"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                                <span className="text-sm font-medium">
+                                  {formatBDT(entry.unitPrice)}
+                                </span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })
+                    )}
+                  </ul>
+                </div>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 

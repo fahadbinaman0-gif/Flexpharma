@@ -17,10 +17,10 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { canPerformForOrg } from "@/lib/server/module-access";
+import { canPerformForOrg, getModuleAccess } from "@/lib/server/module-access";
+import { isToggleableModule } from "@/lib/modules";
 import {
   branchBelongsToOrganization,
-  canPerform,
   findMembership,
   getActiveMembership,
   type Permission,
@@ -152,21 +152,32 @@ export async function requirePermission(permission: Permission): Promise<{
   organization: OrganizationRow;
 }> {
   const ctx = await requireMembership();
-  if (!canPerform(ctx.membership.role, permission)) {
-    throw new AuthError(
-      "forbidden",
-      "Your role does not allow this. Ask the pharmacy owner.",
-    );
-  }
+  // The Owner's module switch is the authority for toggleable
+  // modules (migration 0027): it can switch ON a module the role
+  // does not have by default — e.g. give Staff the Medicines module
+  // so staff can add new medicines — and switch OFF one the role
+  // has. The old static-role check ran first and threw before the
+  // switch was ever consulted, so a Staff member whose Owner had
+  // switched Medicines ON could open the module but every action
+  // inside refused. Non-toggleable permissions (Owner-only) still
+  // follow the static role matrix through canPerformForOrg.
   const allowed = await canPerformForOrg(
     ctx.organization.id,
     ctx.membership.role,
     permission,
   );
   if (!allowed) {
+    const overrides = await getModuleAccess(
+      ctx.organization.id,
+      ctx.membership.role,
+    );
+    const switchedOff =
+      isToggleableModule(permission) && overrides[permission] === false;
     throw new AuthError(
       "forbidden",
-      "The pharmacy owner switched off this module for your role.",
+      switchedOff
+        ? "The pharmacy owner switched off this module for your role."
+        : "Your role does not allow this. Ask the pharmacy owner.",
     );
   }
   return ctx;

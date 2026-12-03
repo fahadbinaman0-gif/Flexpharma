@@ -78,6 +78,8 @@ const en = {
     unit: "Unit",
     batchNo: "Batch number",
     expiryDate: "Expiry date",
+    expiryMonth: "Month",
+    expiryYear: "Year",
     purchasePrice: "Purchase price (৳)",
     sellingPrice: "Selling price (৳)",
     quantity: "Quantity",
@@ -617,6 +619,13 @@ const en = {
     batchLine: "Batch {batch} · Exp {date}",
     shortcutHint:
       "Shortcuts: / focuses search · Ctrl+Enter completes the sale",
+    browseMedicine: "Browse medicine",
+    browseMedicineHint:
+      "Tap a medicine to add it to the cart. The list stays open so you can add several.",
+    browseMedicinePlaceholder: "Search stocked medicines…",
+    browseMedicineEmpty: "No stocked medicine matches.",
+    browseMedicineDone: "Done",
+    inCart: "In cart ×{n}",
   },
   reports: {
     supplier: "supplier",
@@ -794,10 +803,19 @@ const en = {
       address: "Address",
       accountTitle: "My account",
       accountDescription:
-        "Your own display name. Email and role cannot be changed here.",
+        "Your own personal details. Email and role cannot be changed here.",
       fullName: "Full name",
       email: "Email",
       role: "Role",
+      dateOfBirth: "Date of birth",
+      day: "Day",
+      month: "Month",
+      year: "Year",
+      gender: "Gender",
+      male: "Male",
+      female: "Female",
+      profilePhoto: "Profile photo",
+      photoHint: "JPG, PNG or WebP, up to 2 MB.",
       changePasswordTitle: "Change password",
       changePasswordDescription:
         "Set a new password for your own account. You stay signed in.",
@@ -816,6 +834,9 @@ const en = {
       demoData: "Demo data",
       demoDataDescription:
         "Load or remove the demo medicines from the Medicines page.",
+      subscriptionDescription:
+        "Your plan, trial end date and payments.",
+      backToSettings: "Back to Settings",
       items: [
         "Pharmacy profile, branches and staff roles (Owner, Manager, Staff)",
         "Preferences: language, low-stock alert level",
@@ -990,6 +1011,8 @@ const bn: Dictionary = {
     unit: "একক",
     batchNo: "ব্যাচ নম্বর",
     expiryDate: "মেয়াদের তারিখ",
+    expiryMonth: "মাস",
+    expiryYear: "বছর",
     purchasePrice: "ক্রয়মূল্য (৳)",
     sellingPrice: "বিক্রয়মূল্য (৳)",
     quantity: "পরিমাণ",
@@ -1524,6 +1547,13 @@ const bn: Dictionary = {
     batchLine: "ব্যাচ {batch} · মেয়াদ {date}",
     shortcutHint:
       "শর্টকাট: / চাপলে খোঁজা যায় · Ctrl+Enter চাপলে বিক্রয় শেষ হয়",
+    browseMedicine: "ঔষধ দেখুন",
+    browseMedicineHint:
+      "কার্টে যোগ করতে ঔষধে ট্যাপ করুন। একাধিক যোগ করতে তালিকা খোলা থাকবে।",
+    browseMedicinePlaceholder: "স্টকের ঔষধ খুঁজুন…",
+    browseMedicineEmpty: "স্টকের কোনো ঔষধ মেলেনি।",
+    browseMedicineDone: "সম্পন্ন",
+    inCart: "কার্টে ×{n}",
   },
   reports: {
     supplier: "জন সরবরাহকারী",
@@ -1700,10 +1730,19 @@ const bn: Dictionary = {
       address: "ঠিকানা",
       accountTitle: "আমার অ্যাকাউন্ট",
       accountDescription:
-        "আপনার নিজের নাম। ইমেইল ও ভূমিকা এখান থেকে বদলানো যায় না।",
+        "আপনার নিজের তথ্য। ইমেইল ও ভূমিকা এখান থেকে বদলানো যায় না।",
       fullName: "পুরো নাম",
       email: "ইমেইল",
       role: "ভূমিকা",
+      dateOfBirth: "জন্ম তারিখ",
+      day: "দিন",
+      month: "মাস",
+      year: "বছর",
+      gender: "লিঙ্গ",
+      male: "পুরুষ",
+      female: "মহিলা",
+      profilePhoto: "প্রোফাইল ছবি",
+      photoHint: "JPG, PNG বা WebP, সর্বোচ্চ 2 MB।",
       changePasswordTitle: "পাসওয়ার্ড বদলান",
       changePasswordDescription:
         "নিজের অ্যাকাউন্টের নতুন পাসওয়ার্ড দিন। আপনি লগইন থাকবেন।",
@@ -1720,6 +1759,9 @@ const bn: Dictionary = {
       staff: "কর্মী",
       demoData: "ডেমো ডেটা",
       demoDataDescription: "ঔষধ পাতা থেকে ডেমো ঔষধ যোগ বা মুছে ফেলুন।",
+      subscriptionDescription:
+        "আপনার প্ল্যান, ট্রায়ালের শেষ তারিখ ও পেমেন্ট।",
+      backToSettings: "সেটিংসে ফিরুন",
       items: [
         "ফার্মেসির প্রোফাইল, শাখা ও কর্মীদের ভূমিকা (Owner, Manager, Staff)",
         "পছন্দ: ভাষা, কম স্টকের সতর্কতার মাত্রা",

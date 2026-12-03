@@ -11,8 +11,8 @@ import {
   getCatalogEntry,
   listMedicineKeys,
 } from "@/lib/server/catalog";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { formatBDT } from "@/lib/money";
 
@@ -33,7 +33,14 @@ export default async function CatalogDetailPage({
   const keys = await listMedicineKeys();
   const added = catalogAlreadyAdded(entry, keys);
   const role = await getCurrentRole();
-  const canManage = canPerform(role, "medicines.manage");
+  const membership = await getActiveMembershipForUser();
+  const canManage = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        role,
+        "medicines.manage",
+      )
+    : false;
   const t = await getServerDictionary();
   const systemLabel =
     entry.system === "allopathic"

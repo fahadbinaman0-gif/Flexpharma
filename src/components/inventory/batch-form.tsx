@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ExpiryMonthYearField } from "@/components/inventory/expiry-month-year-field";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { batchSchema, type BatchFormValues } from "@/lib/validation/inventory";
 import { addBatchAction } from "@/lib/server/inventory-actions";
@@ -33,6 +34,7 @@ export function BatchForm({
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<BatchFormValues>({
@@ -133,7 +135,18 @@ export function BatchForm({
         {field(
           "expiryDate",
           inv.expiryDate,
-          <Input id="expiryDate" type="date" aria-invalid={Boolean(errors.expiryDate)} {...register("expiryDate")} />,
+          <Controller
+            name="expiryDate"
+            control={control}
+            render={({ field: { value, onChange } }) => (
+              <ExpiryMonthYearField
+                id="expiryDate"
+                value={value}
+                onChange={onChange}
+                ariaInvalid={Boolean(errors.expiryDate)}
+              />
+            )}
+          />,
         )}
         {field(
           "purchasePrice",

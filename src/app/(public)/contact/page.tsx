@@ -4,8 +4,11 @@ import { Mail, Phone } from "lucide-react";
 /**
  * Contact page (public). The email and phone below are the project
  * owner's own contact details — the user approved publishing them
- * here on 2026-11-29 ("he dew"). Do not replace them with invented
- * details; if they change, the user says so.
+ * here on 2026-11-29 ("he dew"). The email was changed to
+ * Flexpharmabd@gmail.com at the user's instruction on 2026-12-02.
+ * The phone was changed to 01862685903 at the user's instruction
+ * on 2026-12-02. Do not replace them with invented details; if they
+ * change, the user says so.
  */
 export default function ContactPage() {
   return (
@@ -18,25 +21,25 @@ export default function ContactPage() {
 
       <div className="mt-8 space-y-4">
         <a
-          href="mailto:fahadbinaman0@gmail.com"
+          href="mailto:Flexpharmabd@gmail.com"
           className="flex items-center gap-3 rounded-lg border p-5 hover:border-brand-700"
         >
           <Mail className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
           <span>
             <span className="block font-medium">Email</span>
             <span className="block text-muted-foreground">
-              fahadbinaman0@gmail.com
+              Flexpharmabd@gmail.com
             </span>
           </span>
         </a>
         <a
-          href="tel:+8801833444710"
+          href="tel:+8801862685903"
           className="flex items-center gap-3 rounded-lg border p-5 hover:border-brand-700"
         >
           <Phone className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
           <span>
             <span className="block font-medium">Phone</span>
-            <span className="block text-muted-foreground">01833444710</span>
+            <span className="block text-muted-foreground">01862685903</span>
           </span>
         </a>
       </div>

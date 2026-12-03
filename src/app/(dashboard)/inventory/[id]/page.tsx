@@ -118,7 +118,7 @@ export default async function BatchDetailPage({
                     <td
                       className={`px-4 py-3 font-medium ${
                         movement.qty_change > 0
-                          ? "text-emerald-700"
+                          ? "text-brand-700"
                           : "text-red-700"
                       }`}
                     >

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  accountNameSchema,
+  accountProfileSchema,
   pharmacyProfileSchema,
 } from "@/lib/validation/settings";
 
@@ -10,9 +10,11 @@ import {
  * Static guard for the Settings page: the profile/account validation
  * must enforce the Bangladesh phone rule and the name lengths, and
  * the actions must gate on the Owner-only permission and use the RLS
- * policies that already exist (migration 0001) — no new migration
- * was needed for this work. This does NOT prove anything against a
- * live database — that needs the live click-through.
+ * policies that already exist (migration 0001) — the new
+ * date_of_birth / gender columns (migration 0032) need no new RLS,
+ * the row-level policies already cover them. This does NOT prove
+ * anything against a live database — that needs the live
+ * click-through.
  */
 const settingsActions = readFileSync(
   path.resolve(__dirname, "../../src/lib/server/settings-actions.ts"),
@@ -73,10 +75,67 @@ describe("Settings — validation", () => {
         address: "Titas, Cumilla",
       }).success,
     ).toBe(true);
-    expect(accountNameSchema.safeParse({ fullName: "Fahad" }).success).toBe(
+    expect(accountProfileSchema.safeParse({ fullName: "Fahad" }).success).toBe(
       true,
     );
-    expect(accountNameSchema.safeParse({ fullName: "F" }).success).toBe(false);
+    expect(accountProfileSchema.safeParse({ fullName: "F" }).success).toBe(false);
+  });
+
+  it("accepts a full personal profile, and blank optionals", () => {
+    const full = {
+      fullName: "Fahad Bin Aman",
+      phone: "01833444710",
+      dateOfBirth: "2000-01-15",
+      gender: "male",
+      address: "Nandirchar, Dhaka",
+    };
+    expect(accountProfileSchema.safeParse(full).success).toBe(true);
+    expect(
+      accountProfileSchema.safeParse({
+        fullName: "Fahad Bin Aman",
+        phone: "",
+        dateOfBirth: "",
+        gender: "",
+        address: "",
+      }).success,
+    ).toBe(true);
+    expect(
+      accountProfileSchema.safeParse({ fullName: "Fahad Bin Aman" }).success,
+    ).toBe(true);
+    // Blank optionals come through as null for the database.
+    expect(
+      accountProfileSchema.safeParse({ fullName: "Fahad Bin Aman" }).data,
+    ).toMatchObject({ phone: null, dateOfBirth: null, gender: null, address: null });
+  });
+
+  it("refuses a bad phone, a future or malformed birth date, a bad gender and a too-long address", () => {
+    const base = {
+      fullName: "Fahad Bin Aman",
+      phone: "",
+      dateOfBirth: "",
+      gender: "",
+    };
+    expect(
+      accountProfileSchema.safeParse({ ...base, phone: "12345" }).success,
+    ).toBe(false);
+    expect(
+      accountProfileSchema.safeParse({ ...base, dateOfBirth: "2999-01-01" })
+        .success,
+    ).toBe(false);
+    expect(
+      accountProfileSchema.safeParse({ ...base, dateOfBirth: "15-01-2000" })
+        .success,
+    ).toBe(false);
+    expect(
+      accountProfileSchema.safeParse({ ...base, gender: "other" }).success,
+    ).toBe(false);
+    expect(
+      accountProfileSchema.safeParse({ ...base, gender: "female" }).success,
+    ).toBe(true);
+    expect(
+      accountProfileSchema.safeParse({ ...base, address: "x".repeat(501) })
+        .success,
+    ).toBe(false);
   });
 });
 
@@ -86,7 +145,12 @@ describe("Settings — actions and page", () => {
       'requirePermission("settings.manage")',
     );
     expect(settingsActions).toContain("updatePharmacyProfileAction");
-    expect(settingsActions).toContain("updateMyNameAction");
+    expect(settingsActions).toContain("updateMyAccountAction");
+    // The stored source of truth is the profiles row; the auth display
+    // name is synced in the same call, or a saved name never shows up.
+    expect(settingsActions).toContain('.from("profiles")');
+    expect(settingsActions).toContain("updateUser");
+    expect(settingsActions).toContain("full_name: parsed.data.fullName");
   });
 
   it("the profile update writes only the caller's own organization", () => {
@@ -95,18 +159,118 @@ describe("Settings — actions and page", () => {
     expect(settingsActions).not.toContain("organization_id");
   });
 
-  it("no new migration: the RLS update policies already exist in 0001", () => {
+  it("no new RLS: the RLS update policies already exist in 0001", () => {
     expect(migration0001).toContain('"organizations_update_owner"');
     expect(migration0001).toContain('"profiles_update_own"');
   });
 
-  it("the page renders profile, account, preferences, subscription and manage sections", () => {
-    expect(settingsPage).toContain("PharmacyProfileForm");
-    expect(settingsPage).toContain("AccountForm");
-    expect(settingsPage).toContain("LanguageToggle");
-    expect(settingsPage).toContain("SubscriptionSection");
-    expect(settingsPage).toContain('href: "/branches"');
-    expect(settingsPage).toContain('href: "/staff"');
-    expect(settingsPage).toContain('href: "/medicines"');
+  it("migration 0032 adds the personal profile columns", () => {
+    const migration0032 = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../supabase/migrations/0032_my_profile_fields.sql",
+      ),
+      "utf8",
+    );
+    expect(migration0032).toContain("date_of_birth date");
+    expect(migration0032).toContain("gender in ('male', 'female')");
+  });
+
+  it("migration 0033 adds address, photo URL and the avatars bucket", () => {
+    const migration0033 = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../supabase/migrations/0033_profile_address_photo.sql",
+      ),
+      "utf8",
+    );
+    expect(migration0033).toContain("address text");
+    expect(migration0033).toContain("avatar_url text");
+    expect(migration0033).toContain("storage.buckets");
+    expect(migration0033).toContain("'avatars'");
+    expect(migration0033).toContain("avatars_upload_own");
+    expect(migration0033).toContain("auth.uid()");
+  });
+
+  it("the account action validates and uploads the photo before saving", () => {
+    // JPG/PNG/WebP only, max 2 MB, one file per user at
+    // <user-id>/avatar.<ext> in the avatars bucket; a failed upload
+    // saves nothing.
+    expect(settingsActions).toContain('from("avatars")');
+    expect(settingsActions).toContain('"image/jpeg"');
+    expect(settingsActions).toContain('"image/png"');
+    expect(settingsActions).toContain('"image/webp"');
+    expect(settingsActions).toContain("2 * 1024 * 1024");
+    expect(settingsActions).toContain("avatar_url: avatarUrl");
+  });
+
+  it("the account form picks birth dates day/month/year and has photo + address", () => {
+    const form = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/settings/account-form.tsx",
+      ),
+      "utf8",
+    );
+    expect(form).toContain("DateOfBirthField");
+    expect(form).toContain('type="file"');
+    expect(form).toContain('register("address")');
+    // No native date input anywhere on the form: the US mm/dd/yyyy
+    // order is exactly what the user asked to be rid of.
+    expect(form).not.toContain('type="date"');
+  });
+
+  it("the top bar shows the profile photo when one is set", () => {
+    const logoutButton = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/logout-button.tsx",
+      ),
+      "utf8",
+    );
+    expect(logoutButton).toContain("avatarUrl");
+    expect(logoutButton).toContain('from "next/image"');
+    expect(logoutButton).toContain("rounded-full object-cover");
+    const settingsServer = readFileSync(
+      path.resolve(__dirname, "../../src/lib/server/settings.ts"),
+      "utf8",
+    );
+    expect(settingsServer).toContain("address, avatar_url");
+  });
+
+  it("the settings hub links to a sub-page per section", () => {
+    expect(settingsPage).toContain('href: "/settings/profile"');
+    expect(settingsPage).toContain('href: "/settings/account"');
+    expect(settingsPage).toContain('href: "/settings/password"');
+    expect(settingsPage).toContain('href: "/settings/preferences"');
+    expect(settingsPage).toContain('href: "/settings/subscription"');
+    expect(settingsPage).toContain('href: "/settings/manage"');
+  });
+
+  it("each sub-page renders its own section, and the layout gates them", () => {
+    const layout = readFileSync(
+      path.resolve(__dirname, "../../src/app/(dashboard)/settings/layout.tsx"),
+      "utf8",
+    );
+    expect(layout).toContain('requirePermission("settings.manage")');
+    const subPage = (name: string) =>
+      readFileSync(
+        path.resolve(
+          __dirname,
+          `../../src/app/(dashboard)/settings/${name}/page.tsx`,
+        ),
+        "utf8",
+      );
+    expect(subPage("profile")).toContain("PharmacyProfileForm");
+    expect(subPage("account")).toContain("AccountForm");
+    expect(subPage("password")).toContain("ChangePasswordForm");
+    expect(subPage("preferences")).toContain("LanguageToggle");
+    expect(subPage("subscription")).toContain("SubscriptionSection");
+    expect(subPage("manage")).toContain('href: "/branches"');
+    expect(subPage("manage")).toContain('href: "/staff"');
+    expect(subPage("manage")).toContain('href: "/medicines"');
+    for (const name of ["profile", "account", "password", "preferences", "subscription", "manage"]) {
+      expect(subPage(name)).toContain("BackToSettingsLink");
+    }
   });
 });

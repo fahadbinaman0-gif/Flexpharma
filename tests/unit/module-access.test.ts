@@ -114,6 +114,26 @@ describe("Module access — wiring", () => {
     );
   });
 
+  it("a switch ON grants a module the role lacks by default", () => {
+    // The static role check used to run first and throw before the
+    // switch was ever consulted, so Staff whose Owner had switched
+    // Medicines ON could open the module but every action refused.
+    // requirePermission must reach canPerformForOrg without that gate.
+    expect(membership).not.toContain(
+      "if (!canPerform(ctx.membership.role, permission))",
+    );
+    for (const file of [
+      "../../src/app/(dashboard)/medicines/page.tsx",
+      "../../src/app/(dashboard)/medicines/[id]/page.tsx",
+      "../../src/app/(dashboard)/medicines/catalog/page.tsx",
+      "../../src/app/(dashboard)/medicines/catalog/[id]/page.tsx",
+    ]) {
+      const src = readFileSync(path.resolve(__dirname, file), "utf8");
+      expect(src).toContain("canPerformForOrg");
+      expect(src).not.toContain('canPerform(role, "medicines.manage")');
+    }
+  });
+
   it("every nav item carries its permission and the sidebar filters on it", () => {
     expect(navigation).toContain('permission: "pos.sell"');
     expect(navigation).toContain('permission: "medicines.manage"');

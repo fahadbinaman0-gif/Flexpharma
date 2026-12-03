@@ -21,6 +21,39 @@ export function todayDhakaISO(): string {
   }).format(new Date());
 }
 
+/** Days in a month (1-indexed month), leap-year aware: Feb 2028 has 29. */
+export function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+export type DateParts = { day: string; month: string; year: string };
+
+/**
+ * Date-of-birth picking, Day / Month / Year order: applies one part
+ * change to the parts picked so far and returns the parts to keep plus
+ * the YYYY-MM-DD value ("" until all three are picked). The day is
+ * clamped to the chosen month and year, so 31 February becomes 28
+ * (29 in a leap year) instead of an invalid date. The parts are kept
+ * separately from the value on purpose: a half-picked date (month
+ * chosen, year not yet) must stay visible in the dropdowns — deriving
+ * the dropdowns from the value alone snaps a first pick back to "—".
+ */
+export function dobPick(
+  parts: DateParts,
+  change: Partial<DateParts>,
+): { parts: DateParts; value: string } {
+  const next = { ...parts, ...change };
+  if (!next.day || !next.month || !next.year) {
+    return { parts: next, value: "" };
+  }
+  const day = Math.min(
+    Number(next.day),
+    daysInMonth(Number(next.year), Number(next.month)),
+  );
+  const clamped = { ...next, day: String(day).padStart(2, "0") };
+  return { parts: clamped, value: `${next.year}-${next.month}-${clamped.day}` };
+}
+
 /** e.g. en: 29 Nov 2026 · bn: ২৯ নভে ২০২৬ */
 export function formatDateBD(value: Date | string, locale: Locale = "en"): string {
   return new Intl.DateTimeFormat(tagFor(locale), {

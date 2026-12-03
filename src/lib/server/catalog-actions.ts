@@ -17,7 +17,9 @@ import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
 import type { ActionResult } from "@/lib/server/auth-actions";
 
 /**
- * Catalog actions (Phase 15) — Owner + Manager ("medicines.manage").
+ * Catalog actions (Phase 15) — "medicines.manage", which the Owner's
+ * module switch can grant to Staff: a Staff member whose Owner
+ * switched Medicines ON can add, one whose switch is OFF cannot.
  *
  * Copying a catalog row into the pharmacy's own medicines table:
  * the row stays the pharmacy's own record (its own prices come

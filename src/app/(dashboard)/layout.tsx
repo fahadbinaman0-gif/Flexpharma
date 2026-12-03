@@ -16,6 +16,7 @@ import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import { NAV_ITEMS } from "@/lib/navigation";
 import type { Permission } from "@/lib/server/permissions";
 import { getMySubscription } from "@/lib/server/subscriptions";
+import { getMyProfile, getPharmacyProfile } from "@/lib/server/settings";
 import { subscriptionEnforcement } from "@/lib/subscriptions/plans";
 import { formatDateBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -27,7 +28,8 @@ import { getServerDictionary } from "@/lib/i18n/server";
  *
  * - Not signed in            → /login
  * - Signed in, no pharmacy   → /create-pharmacy
- * - Signed in + member       → app shell, with the user's email for the top bar
+ * - Signed in + member       → app shell, with the pharmacy name for
+ *   the top bar (the email stays as the account button's hover title)
  *
  * Subscription enforcement (Phase 8, user decision 2026-11-29: warn
  * first, 7-day grace, then lock):
@@ -69,6 +71,12 @@ export default async function DashboardLayout({
   ]);
   if (!user) redirect("/login");
   if (!membership) redirect("/create-pharmacy");
+  // The pharmacy name for the top bar comes from the same membership,
+  // and the signed-in user's photo (if they set one in My account).
+  const [profile, myProfile] = await Promise.all([
+    getPharmacyProfile(),
+    getMyProfile(),
+  ]);
   // Subscription + module access are independent reads (both need only
   // the membership above), so they run in parallel instead of one
   // after the other — one less sequential round trip per navigation.
@@ -113,7 +121,12 @@ export default async function DashboardLayout({
 
   if (enforcement.state === "locked") {
     return (
-      <AppShell userEmail={user.email} allowedPermissions={allowedPermissions}>
+      <AppShell
+        userEmail={user.email}
+        pharmacyName={profile?.name ?? null}
+        avatarUrl={myProfile?.avatar_url ?? null}
+        allowedPermissions={allowedPermissions}
+      >
         <div className="mx-auto max-w-3xl">
           <h1 className="text-2xl font-bold tracking-tight">
             {t.subscription.expiredTitle}
@@ -141,7 +154,12 @@ export default async function DashboardLayout({
   }
 
   return (
-    <AppShell userEmail={user.email} allowedPermissions={allowedPermissions}>
+    <AppShell
+      userEmail={user.email}
+      pharmacyName={profile?.name ?? null}
+      avatarUrl={myProfile?.avatar_url ?? null}
+      allowedPermissions={allowedPermissions}
+    >
       {enforcement.state === "grace" && endDate ? (
         <div
           role="alert"

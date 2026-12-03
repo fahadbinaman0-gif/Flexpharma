@@ -152,7 +152,7 @@ describe("Developer Panel refresh (digital overview)", () => {
     // The attention rows link out too.
     expect(adminHome).toContain('href="/admin/subscriptions"');
     // Premium hero band replaces the plain page header.
-    expect(adminHome).toContain("bg-[#0a1f14]");
+    expect(adminHome).toContain("bg-brand-950");
     expect(adminHome).not.toContain("PageHeader");
   });
 });

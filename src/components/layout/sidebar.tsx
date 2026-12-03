@@ -23,7 +23,7 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
         <span className="truncate text-[15px] font-bold tracking-tight">
           {t.appName}
         </span>
-        <span className="truncate text-[11px] text-muted-foreground">
+        <span className="text-[11px] leading-snug text-muted-foreground">
           {t.tagline}
         </span>
       </span>

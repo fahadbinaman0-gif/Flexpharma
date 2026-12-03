@@ -13,8 +13,8 @@ import {
   listBranches,
 } from "@/lib/server/inventory";
 import { deactivateMedicineFormAction } from "@/lib/server/inventory-actions";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 
 /**
  * Medicine detail (Phase 3): the medicine, its batches with stock,
@@ -32,7 +32,14 @@ export default async function MedicineDetailPage({
   const batches = (await listBatches()).filter((b) => b.medicine_id === id);
   const branches = await listBranches();
   const role = await getCurrentRole();
-  const canManage = canPerform(role, "medicines.manage");
+  const membership = await getActiveMembershipForUser();
+  const canManage = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        role,
+        "medicines.manage",
+      )
+    : false;
   const totalStock = batches.reduce((sum, b) => sum + b.quantity_on_hand, 0);
 
   return (

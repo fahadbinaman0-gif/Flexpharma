@@ -90,7 +90,7 @@ export function PharmacyProfileForm({
         </p>
       ) : null}
       {saved ? (
-        <p role="status" className="text-sm text-green-700">
+        <p role="status" className="text-sm text-brand-700">
           {t.common.saved}
         </p>
       ) : null}

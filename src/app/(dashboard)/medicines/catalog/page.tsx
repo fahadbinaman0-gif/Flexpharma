@@ -7,8 +7,8 @@ import {
   listMedicineKeys,
   searchCatalog,
 } from "@/lib/server/catalog";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
 import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
 
@@ -33,7 +33,8 @@ const SYSTEMS: CatalogSystem[] = [
  * the copy becomes the pharmacy's own medicine (data_source =
  * 'catalog'), and its batch prices are set by the pharmacy — the
  * DGDA retail price shown here is reference only.
- * Staff can browse; only Owner / Manager can add.
+ * Staff can browse; adding needs the Medicines module switched on
+ * for Staff by the Owner (the module switch is the authority).
  */
 export default async function CatalogPage({
   searchParams,
@@ -48,7 +49,14 @@ export default async function CatalogPage({
   const stats = await getCatalogStats();
   const total = SYSTEMS.reduce((sum, s) => sum + (stats[s] ?? 0), 0);
   const role = await getCurrentRole();
-  const canManage = canPerform(role, "medicines.manage");
+  const membership = await getActiveMembershipForUser();
+  const canManage = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        role,
+        "medicines.manage",
+      )
+    : false;
   const t = await getServerDictionary();
   const systemLabel = (s: CatalogSystem): string =>
     s === "allopathic"

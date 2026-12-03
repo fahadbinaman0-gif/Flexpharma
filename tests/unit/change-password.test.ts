@@ -26,6 +26,13 @@ const settingsPage = readFileSync(
   path.resolve(__dirname, "../../src/app/(dashboard)/settings/page.tsx"),
   "utf8",
 );
+const passwordPage = readFileSync(
+  path.resolve(
+    __dirname,
+    "../../src/app/(dashboard)/settings/password/page.tsx",
+  ),
+  "utf8",
+);
 const dictionary = readFileSync(
   path.resolve(__dirname, "../../src/lib/i18n/dictionary.ts"),
   "utf8",
@@ -109,9 +116,10 @@ describe("Change password — action and form", () => {
     expect(changeForm).toContain("t.pages.settings.passwordChanged");
   });
 
-  it("is wired into the Settings page under My account", () => {
-    expect(settingsPage).toContain("ChangePasswordForm");
-    expect(settingsPage).toContain("t.pages.settings.changePasswordTitle");
+  it("has its own sub-page, reached from the Settings hub", () => {
+    expect(passwordPage).toContain("ChangePasswordForm");
+    expect(passwordPage).toContain("t.pages.settings.changePasswordTitle");
+    expect(settingsPage).toContain('href: "/settings/password"');
   });
 
   it("has English and Bangla labels", () => {

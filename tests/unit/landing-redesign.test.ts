@@ -26,7 +26,7 @@ describe("Landing page redesign (Saasify style)", () => {
   });
 
   it("has the Saasify sections: dark hero, stats, pricing, features, trial, closing band", () => {
-    expect(landingPage).toContain("rounded-[2rem] bg-[#0a1f14]");
+    expect(landingPage).toContain("rounded-[2rem] bg-brand-950");
     expect(landingPage).toContain("t.landing.statsTitle");
     expect(landingPage).toContain("t.landing.pricingTitle");
     expect(landingPage).toContain("t.landing.featuresTitle");
@@ -52,7 +52,7 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).not.toContain("plan.tagline");
   });
 
-  it("every pricing button is the same solid green", () => {
+  it("every pricing button is the same solid brand colour", () => {
     expect(landingPage).not.toContain('variant="secondary"');
     expect(landingPage).toContain("bg-brand-600 hover:bg-brand-500");
   });
@@ -81,7 +81,7 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(publicLayout).toContain("sticky top-3");
     expect(publicLayout).toContain("t.landing.navPricing");
     expect(publicLayout).toContain("export const instant = false");
-    // Trial is the solid green button everywhere (hero, pricing, header);
+    // Trial is the solid brand button everywhere (hero, pricing, header);
     // Log in is the quiet ghost button.
     expect(publicLayout).toContain("bg-brand-600 hover:bg-brand-500");
     expect(publicLayout).not.toContain('variant="secondary"');

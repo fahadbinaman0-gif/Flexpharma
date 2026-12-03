@@ -9,7 +9,7 @@ import { getServerDictionary } from "@/lib/i18n/server";
 /**
  * Auth shell (Phase 2, split-screen in R4 from the PharmaPortal
  * reference): on wide screens the left half is a brand panel — the
- * green brand, the tagline and three short points — and the right
+ * logo blue-teal brand, the tagline and three short points — and the right
  * half holds the form. On phones the panel hides and the small
  * header above the form stays. Real Supabase authentication lives
  * in Phase 2 (src/lib/server/auth-actions.ts).

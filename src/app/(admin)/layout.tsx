@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
@@ -45,7 +46,10 @@ export default async function AdminLayout({
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            href="/admin"
+            className="flex min-w-0 items-center gap-2.5 rounded-md"
+          >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-white">
               <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
@@ -57,7 +61,7 @@ export default async function AdminLayout({
                 Platform administration
               </p>
             </div>
-          </div>
+          </Link>
           {email ? <LogoutButton email={email} /> : null}
         </div>
         <AdminNav />

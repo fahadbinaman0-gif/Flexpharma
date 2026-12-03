@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bdPhone } from "@/lib/validation/onboarding";
+import { todayDhakaISO } from "@/lib/dates";
 
 /**
  * Server-side validation for the Settings page. Client forms use the
@@ -16,9 +17,50 @@ export const pharmacyProfileSchema = z.object({
 
 export type PharmacyProfileFormValues = z.infer<typeof pharmacyProfileSchema>;
 
-/** My account: the signed-in user edits their own display name. */
-export const accountNameSchema = z.object({
+/**
+ * My account: the signed-in user edits their own personal details.
+ * Only the name is required — phone, date of birth, gender and
+ * address are optional and stay blank until the user fills them in.
+ * The date of birth must be a real past date (checked against today
+ * in Dhaka, not UTC, so today's date is never rejected as "future"
+ * in the evening). The profile photo is not in this schema: it
+ * arrives as a File in the form data and is validated (type, size)
+ * in the action before upload.
+ */
+export const accountProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your name").max(120),
+  phone: z
+    .union([z.literal(""), bdPhone])
+    .optional()
+    .transform((value) => (value === "" || value === undefined ? null : value)),
+  dateOfBirth: z
+    .union([
+      z.literal(""),
+      z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date of birth"),
+    ])
+    .optional()
+    .transform((value) => (value === "" || value === undefined ? null : value))
+    .refine(
+      (value) =>
+        value === null ||
+        (!Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
+          value <= todayDhakaISO()),
+      { message: "Enter a valid date of birth" },
+    ),
+  gender: z
+    .union([z.literal(""), z.enum(["male", "female"])])
+    .optional()
+    .transform((value) => (value === "" || value === undefined ? null : value)),
+  address: z
+    .string()
+    .trim()
+    .max(500, "Address is too long")
+    .optional()
+    .transform((value) =>
+      value === "" || value === undefined ? null : value,
+    ),
 });
 
-export type AccountNameFormValues = z.infer<typeof accountNameSchema>;
+export type AccountProfileFormValues = z.input<typeof accountProfileSchema>;
+/** Validated values: blank optionals come through as null. */
+export type AccountProfileValues = z.output<typeof accountProfileSchema>;

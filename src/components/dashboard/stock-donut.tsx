@@ -6,11 +6,11 @@ import type { StockSummary } from "@/lib/server/reports";
 /**
  * Stock donut — batches by bucket. The buckets are mutually
  * exclusive (see migration 0021), so the segments always add up to
- * the total. Colours match the reference: green in stock, amber
- * low, red out of stock, purple expired.
+ * the total. Colours: brand blue in stock, amber low, red out of
+ * stock, purple expired.
  */
 const SEGMENTS = [
-  { key: "in_stock", color: "#2c8765" },
+  { key: "in_stock", color: "#2290c2" },
   { key: "low_stock", color: "#d97706" },
   { key: "out_of_stock", color: "#dc2626" },
   { key: "expired", color: "#7c3aed" },

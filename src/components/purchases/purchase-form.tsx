@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ExpiryMonthYearField } from "@/components/inventory/expiry-month-year-field";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   purchaseSchema,
@@ -196,11 +197,25 @@ export function PurchaseForm({
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`items.${index}.expiryDate`}>{inv.expiryDate}</Label>
-                <Input
-                  id={`items.${index}.expiryDate`}
-                  type="date"
-                  {...register(`items.${index}.expiryDate`)}
+                <Controller
+                  name={`items.${index}.expiryDate`}
+                  control={control}
+                  render={({ field: { value, onChange } }) => (
+                    <ExpiryMonthYearField
+                      id={`items.${index}.expiryDate`}
+                      value={value}
+                      onChange={onChange}
+                      ariaInvalid={Boolean(
+                        errors.items?.[index]?.expiryDate,
+                      )}
+                    />
+                  )}
                 />
+                {errors.items?.[index]?.expiryDate ? (
+                  <p role="alert" className="text-xs text-destructive">
+                    {errors.items[index]?.expiryDate?.message}
+                  </p>
+                ) : null}
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`items.${index}.quantity`}>{inv.quantity}</Label>

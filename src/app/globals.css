@@ -3,7 +3,9 @@
 /*
  * Flexpharma — design tokens (Tailwind v4, CSS-first).
  * Light theme only, as specified in Phase 0: white / soft-neutral
- * backgrounds, professional pharmacy green primary, accessible contrast.
+ * backgrounds, professional logo blue-teal primary, accessible
+ * contrast. The brand scale follows the Flexpharma logo mark: deep
+ * blue primary, bright teal-cyan mids.
  */
 @theme {
   --font-sans: var(--font-geist-sans), var(--font-noto-bengali),
@@ -11,33 +13,33 @@
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
     monospace;
 
-  /* Pharmacy green — white text on brand-700 passes WCAG AA (approx. 5.9:1). */
-  --color-brand-50: #eef7f2;
-  --color-brand-100: #d7ecdf;
-  --color-brand-200: #b0d9c2;
-  --color-brand-300: #7fbfa0;
-  --color-brand-400: #4da37e;
-  --color-brand-500: #2c8765;
-  --color-brand-600: #157a52;
-  --color-brand-700: #0f6a45;
-  --color-brand-800: #0d5539;
-  --color-brand-900: #0b4530;
-  --color-brand-950: #062a1d;
+  /* Logo blue-teal — white text on brand-700 passes WCAG AA (approx. 6.6:1). */
+  --color-brand-50: #eef8fb;
+  --color-brand-100: #d9eff7;
+  --color-brand-200: #b5e0f1;
+  --color-brand-300: #82c9e6;
+  --color-brand-400: #47a9d5;
+  --color-brand-500: #2290c2;
+  --color-brand-600: #0f76ac;
+  --color-brand-700: #0d628f;
+  --color-brand-800: #0f4f74;
+  --color-brand-900: #114061;
+  --color-brand-950: #0a2b43;
 
   --color-background: #ffffff;
-  --color-foreground: #1a231e;
-  --color-muted: #f4f6f5;
-  --color-muted-foreground: #5b6b63;
-  --color-border: #e3e8e5;
-  --color-input: #d5dcd8;
-  --color-ring: #0f6a45;
+  --color-foreground: #1a232e;
+  --color-muted: #f3f5f7;
+  --color-muted-foreground: #5b6673;
+  --color-border: #e2e7ec;
+  --color-input: #d3dae0;
+  --color-ring: #0d628f;
 
-  --color-primary: #0f6a45;
+  --color-primary: #0d628f;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #eef7f2;
-  --color-secondary-foreground: #0b4530;
-  --color-accent: #eef7f2;
-  --color-accent-foreground: #0b4530;
+  --color-secondary: #eef8fb;
+  --color-secondary-foreground: #114061;
+  --color-accent: #eef8fb;
+  --color-accent-foreground: #114061;
   --color-destructive: #b42318;
   --color-destructive-foreground: #ffffff;
 

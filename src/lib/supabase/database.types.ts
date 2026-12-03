@@ -20,6 +20,12 @@ export type ProfileRow = {
   id: string;
   full_name: string;
   phone: string | null;
+  /** Optional personal details, editable in Settings → My account (migration 0032). */
+  date_of_birth: string | null;
+  gender: string | null;
+  /** Optional personal details, editable in Settings → My account (migration 0033). */
+  address: string | null;
+  avatar_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -394,7 +400,17 @@ export type Database = {
       profiles: {
         Row: ProfileRow;
         Insert: Pick<ProfileRow, "id" | "full_name"> & Partial<Pick<ProfileRow, "phone">>;
-        Update: Partial<Pick<ProfileRow, "full_name" | "phone">>;
+        Update: Partial<
+          Pick<
+            ProfileRow,
+            | "full_name"
+            | "phone"
+            | "date_of_birth"
+            | "gender"
+            | "address"
+            | "avatar_url"
+          >
+        >;
         Relationships: [];
       };
       organizations: {

@@ -114,11 +114,11 @@ export default async function AdminHomePage() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl bg-[#0a1f14] px-6 py-6 text-white">
+      <div className="mb-6 rounded-2xl bg-brand-950 px-6 py-6 text-white">
         <h1 className="text-2xl font-bold tracking-tight">
           Developer Panel
         </h1>
-        <p className="mt-1 text-sm leading-relaxed text-emerald-100/80">
+        <p className="mt-1 text-sm leading-relaxed text-brand-100/80">
           Platform administration for Flexpharma — your SaaS at a
           glance. Tap any card to open what it describes.
         </p>

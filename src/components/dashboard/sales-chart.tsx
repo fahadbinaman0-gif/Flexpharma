@@ -28,8 +28,8 @@ export function SalesChart({
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#157a52" stopOpacity={0.25} />
-              <stop offset="100%" stopColor="#157a52" stopOpacity={0} />
+              <stop offset="0%" stopColor="#0f76ac" stopOpacity={0.25} />
+              <stop offset="100%" stopColor="#0f76ac" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -55,7 +55,7 @@ export function SalesChart({
           <Area
             type="monotone"
             dataKey="net"
-            stroke="#157a52"
+            stroke="#0f76ac"
             strokeWidth={2}
             fill="url(#salesFill)"
           />

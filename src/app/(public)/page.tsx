@@ -115,7 +115,7 @@ export default async function LandingPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
       {/* Hero — dark panel, headline left, POS receipt preview right. */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-[#0a1f14] px-6 py-12 text-white sm:px-10 sm:py-16">
+      <section className="relative overflow-hidden rounded-[2rem] bg-brand-950 px-6 py-12 text-white sm:px-10 sm:py-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-brand-600/30 blur-3xl"
@@ -124,7 +124,7 @@ export default async function LandingPage() {
           <div>
             <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
               {t.landing.heroTitleStart}{" "}
-              <span className="text-emerald-300">
+              <span className="text-brand-300">
                 {t.landing.heroTitleHighlight}
               </span>
             </h1>
@@ -250,7 +250,7 @@ export default async function LandingPage() {
                 key={key}
                 className={
                   featured
-                    ? "relative rounded-2xl bg-[#0a1f14] p-6 text-white shadow-xl"
+                    ? "relative rounded-2xl bg-brand-950 p-6 text-white shadow-xl"
                     : "rounded-2xl border bg-white p-6 shadow-sm"
                 }
               >
@@ -417,7 +417,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Closing band. */}
-      <section className="mt-16 rounded-[2rem] bg-[#0a1f14] px-6 py-12 text-center text-white sm:px-10">
+      <section className="mt-16 rounded-[2rem] bg-brand-950 px-6 py-12 text-center text-white sm:px-10">
         <h2 className="text-3xl font-bold tracking-tight">
           {t.landing.ctaTitle}
         </h2>

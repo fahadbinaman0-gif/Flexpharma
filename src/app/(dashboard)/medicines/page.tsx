@@ -7,15 +7,17 @@ import {
   countDemoMedicines,
   listMedicines,
 } from "@/lib/server/inventory";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Medicines list (Phase 3) — the pharmacy's own catalogue.
- * Search by name or barcode, add / edit / view. Staff can view;
- * only Owner / Manager can add or load demo data (enforced by the
- * server actions as well as by hiding the buttons here).
+ * Search by name or barcode, add / edit / view. Adding needs the
+ * Medicines module switched on for the role by the Owner (the
+ * module switch is the authority — a Staff member whose Owner
+ * switched Medicines ON can add, one whose switch is OFF cannot).
+ * Enforced by the server actions as well as by hiding the buttons here.
  *
  * The search is live: the whole list loads with the page and the
  * search box filters it instantly as the user types (see
@@ -31,7 +33,14 @@ export default async function MedicinesPage({
   const medicines = await listMedicines();
   const demoCount = await countDemoMedicines();
   const role = await getCurrentRole();
-  const canManage = canPerform(role, "medicines.manage");
+  const membership = await getActiveMembershipForUser();
+  const canManage = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        role,
+        "medicines.manage",
+      )
+    : false;
   const t = await getServerDictionary();
 
   return (

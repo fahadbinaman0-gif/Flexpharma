@@ -104,6 +104,39 @@ export function expiryBucket(expiryDate: string | Date): "expired" | "30" | "60"
   return "ok";
 }
 
+/**
+ * Last day of a month as YYYY-MM-DD. Medicine expiry is printed as
+ * month + year on the box, so the month/year picker stores the last
+ * day of the chosen month — a batch expiring "Dec 2028" stays
+ * sellable through 31 Dec 2028. Computed in UTC so no timezone
+ * shifts it by a day (Date.UTC(y, m, 0) is the last day of month m).
+ */
+export function expiryLastDayOfMonth(year: number, month: number): string {
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+}
+
+export type ExpiryParts = { month: string; year: string };
+
+/**
+ * Month + year expiry picking: applies one part change to the parts
+ * picked so far and returns the parts to keep plus the YYYY-MM-DD
+ * value ("" until both are picked). The parts are kept separately
+ * from the value on purpose: a half-picked expiry (month chosen, year
+ * not yet) must stay visible in the dropdowns — deriving the dropdowns
+ * from the value alone snaps a first pick back to "—".
+ */
+export function expiryPick(
+  parts: ExpiryParts,
+  change: Partial<ExpiryParts>,
+): { parts: ExpiryParts; value: string } {
+  const next = { ...parts, ...change };
+  if (!next.month || !next.year) return { parts: next, value: "" };
+  return {
+    parts: next,
+    value: expiryLastDayOfMonth(Number(next.year), Number(next.month)),
+  };
+}
+
 export type StockStatus = "expired" | "out_of_stock" | "low_stock" | "in_stock";
 
 /**

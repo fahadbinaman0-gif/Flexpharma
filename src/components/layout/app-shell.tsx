@@ -12,10 +12,15 @@ import type { Permission } from "@/lib/server/permissions";
 export function AppShell({
   children,
   userEmail,
+  pharmacyName,
+  avatarUrl,
   allowedPermissions,
 }: {
   children: ReactNode;
   userEmail?: string | null;
+  pharmacyName?: string | null;
+  /** Signed-in user's profile photo (My account), shown in the top bar. */
+  avatarUrl?: string | null;
   allowedPermissions?: Permission[];
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -51,8 +56,13 @@ export function AppShell({
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="print:hidden">
-          <TopBar onMenuClick={() => setMobileOpen(true)} userEmail={userEmail} />
+        <div className="sticky top-0 z-30 print:hidden">
+          <TopBar
+            onMenuClick={() => setMobileOpen(true)}
+            userEmail={userEmail}
+            pharmacyName={pharmacyName}
+            avatarUrl={avatarUrl}
+          />
         </div>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:px-0 print:py-0 sm:px-6">
           {children}

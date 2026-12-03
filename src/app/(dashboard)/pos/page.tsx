@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PosScreen } from "@/components/sales/pos-screen";
 import { listBranches } from "@/lib/server/inventory";
 import { listSellableMedicines, listTodaySales } from "@/lib/server/sales";
+import { getActiveMembershipForUser } from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -20,6 +22,17 @@ export default async function PosPage() {
     listSellableMedicines(),
     listTodaySales(),
   ]);
+  // The Add medicine button on the counter needs the Owner's
+  // Medicines switch for this role — staff whose switch is ON can
+  // add from the catalog, staff whose switch is OFF see no button.
+  const membership = await getActiveMembershipForUser();
+  const canAddMedicine = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        membership.role,
+        "medicines.manage",
+      )
+    : false;
   const t = await getServerDictionary();
   const todayTotal = todaySales.reduce(
     (sum, sale) => sum + Number(sale.total),
@@ -63,7 +76,11 @@ export default async function PosPage() {
                 .replace("{amount}", formatBDT(todayTotal))}
         </p>
       ) : null}
-      <PosScreen branches={branches} sellable={sellable} />
+      <PosScreen
+        branches={branches}
+        sellable={sellable}
+        canAddMedicine={canAddMedicine}
+      />
     </div>
   );
 }

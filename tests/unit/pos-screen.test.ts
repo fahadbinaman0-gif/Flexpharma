@@ -68,4 +68,22 @@ describe("POS screen (R2 redesign)", () => {
       "m.brand_name.toLowerCase().includes(term)",
     );
   });
+
+  it("offers Browse medicine — the stocked list, tap to add to the cart", () => {
+    expect(posScreen).toContain("t.pos.browseMedicine");
+    expect(posScreen).toContain('role="dialog"');
+    expect(posScreen).toContain("browseMatches");
+    expect(posScreen).toContain("addToCart(entry)");
+    expect(posScreen).toContain("t.pos.inCart");
+    // The list stays open after a tap so the cashier can add several;
+    // Enter inside the dialog must not complete the sale.
+    expect(posScreen).toContain("t.pos.browseMedicineDone");
+    expect(posScreen).toContain('if (e.key === "Enter") e.preventDefault();');
+  });
+
+  it("offers Add medicine next to Browse medicine — the catalog, for roles that may add", () => {
+    expect(posScreen).toContain('href="/medicines/catalog"');
+    expect(posScreen).toContain("t.inventory.addMedicine");
+    expect(posScreen).toContain("canAddMedicine");
+  });
 });

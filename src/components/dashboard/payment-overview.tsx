@@ -15,7 +15,7 @@ export function PaymentOverview({
   labels: { received: string; paidOut: string; outstanding: string };
 }) {
   const rows = [
-    { label: labels.received, amount: summary.received, color: "#2c8765" },
+    { label: labels.received, amount: summary.received, color: "#2290c2" },
     { label: labels.paidOut, amount: summary.paid_out, color: "#d97706" },
     { label: labels.outstanding, amount: summary.outstanding, color: "#dc2626" },
   ];

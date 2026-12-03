@@ -108,7 +108,7 @@ export function ChangePasswordForm() {
         </p>
       ) : null}
       {saved ? (
-        <p role="status" className="text-sm text-green-700">
+        <p role="status" className="text-sm text-brand-700">
           {t.pages.settings.passwordChanged}
         </p>
       ) : null}

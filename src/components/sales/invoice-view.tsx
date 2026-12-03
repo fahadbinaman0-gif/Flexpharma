@@ -75,10 +75,14 @@ export function InvoiceView({
           <div className="text-center">
             <p className="text-base font-bold">{pharmacyName}</p>
             {pharmacyAddress ? <p className="text-muted-foreground">{pharmacyAddress}</p> : null}
-            <p className="text-muted-foreground">
-              {branchName}
-              {pharmacyPhone ? ` · ${pharmacyPhone}` : ""}
-            </p>
+            {branchName || pharmacyPhone ? (
+              <p className="text-muted-foreground">
+                {branchName && branchName !== pharmacyName
+                  ? `${branchName} · `
+                  : ""}
+                {pharmacyPhone}
+              </p>
+            ) : null}
           </div>
 
           <div className="mt-4 space-y-0.5 border-t pt-3">
@@ -134,10 +138,10 @@ export function InvoiceView({
                 <th scope="col" className="py-2 pr-2 font-medium">
                   {t.sales.item}
                 </th>
-                <th scope="col" className="py-2 text-right font-medium">
+                <th scope="col" className="py-2 pl-2 text-right font-medium">
                   {t.sales.qty}
                 </th>
-                <th scope="col" className="py-2 text-right font-medium">
+                <th scope="col" className="py-2 pl-3 text-right font-medium">
                   {t.subscription.amount}
                 </th>
               </tr>
@@ -148,15 +152,20 @@ export function InvoiceView({
                   <td className="py-2 pr-2">
                     <span className="block font-medium">
                       {item.medicines.brand_name}
-                      {item.medicines.strength ? ` ${item.medicines.strength}` : ""}
+                      {item.medicines.strength &&
+                      !item.medicines.brand_name.endsWith(
+                        item.medicines.strength,
+                      )
+                        ? ` ${item.medicines.strength}`
+                        : ""}
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       {t.dashboard.batch} {item.batch_no} ·{" "}
                       {formatBDT(item.unit_price)} {t.pos.each}
                     </span>
                   </td>
-                  <td className="py-2 text-right">{item.quantity}</td>
-                  <td className="py-2 text-right">{formatBDT(item.line_total)}</td>
+                  <td className="py-2 pl-2 text-right">{item.quantity}</td>
+                  <td className="py-2 pl-3 text-right">{formatBDT(item.line_total)}</td>
                 </tr>
               ))}
             </tbody>
