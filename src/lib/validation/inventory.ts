@@ -108,6 +108,35 @@ export const batchPriceSchema = z.object({
 
 export type BatchPriceFormValues = z.input<typeof batchPriceSchema>; // input type — see above
 
+/**
+ * Change a batch's purchase and selling prices together (see the POS
+ * edit dialog). The selling price must stay above ৳0; the purchase
+ * price may be 0 (a free item can still be bought in).
+ */
+export const batchPricesSchema = z.object({
+  batchId: z.string().uuid("Choose a batch"),
+  sellingPrice: positiveMoney,
+  purchasePrice: moneyAmount,
+});
+
+/**
+ * Edit a medicine and its batches from the POS counter
+ * (see updatePosMedicineAction): the medicine fields plus one
+ * price pair per batch, keyed by batch id.
+ */
+export const posMedicineEditSchema = medicineSchema.extend({
+  medicineId: z.string().uuid("Choose a medicine"),
+  batches: z.record(
+    z.string(),
+    z.object({
+      sellingPrice: positiveMoney,
+      purchasePrice: moneyAmount,
+    }),
+  ),
+});
+
+export type PosMedicineEditValues = z.input<typeof posMedicineEditSchema>; // input type — see above
+
 /** Expiry bucket for a batch (Phase 6 uses the same buckets). */
 export function expiryBucket(expiryDate: string | Date): "expired" | "30" | "60" | "90" | "ok" {
   const today = new Date();

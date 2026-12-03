@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CircleAlert, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { Check, CircleAlert, Minus, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PosMedicineEditDialog } from "@/components/sales/pos-medicine-edit-dialog";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
 import { medicineMatchesQuery, medicineSearchRank } from "@/lib/search";
@@ -52,6 +54,8 @@ export function PosScreen({
   branches,
   sellable,
   canAddMedicine,
+  canEditMedicine,
+  canEditPrices,
 }: {
   branches: BranchRow[];
   sellable: SellableMedicine[];
@@ -59,14 +63,22 @@ export function PosScreen({
    * Add medicine button show — otherwise the catalog would open with
    * no way to add. */
   canAddMedicine?: boolean;
+  /** The Owner's Medicines switch for this role: only then does the
+   * pencil button beside a medicine show its details for editing. */
+  canEditMedicine?: boolean;
+  /** The Owner's Inventory switch for this role: only then does the
+   * edit dialog show the batch prices. */
+  canEditPrices?: boolean;
 }) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [query, setQuery] = useState("");
   const [browseOpen, setBrowseOpen] = useState(false);
   const [browseQuery, setBrowseQuery] = useState("");
+  const [editingMedicine, setEditingMedicine] = useState<SellableMedicine | null>(null);
   // Amount received now, for every payment method. Empty means 0.
   const [receivedStr, setReceivedStr] = useState("");
   const [customerQuery, setCustomerQuery] = useState("");
@@ -332,12 +344,15 @@ export function PosScreen({
     });
   };
 
+  // The edit dialog renders beside the sale form, not inside it:
+  // a form cannot live inside another form.
   return (
-    <form
-      ref={formRef}
-      onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4 lg:grid-cols-5"
-    >
+    <>
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit(onSubmit)}
+        className="grid gap-4 lg:grid-cols-5"
+      >
       <input type="hidden" {...register("customerId")} />
       <div className="space-y-4 lg:col-span-3">
         <Card>
@@ -381,13 +396,13 @@ export function PosScreen({
             ) : (
               <ul className="divide-y">
                 {matches.map((entry) => (
-                  <li key={entry.medicine.id}>
+                  <li key={entry.medicine.id} className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => addMedicine(entry)}
-                      className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-muted/50"
+                      className="flex min-w-0 flex-1 items-center justify-between gap-2 py-2 text-left hover:bg-muted/50"
                     >
-                      <span>
+                      <span className="min-w-0">
                         <span className="block text-sm font-medium">
                           {entry.medicine.brand_name}
                           {entry.medicine.strength ? ` ${entry.medicine.strength}` : ""}
@@ -401,8 +416,19 @@ export function PosScreen({
                           {batchLine(entry) ? ` · ${batchLine(entry)}` : ""}
                         </span>
                       </span>
-                      <span className="text-sm font-medium">{formatBDT(entry.unitPrice)}</span>
+                      <span className="shrink-0 text-sm font-medium">{formatBDT(entry.unitPrice)}</span>
                     </button>
+                    {canEditMedicine || canEditPrices ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${t.inventory.editMedicine}: ${entry.medicine.brand_name}`}
+                        onClick={() => setEditingMedicine(entry)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -464,13 +490,13 @@ export function PosScreen({
                           (i) => i.medicineId === entry.medicine.id,
                         );
                         return (
-                          <li key={entry.medicine.id}>
+                          <li key={entry.medicine.id} className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => addToCart(entry)}
-                              className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-muted/50"
+                              className="flex min-w-0 flex-1 items-center justify-between gap-2 py-2 text-left hover:bg-muted/50"
                             >
-                              <span>
+                              <span className="min-w-0">
                                 <span className="block text-sm font-medium">
                                   {entry.medicine.brand_name}
                                   {entry.medicine.strength
@@ -505,6 +531,17 @@ export function PosScreen({
                                 </span>
                               </span>
                             </button>
+                            {canEditMedicine || canEditPrices ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`${t.inventory.editMedicine}: ${entry.medicine.brand_name}`}
+                                onClick={() => setEditingMedicine(entry)}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                            ) : null}
                           </li>
                         );
                       })
@@ -785,6 +822,20 @@ export function PosScreen({
           </CardContent>
         </Card>
       </div>
-    </form>
+      </form>
+      {editingMedicine ? (
+        <PosMedicineEditDialog
+          key={editingMedicine.medicine.id}
+          medicine={editingMedicine.medicine}
+          canEditMedicine={canEditMedicine}
+          canEditPrices={canEditPrices}
+          onClose={() => setEditingMedicine(null)}
+          onSaved={() => {
+            setEditingMedicine(null);
+            router.refresh();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

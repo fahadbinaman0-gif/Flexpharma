@@ -25,12 +25,23 @@ export default async function PosPage() {
   // The Add medicine button on the counter needs the Owner's
   // Medicines switch for this role — staff whose switch is ON can
   // add from the catalog, staff whose switch is OFF see no button.
+  // The pencil button beside a medicine needs the same switch for
+  // the medicine's details, and the Inventory switch for its batch
+  // prices.
   const membership = await getActiveMembershipForUser();
   const canAddMedicine = membership
     ? await canPerformForOrg(
         membership.organization_id,
         membership.role,
         "medicines.manage",
+      )
+    : false;
+  const canEditMedicine = canAddMedicine;
+  const canEditPrices = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        membership.role,
+        "inventory.manage",
       )
     : false;
   const t = await getServerDictionary();
@@ -80,6 +91,8 @@ export default async function PosPage() {
         branches={branches}
         sellable={sellable}
         canAddMedicine={canAddMedicine}
+        canEditMedicine={canEditMedicine}
+        canEditPrices={canEditPrices}
       />
     </div>
   );

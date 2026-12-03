@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   adjustmentSchema,
   batchPriceSchema,
+  batchPricesSchema,
   batchSchema,
   medicineSchema,
 } from "@/lib/validation/inventory";
@@ -14,10 +15,12 @@ import {
   countDemoMedicines,
   getMedicine,
   getBatch,
+  listBatches,
 } from "@/lib/server/inventory";
 import { checkMedicineLimit } from "@/lib/server/plan-limits";
 import { getServerDictionary } from "@/lib/i18n/server";
 import {
+  AuthError,
   requirePermission,
   verifyBranchOwnership,
 } from "@/lib/server/membership";
@@ -294,6 +297,170 @@ export async function updateBatchPriceAction(
   revalidatePath("/inventory");
   revalidatePath(`/inventory/${parsed.data.batchId}`);
   redirect(`/inventory/${parsed.data.batchId}`);
+}
+
+/** One batch for the POS edit dialog — plain JSON the client can use. */
+export type PosBatchRow = {
+  id: string;
+  batchNo: string;
+  expiryDate: string;
+  purchasePrice: number;
+  sellingPrice: number;
+  quantityOnHand: number;
+};
+
+/**
+ * Batches of one medicine for the POS edit dialog. Read-only; the
+ * write goes through updatePosMedicineAction. An unknown medicine
+ * returns an empty list.
+ */
+export async function listBatchesForMedicineAction(
+  medicineId: string,
+): Promise<PosBatchRow[]> {
+  if (!isSupabaseConfigured()) return [];
+  const medicine = await getMedicine(medicineId);
+  if (!medicine) return [];
+  const batches = (await listBatches()).filter(
+    (b) => b.medicine_id === medicineId,
+  );
+  return batches.map((b) => ({
+    id: b.id,
+    batchNo: b.batch_no,
+    expiryDate: b.expiry_date,
+    purchasePrice: Number(b.purchase_price),
+    sellingPrice: Number(b.selling_price),
+    quantityOnHand: b.quantity_on_hand,
+  }));
+}
+
+/**
+ * Edit a medicine and its batches from the POS counter — the
+ * medicine's own details plus each batch's purchase and selling
+ * prices. Unlike the page forms this does NOT redirect: the dialog
+ * stays on POS and shows "Saved", and the counter list refreshes.
+ * Each section needs its own permission (medicines.manage for the
+ * medicine, inventory.manage for the batch prices); a section the
+ * caller may not change is refused, the other still saves. Nothing
+ * is written until every submitted part validates.
+ */
+export async function updatePosMedicineAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return notConfigured();
+  const medicineId = formData.get("medicineId");
+  if (typeof medicineId !== "string") {
+    return { ok: false, error: "Choose a medicine." };
+  }
+  const medicine = await getMedicine(medicineId);
+  if (!medicine) {
+    return { ok: false, error: "Medicine not found in your pharmacy." };
+  }
+  const hasMedicineFields = formData.has("brandName");
+  const batchIds = [...formData.keys()]
+    .map((key) => /^batch-(.+)-sellingPrice$/.exec(key)?.[1])
+    .filter((id): id is string => Boolean(id));
+  if (!hasMedicineFields && batchIds.length === 0) {
+    return { ok: false, error: "Nothing to save." };
+  }
+  const need = async (permission: "medicines.manage" | "inventory.manage") => {
+    try {
+      return await requirePermission(permission);
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return null;
+      }
+      throw error;
+    }
+  };
+  const medicineCtx = hasMedicineFields
+    ? await need("medicines.manage")
+    : null;
+  if (hasMedicineFields && !medicineCtx) {
+    return { ok: false, error: "You do not have permission to edit medicines." };
+  }
+  const inventoryCtx =
+    batchIds.length > 0 ? await need("inventory.manage") : null;
+  if (batchIds.length > 0 && !inventoryCtx) {
+    return { ok: false, error: "You do not have permission to change batch prices." };
+  }
+  await requireUsableSubscription();
+  const parsedMedicine = hasMedicineFields
+    ? medicineSchema.safeParse({
+        brandName: formData.get("brandName"),
+        genericName: formData.get("genericName"),
+        strength: formData.get("strength"),
+        dosageForm: formData.get("dosageForm"),
+        manufacturer: formData.get("manufacturer"),
+        barcode: formData.get("barcode"),
+        packSize: formData.get("packSize"),
+        unit: formData.get("unit"),
+        minStock: formData.get("minStock"),
+      })
+    : null;
+  if (parsedMedicine && !parsedMedicine.success) {
+    return { ok: false, error: "Check the medicine details — some are missing or invalid." };
+  }
+  const parsedBatches: { batchId: string; sellingPrice: number; purchasePrice: number }[] = [];
+  for (const batchId of batchIds) {
+    const parsed = batchPricesSchema.safeParse({
+      batchId,
+      sellingPrice: formData.get(`batch-${batchId}-sellingPrice`),
+      purchasePrice: formData.get(`batch-${batchId}-purchasePrice`),
+    });
+    if (!parsed.success) {
+      return { ok: false, error: "Check the batch prices — a price is missing or invalid." };
+    }
+    const batch = await getBatch(batchId);
+    if (!batch || batch.medicine_id !== medicineId) {
+      return { ok: false, error: "Batch not found in your pharmacy." };
+    }
+    parsedBatches.push(parsed.data);
+  }
+  const supabase = await createClient();
+  if (parsedMedicine && medicineCtx) {
+    const { error } = await supabase
+      .from("medicines")
+      .update({
+        brand_name: parsedMedicine.data.brandName,
+        generic_name: parsedMedicine.data.genericName ?? null,
+        strength: parsedMedicine.data.strength ?? null,
+        dosage_form: parsedMedicine.data.dosageForm ?? null,
+        manufacturer: parsedMedicine.data.manufacturer ?? null,
+        barcode: parsedMedicine.data.barcode ?? null,
+        pack_size: parsedMedicine.data.packSize ?? null,
+        unit: parsedMedicine.data.unit ?? null,
+        min_stock: parsedMedicine.data.minStock,
+      })
+      .eq("id", medicineId)
+      .eq("organization_id", medicineCtx.organization.id);
+    if (error) {
+      return {
+        ok: false,
+        error: safeDbError(error.message, "Could not save the medicine."),
+      };
+    }
+  }
+  for (const batch of parsedBatches) {
+    if (!inventoryCtx) {
+      return { ok: false, error: "You do not have permission to change batch prices." };
+    }
+    const { error } = await supabase
+      .from("inventory_batches")
+      .update({
+        selling_price: batch.sellingPrice,
+        purchase_price: batch.purchasePrice,
+      })
+      .eq("id", batch.batchId)
+      .eq("organization_id", inventoryCtx.organization.id);
+    if (error) {
+      return {
+        ok: false,
+        error: safeDbError(error.message, "Could not save the batch prices."),
+      };
+    }
+  }
+  revalidatePath("/pos");
+  return { ok: true };
 }
 
 /**
