@@ -38,6 +38,18 @@ const wholeUnits = z
     message: "Enter a whole number more than zero",
   });
 
+/**
+ * A selling price: decimal text with at most 2 fraction digits, above
+ * ৳0. A batch saved with a 0 selling price shows ৳0.00 at POS — that
+ * is how the Amotid batch ended up priceless — so a selling price of
+ * 0 is refused both when a batch is added and when its price is
+ * changed afterwards. (A purchase price of 0 stays allowed: a free
+ * item can still be bought in.)
+ */
+const positiveMoney = moneyAmount.refine((value) => value > 0, {
+  message: "Enter a selling price above ৳0",
+});
+
 /** Minimum stock level for a medicine: 0 or more whole units. */
 const minStockUnits = z
   .union([z.string(), z.number()])
@@ -73,7 +85,7 @@ export const batchSchema = z.object({
       message: "Enter a valid expiry date",
     }),
   purchasePrice: moneyAmount,
-  sellingPrice: moneyAmount,
+  sellingPrice: positiveMoney,
   quantity: wholeUnits,
 });
 
@@ -87,6 +99,14 @@ export const adjustmentSchema = z.object({
 });
 
 export type AdjustmentFormValues = z.input<typeof adjustmentSchema>; // input type — see above
+
+/** Change a batch's selling price afterwards (see updateBatchPriceAction). */
+export const batchPriceSchema = z.object({
+  batchId: z.string().uuid("Choose a batch"),
+  sellingPrice: positiveMoney,
+});
+
+export type BatchPriceFormValues = z.input<typeof batchPriceSchema>; // input type — see above
 
 /** Expiry bucket for a batch (Phase 6 uses the same buckets). */
 export function expiryBucket(expiryDate: string | Date): "expired" | "30" | "60" | "90" | "ok" {

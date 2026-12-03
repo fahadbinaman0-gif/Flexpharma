@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   adjustmentSchema,
+  batchPriceSchema,
   batchSchema,
   expiryBucket,
   expiryLastDayOfMonth,
@@ -36,6 +37,64 @@ describe("Phase 3 validation", () => {
     expect(batchSchema.safeParse({ ...base, quantity: 0 }).success).toBe(false);
     expect(batchSchema.safeParse({ ...base, quantity: 2.5 }).success).toBe(false);
     expect(batchSchema.safeParse({ ...base, expiryDate: "30/06/2027" }).success).toBe(false);
+  });
+
+  it("a new batch cannot be saved with a 0 selling price — that is what shows ৳0.00 at POS", () => {
+    const base = {
+      medicineId: "11111111-1111-4111-8111-111111111111",
+      branchId: "22222222-2222-4222-8222-222222222222",
+      batchNo: "B-101",
+      expiryDate: "2027-06-30",
+      purchasePrice: "25.50",
+      sellingPrice: 30,
+      quantity: 100,
+    };
+    expect(batchSchema.safeParse({ ...base, sellingPrice: 0 }).success).toBe(false);
+    expect(batchSchema.safeParse({ ...base, sellingPrice: "0.00" }).success).toBe(false);
+  });
+
+  it("a batch price change must be above ৳0", () => {
+    const base = {
+      batchId: "33333333-3333-4333-8333-333333333333",
+      sellingPrice: 65,
+    };
+    expect(batchPriceSchema.safeParse(base).success).toBe(true);
+    expect(batchPriceSchema.safeParse({ ...base, sellingPrice: "120.50" }).success).toBe(true);
+    expect(batchPriceSchema.safeParse({ ...base, sellingPrice: 0 }).success).toBe(false);
+    expect(batchPriceSchema.safeParse({ ...base, sellingPrice: -5 }).success).toBe(false);
+    expect(batchPriceSchema.safeParse({ ...base, sellingPrice: "10.999" }).success).toBe(false);
+    expect(batchPriceSchema.safeParse({ ...base, batchId: "not-a-uuid" }).success).toBe(false);
+  });
+
+  it("the batch page offers a selling-price form to Owner/Manager", () => {
+    const page = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/app/(dashboard)/inventory/[id]/page.tsx",
+      ),
+      "utf8",
+    );
+    expect(page).toContain("BatchPriceForm");
+    expect(page).toContain("canManage");
+    const form = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/inventory/batch-price-form.tsx",
+      ),
+      "utf8",
+    );
+    expect(form).toContain("updateBatchPriceAction");
+    expect(form).toContain("batchPriceSchema");
+    const actions = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/lib/server/inventory-actions.ts",
+      ),
+      "utf8",
+    );
+    expect(actions).toContain("updateBatchPriceAction");
+    expect(actions).toContain("selling_price: parsed.data.sellingPrice");
+    expect(actions).toContain('from("inventory_batches")');
   });
 
   it("accepts manual adjustments and rejects sale/purchase types", () => {

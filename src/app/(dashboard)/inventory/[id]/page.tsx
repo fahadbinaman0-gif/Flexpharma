@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { AdjustmentForm } from "@/components/inventory/adjustment-form";
+import { BatchPriceForm } from "@/components/inventory/batch-price-form";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -65,6 +66,14 @@ export default async function BatchDetailPage({
               <dt className="text-muted-foreground">Stock on hand</dt>
               <dd className="font-medium">{batch.quantity_on_hand}</dd>
             </dl>
+            {canManage ? (
+              <div className="mt-4 border-t pt-4">
+                <BatchPriceForm
+                  batchId={batch.id}
+                  currentPrice={Number(batch.selling_price)}
+                />
+              </div>
+            ) : null}
           </CardContent>
         </Card>
         {canManage ? (

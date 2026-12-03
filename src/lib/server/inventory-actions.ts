@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   adjustmentSchema,
+  batchPriceSchema,
   batchSchema,
   medicineSchema,
 } from "@/lib/validation/inventory";
@@ -247,6 +248,47 @@ export async function adjustStockAction(
     return {
       ok: false,
       error: safeDbError(error.message, "Could not adjust the stock."),
+    };
+  }
+  revalidatePath("/inventory");
+  revalidatePath(`/inventory/${parsed.data.batchId}`);
+  redirect(`/inventory/${parsed.data.batchId}`);
+}
+
+/**
+ * Change a batch's selling price — the price POS charges for that
+ * batch. A batch added without a price shows ৳0.00 at POS; this is
+ * how its price is set afterwards. Owner / Manager only. The price
+ * is read at sale time, so this only affects future sales — past
+ * invoices never change. A price of 0 is not accepted.
+ */
+export async function updateBatchPriceAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return notConfigured();
+  const ctx = await requirePermission("inventory.manage");
+  await requireUsableSubscription();
+  const parsed = batchPriceSchema.safeParse({
+    batchId: formData.get("batchId"),
+    sellingPrice: formData.get("sellingPrice"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Check the form — some details are missing or invalid." };
+  }
+  const batch = await getBatch(parsed.data.batchId);
+  if (!batch) {
+    return { ok: false, error: "Batch not found in your pharmacy." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("inventory_batches")
+    .update({ selling_price: parsed.data.sellingPrice })
+    .eq("id", parsed.data.batchId)
+    .eq("organization_id", ctx.organization.id);
+  if (error) {
+    return {
+      ok: false,
+      error: safeDbError(error.message, "Could not save the selling price."),
     };
   }
   revalidatePath("/inventory");
