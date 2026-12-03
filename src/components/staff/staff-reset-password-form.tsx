@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, CircleAlert } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -55,6 +56,7 @@ export function StaffResetPasswordForm({ userId }: { userId: string }) {
       }
       reset({ userId, password: "" });
       setSaved(true);
+      toast.success(t.common.saved);
     });
   };
 

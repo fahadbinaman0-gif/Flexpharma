@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -48,6 +49,7 @@ export function ChangePasswordForm() {
       if (!result.ok) setError(result.error);
       else {
         setSaved(true);
+        toast.success(t.common.saved);
         reset();
       }
     });

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -88,7 +88,7 @@ export async function createSaleAction(
   revalidatePath("/pos");
   revalidatePath("/sales");
   revalidatePath("/inventory");
-  redirect(`/sales/${data}`);
+  redirectWithToast(`/sales/${data}`, "order-completed");
 }
 
 export async function reverseSaleAction(
@@ -114,7 +114,7 @@ export async function reverseSaleAction(
   revalidatePath("/sales");
   revalidatePath(`/sales/${saleId}`);
   revalidatePath("/inventory");
-  redirect(`/sales/${saleId}`);
+  redirectWithToast(`/sales/${saleId}`);
 }
 
 /**

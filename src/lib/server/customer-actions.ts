@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -76,7 +76,7 @@ export async function createCustomerAction(
     };
   }
   revalidatePath("/customers");
-  redirect(`/customers/${data.id}`);
+  redirectWithToast(`/customers/${data.id}`);
 }
 
 export async function updateCustomerAction(
@@ -117,7 +117,7 @@ export async function updateCustomerAction(
   }
   revalidatePath("/customers");
   revalidatePath(`/customers/${customerId}`);
-  redirect(`/customers/${customerId}`);
+  redirectWithToast(`/customers/${customerId}`);
 }
 
 export async function deactivateCustomerAction(
@@ -142,7 +142,7 @@ export async function deactivateCustomerAction(
     };
   }
   revalidatePath("/customers");
-  redirect("/customers");
+  redirectWithToast("/customers");
 }
 
 /**
@@ -215,5 +215,5 @@ export async function recordDuePaymentAction(
     revalidatePath("/customers");
     revalidatePath(`/customers/${sale.customer_id}`);
   }
-  redirect(`/sales/${parsed.data.saleId}`);
+  redirectWithToast(`/sales/${parsed.data.saleId}`);
 }

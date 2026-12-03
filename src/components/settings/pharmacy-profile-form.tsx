@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,7 +51,10 @@ export function PharmacyProfileForm({
       }
       const result = await updatePharmacyProfileAction(formData);
       if (!result.ok) setError(result.error);
-      else setSaved(true);
+      else {
+        setSaved(true);
+        toast.success(t.common.saved);
+      }
     });
   };
 

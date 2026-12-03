@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
+import { Suspense } from "react";
+import { Toaster } from "sonner";
 import { LanguageProvider } from "@/lib/i18n/language-context";
+import { ToastListener } from "@/components/layout/toast-listener";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,7 +39,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${notoBengali.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <Toaster position="top-center" richColors closeButton />
+          <Suspense>
+            <ToastListener />
+          </Suspense>
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

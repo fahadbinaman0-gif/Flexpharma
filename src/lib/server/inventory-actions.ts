@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -96,7 +96,7 @@ export async function createMedicineAction(
     };
   }
   revalidatePath("/medicines");
-  redirect("/medicines");
+  redirectWithToast("/medicines");
 }
 
 export async function updateMedicineAction(
@@ -147,7 +147,7 @@ export async function updateMedicineAction(
   }
   revalidatePath("/medicines");
   revalidatePath(`/medicines/${medicineId}`);
-  redirect(`/medicines/${medicineId}`);
+  redirectWithToast(`/medicines/${medicineId}`);
 }
 
 export async function deactivateMedicineAction(
@@ -172,7 +172,7 @@ export async function deactivateMedicineAction(
     };
   }
   revalidatePath("/medicines");
-  redirect("/medicines");
+  redirectWithToast("/medicines");
 }
 
 export async function addBatchAction(
@@ -218,7 +218,7 @@ export async function addBatchAction(
   }
   revalidatePath("/inventory");
   revalidatePath(`/medicines/${parsed.data.medicineId}`);
-  redirect("/inventory");
+  redirectWithToast("/inventory");
 }
 
 export async function adjustStockAction(
@@ -255,7 +255,7 @@ export async function adjustStockAction(
   }
   revalidatePath("/inventory");
   revalidatePath(`/inventory/${parsed.data.batchId}`);
-  redirect(`/inventory/${parsed.data.batchId}`);
+  redirectWithToast(`/inventory/${parsed.data.batchId}`);
 }
 
 /**
@@ -296,7 +296,7 @@ export async function updateBatchPriceAction(
   }
   revalidatePath("/inventory");
   revalidatePath(`/inventory/${parsed.data.batchId}`);
-  redirect(`/inventory/${parsed.data.batchId}`);
+  redirectWithToast(`/inventory/${parsed.data.batchId}`);
 }
 
 /** One batch for the POS edit dialog — plain JSON the client can use. */
@@ -580,7 +580,7 @@ export async function seedDemoDataAction(): Promise<ActionResult> {
   }
   revalidatePath("/medicines");
   revalidatePath("/inventory");
-  redirect("/inventory");
+  redirectWithToast("/inventory");
 }
 
 export async function removeDemoDataAction(): Promise<ActionResult> {
@@ -615,7 +615,7 @@ export async function removeDemoDataAction(): Promise<ActionResult> {
   }
   revalidatePath("/medicines");
   revalidatePath("/inventory");
-  redirect("/inventory");
+  redirectWithToast("/inventory");
 }
 
 /**

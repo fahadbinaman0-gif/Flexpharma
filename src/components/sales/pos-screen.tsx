@@ -400,7 +400,7 @@ export function PosScreen({
                     <button
                       type="button"
                       onClick={() => addMedicine(entry)}
-                      className="flex min-w-0 flex-1 items-center justify-between gap-2 py-2 text-left hover:bg-muted/50"
+                      className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
                     >
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">
@@ -494,7 +494,7 @@ export function PosScreen({
                             <button
                               type="button"
                               onClick={() => addToCart(entry)}
-                              className="flex min-w-0 flex-1 items-center justify-between gap-2 py-2 text-left hover:bg-muted/50"
+                              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
                             >
                               <span className="min-w-0">
                                 <span className="block text-sm font-medium">

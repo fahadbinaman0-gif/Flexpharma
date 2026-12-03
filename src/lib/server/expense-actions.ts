@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { expenseSchema } from "@/lib/validation/expenses";
@@ -69,5 +69,5 @@ export async function createExpenseAction(
   }
   revalidatePath("/expenses");
   revalidatePath("/reports");
-  redirect("/expenses");
+  redirectWithToast("/expenses");
 }

@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { CircleAlert } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,10 @@ export function ModuleAccessForm({
     startTransition(async () => {
       const result = await saveModuleAccessAction(formData);
       if (!result.ok) setError(result.error);
-      else setSaved(true);
+      else {
+        setSaved(true);
+        toast.success(t.common.saved);
+      }
     });
   };
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -77,7 +77,7 @@ export async function createBranchAction(
     return { ok: false, error: "Could not save the branch. Try again." };
   }
   revalidatePath("/branches");
-  redirect("/branches");
+  redirectWithToast("/branches");
 }
 
 export async function setDefaultBranchAction(

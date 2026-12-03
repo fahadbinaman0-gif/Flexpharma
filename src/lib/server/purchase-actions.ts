@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -70,7 +70,7 @@ export async function createSupplierAction(
     };
   }
   revalidatePath("/suppliers");
-  redirect("/suppliers");
+  redirectWithToast("/suppliers");
 }
 
 export async function updateSupplierAction(
@@ -111,7 +111,7 @@ export async function updateSupplierAction(
   }
   revalidatePath("/suppliers");
   revalidatePath(`/suppliers/${supplierId}`);
-  redirect(`/suppliers/${supplierId}`);
+  redirectWithToast(`/suppliers/${supplierId}`);
 }
 
 export async function deactivateSupplierAction(
@@ -136,7 +136,7 @@ export async function deactivateSupplierAction(
     };
   }
   revalidatePath("/suppliers");
-  redirect("/suppliers");
+  redirectWithToast("/suppliers");
 }
 
 export async function createPurchaseAction(
@@ -184,7 +184,7 @@ export async function createPurchaseAction(
     };
   }
   revalidatePath("/purchases");
-  redirect(`/purchases/${data}`);
+  redirectWithToast(`/purchases/${data}`);
 }
 
 export async function confirmPurchaseAction(
@@ -210,7 +210,7 @@ export async function confirmPurchaseAction(
   revalidatePath("/purchases");
   revalidatePath(`/purchases/${purchaseId}`);
   revalidatePath("/inventory");
-  redirect(`/purchases/${purchaseId}`);
+  redirectWithToast(`/purchases/${purchaseId}`);
 }
 
 export async function recordPurchasePaymentAction(
@@ -248,7 +248,7 @@ export async function recordPurchasePaymentAction(
   }
   revalidatePath("/purchases");
   revalidatePath(`/purchases/${parsed.data.purchaseId}`);
-  redirect(`/purchases/${parsed.data.purchaseId}`);
+  redirectWithToast(`/purchases/${parsed.data.purchaseId}`);
 }
 
 export async function reversePurchaseAction(
@@ -274,7 +274,7 @@ export async function reversePurchaseAction(
   revalidatePath("/purchases");
   revalidatePath(`/purchases/${purchaseId}`);
   revalidatePath("/inventory");
-  redirect(`/purchases/${purchaseId}`);
+  redirectWithToast(`/purchases/${purchaseId}`);
 }
 
 /**

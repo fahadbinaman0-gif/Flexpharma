@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, UserRound } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,6 +81,7 @@ export function AccountForm({
       if (!result.ok) setError(result.error);
       else {
         setSaved(true);
+        toast.success(t.common.saved);
         setAvatarFile(null);
         setAvatarPreview((prev) => {
           if (prev) URL.revokeObjectURL(prev);

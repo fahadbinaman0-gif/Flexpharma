@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+const read = (rel: string) =>
+  readFileSync(path.resolve(__dirname, "../../", rel), "utf8");
+
+/** Popups for completions + visible press feedback on taps. */
+describe("popups and press feedback", () => {
+  it("a toast system is mounted in the root layout", () => {
+    expect(read("package.json")).toContain('"sonner"');
+    const layout = read("src/app/layout.tsx");
+    expect(layout).toContain("<Toaster");
+    expect(layout).toContain("ToastListener");
+    // useSearchParams needs a Suspense boundary (Next.js docs).
+    expect(layout).toContain("<Suspense>");
+  });
+
+  it("the listener shows the carried popup once, then strips it", () => {
+    const listener = read("src/components/layout/toast-listener.tsx");
+    expect(listener).toContain('searchParams.get("toast")');
+    expect(listener).toContain("order-completed");
+    expect(listener).toContain("toast.success");
+    expect(listener).toContain("router.replace");
+    expect(listener).toContain('rest.delete("toast")');
+  });
+
+  it("saves that redirect carry a toast, and the POS sale carries order-completed", () => {
+    const sale = read("src/lib/server/sale-actions.ts");
+    expect(sale).toContain(
+      'redirectWithToast(`/sales/${data}`, "order-completed")',
+    );
+    for (const file of [
+      "src/lib/server/inventory-actions.ts",
+      "src/lib/server/purchase-actions.ts",
+      "src/lib/server/expense-actions.ts",
+      "src/lib/server/customer-actions.ts",
+      "src/lib/server/staff-actions.ts",
+      "src/lib/server/return-actions.ts",
+      "src/lib/server/branch-actions.ts",
+      "src/lib/server/catalog-actions.ts",
+    ]) {
+      const src = read(file);
+      expect(src).toContain("redirectWithToast(");
+      // No bare redirect() left in a converted file: a save must
+      // never finish silently again.
+      expect(src).not.toMatch(/(?<!WithToast)redirect\(/);
+    }
+  });
+
+  it("forms that stay on the page toast directly on save", () => {
+    for (const file of [
+      "src/components/settings/account-form.tsx",
+      "src/components/settings/change-password-form.tsx",
+      "src/components/settings/pharmacy-profile-form.tsx",
+      "src/components/staff/module-access-form.tsx",
+      "src/components/staff/staff-reset-password-form.tsx",
+      "src/components/sales/pos-medicine-edit-dialog.tsx",
+    ]) {
+      expect(read(file)).toContain("toast.success(t.common.saved)");
+    }
+  });
+
+  it("every button shrinks on press, and POS medicine rows flash on tap", () => {
+    const button = read("src/components/ui/button.tsx");
+    expect(button).toContain("active:scale-[0.98]");
+    expect(button).toContain("touch-manipulation");
+    const pos = read("src/components/sales/pos-screen.tsx");
+    const rows = pos.split("active:bg-brand-100").length - 1;
+    expect(rows).toBe(2); // quick results + Browse dialog
+    expect(pos).toContain("active:scale-[0.99]");
+  });
+});

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { requirePermission } from "@/lib/server/membership";
@@ -74,7 +74,7 @@ export async function addCatalogMedicineAction(
     return { ok: false, error: "Could not add this medicine." };
   }
   revalidatePath("/medicines");
-  redirect(`/medicines/${data.id}`);
+  redirectWithToast(`/medicines/${data.id}`);
 }
 
 /**
