@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatBDT } from "@/lib/money";
+import { AddStockButton } from "@/components/medicines/add-stock-button";
 import {
   addCatalogMedicineFormAction,
   searchCatalogAction,
@@ -41,11 +42,15 @@ export function CatalogLiveSearch({
   initialSystem,
   initialResults,
   canManage,
+  canAddStock,
 }: {
   initialQuery: string;
   initialSystem: CatalogSystem | undefined;
   initialResults: CatalogResult[];
   canManage: boolean;
+  /** The Owner's Inventory switch for this role: only then does the
+   * one-tap Add to stock show beside a row. */
+  canAddStock: boolean;
 }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState(initialQuery);
@@ -110,8 +115,8 @@ export function CatalogLiveSearch({
 
   const pillClass = (active: boolean) =>
     active
-      ? "rounded-full border border-brand-700 bg-brand-700 px-3 py-1 text-sm font-medium text-white"
-      : "rounded-full border px-3 py-1 text-sm hover:bg-muted/50";
+      ? "rounded-full border border-brand-800 bg-gradient-to-b from-brand-600 to-brand-800 px-3 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25"
+      : "rounded-full border border-brand-200 bg-white px-3 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
 
   return (
     <div>
@@ -222,21 +227,36 @@ export function CatalogLiveSearch({
                         : formatBDT(entry.retail_price)}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {entry.added ? (
-                        <Badge variant="secondary">{t.catalog.added}</Badge>
-                      ) : canManage ? (
-                        <form
-                          action={addCatalogMedicineFormAction.bind(
-                            null,
-                            entry.id,
-                          )}
-                        >
-                          <Button type="submit" size="sm">
-                            <Plus className="size-4" aria-hidden="true" />{" "}
-                            {t.catalog.add}
-                          </Button>
-                        </form>
-                      ) : null}
+                      <div className="flex items-center justify-end gap-2">
+                        {entry.added ? (
+                          <Badge variant="secondary">{t.catalog.added}</Badge>
+                        ) : canManage ? (
+                          <form
+                            action={addCatalogMedicineFormAction.bind(
+                              null,
+                              entry.id,
+                            )}
+                          >
+                            <Button type="submit" size="sm">
+                              <Plus className="size-4" aria-hidden="true" />{" "}
+                              {t.catalog.add}
+                            </Button>
+                          </form>
+                        ) : null}
+                        <AddStockButton
+                          entry={entry}
+                          canAddStock={canAddStock}
+                          onAdded={() =>
+                            setResults((prev) =>
+                              prev.map((row) =>
+                                row.id === entry.id
+                                  ? { ...row, added: true }
+                                  : row,
+                              ),
+                            )
+                          }
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}

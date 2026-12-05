@@ -172,7 +172,7 @@ export default async function AdminHomePage() {
                   <li key={payment.payment_id}>
                     <Link
                       href="/admin/subscriptions"
-                      className="flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm transition hover:bg-muted"
+                      className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm transition hover:bg-brand-50"
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
@@ -220,7 +220,7 @@ export default async function AdminHomePage() {
                   <li key={row.organization_id}>
                     <Link
                       href="/admin/subscriptions"
-                      className="flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm transition hover:bg-muted"
+                      className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm transition hover:bg-brand-50"
                     >
                       <span className="min-w-0 truncate font-medium">
                         {row.pharmacy_name}

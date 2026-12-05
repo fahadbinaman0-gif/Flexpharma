@@ -40,7 +40,7 @@ export function KpiCard({
         <p
           className={cn(
             "text-2xl font-bold tracking-tight",
-            danger && "text-red-600",
+            danger && "text-red-600 dark:text-red-400",
           )}
         >
           {value}
@@ -52,7 +52,7 @@ export function KpiCard({
                 "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium",
                 trend >= 0
                   ? "bg-brand-50 text-brand-700"
-                  : "bg-red-50 text-red-600",
+                  : "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400",
               )}
             >
               {trend >= 0 ? (

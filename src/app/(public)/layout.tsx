@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -27,9 +28,9 @@ export default async function PublicLayout({
   const t = await getServerDictionary();
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <div className="sticky top-3 z-50 mx-auto w-full max-w-6xl px-4 pt-3">
-        <header className="flex items-center justify-between gap-2 rounded-full border bg-white/95 px-2 py-1.5 shadow-sm backdrop-blur sm:gap-4 sm:px-4 sm:py-2">
+        <header className="flex items-center justify-between gap-2 rounded-full border bg-white/95 px-2 py-1.5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] backdrop-blur sm:gap-4 sm:px-4 sm:py-2 dark:bg-brand-950/95">
           <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <Image
               src="/flexpharma-mark.png"
@@ -76,27 +77,58 @@ export default async function PublicLayout({
           </div>
         </header>
       </div>
-      <main className="flex-1 pt-6">{children}</main>
+      {/* min-w-0: this main is a flex item of the column above, and a
+          flex item's automatic minimum is its content's width — without
+          this, the pricing table's minimum width (see the landing
+          page) widened the whole document on a phone, so the page
+          rendered small and centred headings were cut off on the left
+          (user, 2026-12-05). The table keeps its own sideways scroll
+          inside its wrapper; the document itself never scrolls
+          sideways (overflow-x-clip on the root above). */}
+      <main className="min-w-0 flex-1 pt-6">{children}</main>
       <footer className="border-t px-4 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-5xl flex-col gap-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>Flexpharma — {t.landing.brandTagline}</p>
-          <nav className="flex flex-wrap gap-5">
-            <Link href="/pricing" className="hover:text-brand-700">
-              {t.landing.navPricing}
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 text-sm text-muted-foreground">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p>Flexpharma — {t.landing.brandTagline}</p>
+            <nav className="flex flex-wrap gap-5">
+              <Link href="/pricing" className="hover:text-brand-700">
+                {t.landing.navPricing}
+              </Link>
+              <Link href="/faq" className="hover:text-brand-700">
+                {t.landing.navFaq}
+              </Link>
+              <Link href="/contact" className="hover:text-brand-700">
+                {t.landing.navContact}
+              </Link>
+              <Link href="/privacy" className="hover:text-brand-700">
+                Privacy
+              </Link>
+              <Link href="/terms" className="hover:text-brand-700">
+                Terms
+              </Link>
+            </nav>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 border-t border-brand-100 pt-4">
+            {/* The business WhatsApp/call number is 01862685903 — the
+                same number as bKash/Nagad and the contact page. */}
+            <Link
+              href="tel:+8801862685903"
+              className="flex items-center gap-1.5 hover:text-brand-700"
+            >
+              <Phone className="size-4" aria-hidden="true" />
+              {t.landing.footerCall} +8801862685903
             </Link>
-            <Link href="/faq" className="hover:text-brand-700">
-              {t.landing.navFaq}
+            <Link
+              href="https://wa.me/8801862685903"
+              className="flex items-center gap-1.5 hover:text-brand-700"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              {t.landing.footerWhatsApp}
             </Link>
-            <Link href="/contact" className="hover:text-brand-700">
-              {t.landing.navContact}
-            </Link>
-            <Link href="/privacy" className="hover:text-brand-700">
-              Privacy
-            </Link>
-            <Link href="/terms" className="hover:text-brand-700">
-              Terms
-            </Link>
-          </nav>
+          </div>
+          <div className="border-t border-brand-100 pt-4">
+            <p className="text-center">{t.landing.footerCopyright}</p>
+          </div>
         </div>
       </footer>
     </div>

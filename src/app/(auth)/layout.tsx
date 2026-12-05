@@ -40,7 +40,7 @@ export default async function AuthLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/40 lg:grid lg:grid-cols-2 lg:bg-background">
-      <div className="hidden bg-brand-700 text-white lg:flex lg:flex-col lg:justify-between lg:p-10">
+      <div className="hidden bg-brand-950 text-white lg:flex lg:flex-col lg:justify-between lg:p-10">
         <Link href="/" className="flex items-center gap-2.5">
           <Image
             src="/flexpharma-mark.png"

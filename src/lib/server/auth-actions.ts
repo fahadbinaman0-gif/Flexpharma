@@ -22,7 +22,13 @@ import {
 
 export type ActionResult =
   | { ok: true; message?: string }
-  | { ok: false; error: string };
+  | {
+      ok: false;
+      error: string;
+      /** The error is a plan limit: render "Upgrade your plan" as
+       * a link to the subscription (upgrade) page. */
+      upgradeLink?: boolean;
+    };
 
 function notConfigured(): ActionResult {
   return {

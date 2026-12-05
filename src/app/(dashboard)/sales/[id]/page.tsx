@@ -10,6 +10,7 @@ import { DuePaymentForm } from "@/components/customers/due-payment-form";
 import { getSale, listPaymentsForSale } from "@/lib/server/sales";
 import { getSaleDue } from "@/lib/server/customers";
 import { listSaleReturns } from "@/lib/server/returns";
+import { medicineDisplayName } from "@/lib/search";
 import { reverseSaleFormAction } from "@/lib/server/sale-actions";
 import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
@@ -167,8 +168,10 @@ export default async function SaleDetailPage({
                 <tr key={item.id} className="border-b last:border-0">
                   <td className="px-4 py-3">
                     <span className="font-medium">
-                      {item.medicines.brand_name}
-                      {item.medicines.strength ? ` ${item.medicines.strength}` : ""}
+                      {medicineDisplayName(
+                        item.medicines.brand_name,
+                        item.medicines.strength,
+                      )}
                     </span>
                     {item.medicines.generic_name ? (
                       <span className="block text-xs text-muted-foreground">
@@ -335,7 +338,7 @@ export default async function SaleDetailPage({
       ) : null}
 
       {sale.status === "completed" && returns.length === 0 ? (
-        <div className="mt-6 rounded-md border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
+        <div className="mt-6 rounded-2xl border border-brand-100 bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
           <p>{t.sales.reverseNote}</p>
           <form
             className="mt-3"

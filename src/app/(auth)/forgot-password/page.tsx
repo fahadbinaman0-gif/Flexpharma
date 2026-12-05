@@ -54,14 +54,14 @@ export default function ForgotPasswordPage() {
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {error ? (
-          <div role="alert" className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive">
+          <div role="alert" className="flex gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p>{error}</p>
           </div>
         ) : null}
 
         {sent ? (
-          <div role="status" className="flex gap-2.5 rounded-md border border-brand-200 bg-brand-50 p-3 text-sm leading-relaxed text-brand-900">
+          <div role="status" className="flex gap-2.5 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm leading-relaxed text-brand-900 dark:text-brand-300">
             <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p>{t.auth.resetLinkSent}</p>
           </div>

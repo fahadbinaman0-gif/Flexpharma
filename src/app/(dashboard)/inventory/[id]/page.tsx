@@ -6,6 +6,7 @@ import { AdjustmentForm } from "@/components/inventory/adjustment-form";
 import { BatchPriceForm } from "@/components/inventory/batch-price-form";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
+import { medicineDisplayName } from "@/lib/search";
 import { getServerDictionary } from "@/lib/i18n/server";
 import {
   getBatch,
@@ -49,7 +50,7 @@ export default async function BatchDetailPage({
     <div>
       <PageHeader
         title={`${t.dashboard.batch} ${batch.batch_no}`}
-        description={`${batch.medicines.brand_name}${batch.medicines.strength ? ` ${batch.medicines.strength}` : ""} — ${t.inventory.expiresOn.replace("{date}", formatDateBD(batch.expiry_date))}`}
+        description={`${medicineDisplayName(batch.medicines.brand_name, batch.medicines.strength)} — ${t.inventory.expiresOn.replace("{date}", formatDateBD(batch.expiry_date))}`}
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
@@ -128,7 +129,7 @@ export default async function BatchDetailPage({
                       className={`px-4 py-3 font-medium ${
                         movement.qty_change > 0
                           ? "text-brand-700"
-                          : "text-red-700"
+                          : "text-red-700 dark:text-red-400"
                       }`}
                     >
                       {movement.qty_change > 0 ? `+${movement.qty_change}` : movement.qty_change}

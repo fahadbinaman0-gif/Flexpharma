@@ -245,7 +245,7 @@ export default async function PurchaseDetailPage({
       ) : null}
 
       {canManage && purchase.status === "draft" ? (
-        <div className="mt-6 rounded-md border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
+        <div className="mt-6 rounded-2xl border border-brand-100 bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
           <p>{t.purchases.confirmNote}</p>
           <form
             className="mt-3"
@@ -322,7 +322,7 @@ export default async function PurchaseDetailPage({
             </Card>
           ) : null}
           {canManage && returns.length === 0 ? (
-            <div className="mt-6 rounded-md border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
+            <div className="mt-6 rounded-2xl border border-brand-100 bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
               <p>{t.purchases.reverseNote}</p>
               <form
                 className="mt-3"

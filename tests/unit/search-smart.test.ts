@@ -106,4 +106,15 @@ describe("search relevance ranking (2026-12-01)", () => {
       medicineSearchRank("Paracetamol 500 mg", "Paracetamol", "paracetamol 500mg"),
     ).toBe(0);
   });
+
+  it("a single letter still matches, brand-starts-with first", () => {
+    // Typing one letter brings that letter's medicines forward:
+    // "n" matches Napa (starts with n) and Anapain (contains n).
+    expect(medicineMatchesQuery(fields(NAPA), "n")).toBe(true);
+    expect(medicineSearchRank("Napa", "Paracetamol", "n")).toBe(1);
+    expect(medicineSearchRank("Anapain", "Vitex Negundo", "n")).toBe(3);
+    // Half a name is enough: "nap" matches Napa.
+    expect(medicineMatchesQuery(fields(NAPA), "nap")).toBe(true);
+    expect(medicineSearchRank("Napa", "Paracetamol", "nap")).toBe(1);
+  });
 });

@@ -12,7 +12,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border bg-background px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-brand-100 bg-background px-6 py-12 text-center shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
       <span className="flex size-12 items-center justify-center rounded-full bg-muted">
         <Inbox className="size-6 text-muted-foreground" aria-hidden="true" />
       </span>

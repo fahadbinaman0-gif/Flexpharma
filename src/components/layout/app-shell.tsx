@@ -1,13 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/topbar";
+import { cn } from "@/lib/utils";
 import type { Permission } from "@/lib/server/permissions";
 
 /**
  * App shell: fixed sidebar on desktop, slide-over drawer on mobile,
- * sticky top bar, and a centred content column.
+ * sticky top bar, and a centred content column. Full screen (the
+ * header button) auto-collapses the sidebar to an icon rail — the
+ * `fullscreenchange` listener keeps the button honest when the user
+ * leaves with Esc instead of the button.
  */
 export function AppShell({
   children,
@@ -24,12 +28,56 @@ export function AppShell({
   allowedPermissions?: Permission[];
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    // The browser fires this when full screen actually changes —
+    // including when the user leaves with Esc instead of the button.
+    // Full screen auto-collapses the sidebar to an icon rail (user,
+    // 2026-12-04) and brings the full menu back on exit. The toggle
+    // at the bottom of the sidebar still works in either mode; the
+    // next full-screen change re-syncs it.
+    const onChange = () => {
+      const full = Boolean(document.fullscreenElement);
+      setIsFullscreen(full);
+      setCollapsed(full);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    // Guarded: requestFullscreen is missing in some embedded
+    // browsers and rejects when the browser refuses — either way
+    // the button just does nothing instead of crashing the page.
+    void (async () => {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch {
+        /* fullscreen unavailable here */
+      }
+    })();
+  };
 
   return (
     <div className="flex min-h-screen bg-muted/40">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 border-r bg-background print:hidden lg:block">
-        <Sidebar allowedPermissions={allowedPermissions} />
+      {/* Desktop sidebar — an icon rail while collapsed. */}
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-screen shrink-0 border-r bg-background print:hidden lg:block",
+          collapsed ? "w-[72px]" : "w-72",
+        )}
+      >
+        <Sidebar
+          collapsed={collapsed}
+          onToggleCollapse={() => setCollapsed((current) => !current)}
+          allowedPermissions={allowedPermissions}
+        />
       </aside>
 
       {/* Mobile drawer */}
@@ -62,6 +110,8 @@ export function AppShell({
             userEmail={userEmail}
             pharmacyName={pharmacyName}
             avatarUrl={avatarUrl}
+            isFullscreen={isFullscreen}
+            onFullscreenToggle={toggleFullscreen}
           />
         </div>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:px-0 print:py-0 sm:px-6">

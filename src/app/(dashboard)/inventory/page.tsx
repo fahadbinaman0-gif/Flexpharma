@@ -17,9 +17,9 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * use first.
  */
 const PILL_CLASS: Record<StockStatus, string> = {
-  expired: "bg-red-100 text-red-800",
-  out_of_stock: "bg-red-100 text-red-800",
-  low_stock: "bg-amber-100 text-amber-800",
+  expired: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+  out_of_stock: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+  low_stock: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
   in_stock: "bg-brand-100 text-brand-800",
 };
 
@@ -34,15 +34,35 @@ export default async function InventoryPage() {
     low_stock: 0,
     in_stock: 0,
   };
+  // Per-status detail for the summary cards (user, 2026-12-05: the
+  // cards looked empty — just a number and a pill on white). Units on
+  // hand for the stock statuses, the distinct medicines to reorder
+  // for out of stock, and the value locked in expired stock.
+  const units: Record<StockStatus, number> = {
+    expired: 0,
+    out_of_stock: 0,
+    low_stock: 0,
+    in_stock: 0,
+  };
+  const value: Record<StockStatus, number> = {
+    expired: 0,
+    out_of_stock: 0,
+    low_stock: 0,
+    in_stock: 0,
+  };
+  const outMedicineIds = new Set<string>();
   for (const batch of batches) {
-    counts[
-      stockStatus(
-        batch.quantity_on_hand,
-        batch.medicines.min_stock ?? 10,
-        batch.expiry_date,
-        today,
-      )
-    ]++;
+    const status = stockStatus(
+      batch.quantity_on_hand,
+      batch.medicines.min_stock ?? 10,
+      batch.expiry_date,
+      today,
+    );
+    counts[status]++;
+    units[status] += batch.quantity_on_hand;
+    value[status] +=
+      batch.quantity_on_hand * Number(batch.purchase_price);
+    if (status === "out_of_stock") outMedicineIds.add(batch.medicine_id);
   }
   const statusLabel: Record<StockStatus, string> = {
     expired: t.dashboard.expired,
@@ -50,11 +70,33 @@ export default async function InventoryPage() {
     low_stock: t.dashboard.lowStock,
     in_stock: t.dashboard.inStock,
   };
-  const summary: { status: StockStatus; count: number }[] = [
-    { status: "in_stock", count: counts.in_stock },
-    { status: "low_stock", count: counts.low_stock },
-    { status: "out_of_stock", count: counts.out_of_stock },
-    { status: "expired", count: counts.expired },
+  const summary: { status: StockStatus; count: number; sub: string }[] = [
+    {
+      status: "in_stock",
+      count: counts.in_stock,
+      sub: `${units.in_stock} ${t.inventory.unitsOnHand}`,
+    },
+    {
+      status: "low_stock",
+      count: counts.low_stock,
+      sub: `${units.low_stock} ${t.inventory.unitsOnHand}`,
+    },
+    {
+      status: "out_of_stock",
+      count: counts.out_of_stock,
+      sub:
+        outMedicineIds.size === 1
+          ? t.inventory.reorderOne
+          : t.inventory.reorderMany.replace(
+              "{n}",
+              String(outMedicineIds.size),
+            ),
+    },
+    {
+      status: "expired",
+      count: counts.expired,
+      sub: `${t.reports.expiryValue}: ${formatBDT(value.expired)}`,
+    },
   ];
 
   return (
@@ -72,7 +114,7 @@ export default async function InventoryPage() {
       </p>
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {summary.map(({ status, count }) => (
+        {summary.map(({ status, count, sub }) => (
           <Card key={status}>
             <CardContent className="pt-4">
               <p className="text-2xl font-bold">{count}</p>
@@ -83,6 +125,7 @@ export default async function InventoryPage() {
                   {statusLabel[status]}
                 </span>
               </p>
+              <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
             </CardContent>
           </Card>
         ))}
@@ -172,7 +215,7 @@ export default async function InventoryPage() {
                         {formatDateBD(batch.expiry_date)}
                         <span
                           className={`block text-xs ${
-                            days <= 30 ? "font-medium text-red-700" : "text-muted-foreground"
+                            days <= 30 ? "font-medium text-red-700 dark:text-red-400" : "text-muted-foreground"
                           }`}
                         >
                           {days < 0

@@ -17,6 +17,7 @@ import {
 } from "@/lib/server/reports";
 import { getSupplierBalances, listSuppliers } from "@/lib/server/purchases";
 import { formatBDT } from "@/lib/money";
+import { medicineDisplayName } from "@/lib/search";
 import { todayDhakaISO } from "@/lib/dates";
 import { monthStart } from "@/lib/validation/reports";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -177,8 +178,8 @@ export default async function ReportsPage() {
             <ul className="space-y-1 text-sm">
               {lowStock.map((row) => (
                 <li key={`${row.medicine_id}-${row.batch_no}`}>
-                  {row.brand_name}
-                  {row.strength ? ` ${row.strength}` : ""} — {t.dashboard.batch}{" "}
+                  {medicineDisplayName(row.brand_name, row.strength)} —{" "}
+                  {t.dashboard.batch}{" "}
                   {row.batch_no}:{" "}
                   {t.dashboard.left.replace(
                     "{n}",

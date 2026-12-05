@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Privacy policy</h1>
-      <p className="mt-4 rounded-lg border bg-muted/40 p-4 text-sm">
+      <p className="mt-4 rounded-2xl border border-brand-100 bg-muted/40 p-4 text-sm">
         Draft — this page is a draft. It must be reviewed by a qualified
         professional before launch.
       </p>

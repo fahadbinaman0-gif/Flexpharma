@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -14,6 +14,10 @@ const landingPage = readFileSync(
 );
 const publicLayout = readFileSync(
   path.resolve(__dirname, "../../src/app/(public)/layout.tsx"),
+  "utf8",
+);
+const dictionary = readFileSync(
+  path.resolve(__dirname, "../../src/lib/i18n/dictionary.ts"),
   "utf8",
 );
 
@@ -52,9 +56,17 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).not.toContain("plan.tagline");
   });
 
-  it("every pricing button is the same solid brand colour", () => {
+  it("every pricing button is the same brand gradient", () => {
     expect(landingPage).not.toContain('variant="secondary"');
-    expect(landingPage).toContain("bg-brand-600 hover:bg-brand-500");
+    // The buttons used to be the same solid brand colour; the
+    // digital look (2026-12-04) makes the primary a brand gradient
+    // instead — the pricing buttons stay uniform with each other
+    // and with the hero and final CTAs. Round 2 (2026-12-04, "aro
+    // digital") deepens it to three stops with a glassy highlight.
+    expect(landingPage).toContain(
+      "bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800",
+    );
+    expect(landingPage).not.toContain("bg-brand-600 hover:bg-brand-500");
   });
 
   it("contains no invented marketing numbers", () => {
@@ -65,15 +77,45 @@ describe("Landing page redesign (Saasify style)", () => {
   });
 
   it("hero receipt uses the demo medicines' real selling prices", () => {
-    expect(landingPage).toContain('"Paracetamol 500", qty: 2, price: 30');
-    expect(landingPage).toContain('"Amoxicillin 250", qty: 1, price: 100');
-    expect(landingPage).toContain('"ORS Saline", qty: 3, price: 22');
+    // Real MRPs, checked Dec 2026: Napa 500 ৳1.20/tablet,
+    // Fimoxyl 250 ৳4.00/capsule, ORSaline-N ৳6.00/sachet,
+    // Seclo 20 ৳6.00/capsule, Alatrol 10 ৳3.01/tablet.
+    // 5 lines, quantities are full strips where a customer buys
+    // them that way — total ৳222.10 (user, 2026-12-06: the old
+    // ৳24.40 total was too small for a sample sale).
+    expect(landingPage).toContain('"Paracetamol 500", qty: 10, price: 1.2');
+    expect(landingPage).toContain('"Amoxicillin 250", qty: 15, price: 4');
+    expect(landingPage).toContain('"ORS Saline", qty: 10, price: 6');
+    expect(landingPage).toContain('"Omeprazole 20", qty: 10, price: 6');
+    expect(landingPage).toContain('"Cetirizine 10", qty: 10, price: 3.01');
   });
 
-  it("stats say 14 days and 2 languages, not bare numbers", () => {
-    expect(landingPage).toContain("t.landing.statTrialUnit");
-    expect(landingPage).toContain("t.landing.statLanguagesUnit");
-    expect(landingPage).toContain("stat.unit");
+  it("stats show the catalog count once and code-counted modules and plans", () => {
+    // 51,695 lives in the stats band only — the hero preview tile
+    // was removed (2026-12-05). The other two stats are counted from
+    // the app's own lists, never hardcoded; the old 14-day and
+    // 2-language stats are gone.
+    expect(landingPage).toContain("t.landing.statMedicines");
+    expect(landingPage).toContain("t.landing.statModules");
+    expect(landingPage).toContain("t.landing.statPlans");
+    expect(landingPage).toContain("TOGGLEABLE_MODULES.length");
+    expect(landingPage).toContain("PLAN_ORDER.length");
+    // Each stat card carries a small icon (user, 2026-12-06: the
+    // plain number-only cards looked empty, esp. the 8 and 4).
+    expect(landingPage).toContain("icon: Pill");
+    expect(landingPage).toContain("icon: Tag");
+    expect(landingPage).toContain("icon: LayoutGrid");
+    expect(landingPage).toContain("icon: Layers");
+    expect(landingPage).not.toContain("t.landing.statTrialUnit");
+    expect(landingPage).not.toContain("t.landing.statLanguagesUnit");
+    expect(landingPage).not.toContain("t.landing.receiptCatalog");
+  });
+
+  it("pricing note reads Early access pricing, not a proposals warning", () => {
+    expect(dictionary).toContain("Early access pricing");
+    expect(dictionary).toContain("আর্লি অ্যাক্সেস মূল্য");
+    expect(dictionary).not.toContain("may change before launch");
+    expect(landingPage).toContain("t.landing.pricingNote");
   });
 
   it("public header is a floating rounded bar with dictionary labels", () => {
@@ -93,5 +135,310 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(publicLayout).not.toContain('"> BD</span>');
     expect(publicLayout).toContain("h-8 rounded-full px-3 text-xs");
     expect(publicLayout).toContain("gap-2 rounded-full");
+  });
+
+  it("hero shows a dashboard preview, not just a receipt", () => {
+    // Browser-window mock with a URL pill, a mini sidebar from the
+    // app's own nav labels, one stat tile with a real number, a
+    // number-free sales chart, and the POS receipt. The catalog-count
+    // tile was removed — the count lives in the stats band only.
+    expect(landingPage).toContain("t.landing.heroEyebrow");
+    expect(landingPage).toContain("flexpharma.vercel.app");
+    expect(landingPage).toContain("t.nav.dashboard");
+    expect(landingPage).toContain("t.nav.pos");
+    expect(landingPage).toContain("PLANS.starter.priceMonthly");
+    expect(landingPage).toContain("t.landing.heroChartLabel");
+    expect(landingPage).toContain("CHART_BARS");
+  });
+
+  it("hero photo banner: a real Bangladeshi pharmacy photo under the hero", () => {
+    // Stock photo (user, 2026-12-05): Pexels, free license — a
+    // pharmacist organizing medicines in a pharmacy in Natore,
+    // Bangladesh, by Abdul Batin. Stored locally, never hotlinked.
+    expect(
+      existsSync(
+        path.resolve(
+          __dirname,
+          "../../public/landing/pharmacy-hero.webp",
+        ),
+      ),
+    ).toBe(true);
+    expect(landingPage).toContain("/landing/pharmacy-hero.webp");
+    expect(landingPage).toContain("t.landing.heroPhotoAlt");
+    expect(dictionary).toContain("heroPhotoAlt:");
+    // No credit line under the hero photo (user, 2026-12-05:
+    // "credit chara diba") — Pexels photos need no attribution,
+    // so the credit key is gone from the page and the dictionary.
+    expect(landingPage).not.toContain("t.landing.heroPhotoCredit");
+    expect(landingPage).not.toContain("heroPhotoCredit");
+    expect(dictionary).not.toContain("heroPhotoCredit:");
+    expect(dictionary).not.toContain("Abdul Batin / Pexels");
+  });
+
+  it("feature cards carry photo previews, one per card", () => {
+    // Six cards: POS sales, inventory, expiry alerts, expenses,
+    // reports, suppliers — each with a PHOTO preview (user,
+    // 2026-12-05/06, his own photos, stored locally). The old CSS
+    // previews (in-stock bars, expiring-soon pills, expense rows,
+    // daily-sales chart, amount-due lines) are all gone, so the
+    // page must not contain those keys anymore.
+    expect(landingPage).toContain("t.landing.featurePosTitle");
+    expect(landingPage).toContain("t.landing.featureStockTitle");
+    expect(landingPage).toContain("t.landing.featureExpiryTitle");
+    expect(landingPage).toContain("t.landing.featureExpensesTitle");
+    expect(landingPage).toContain("t.landing.featureReportsTitle");
+    expect(landingPage).toContain("t.landing.featurePurchasesTitle");
+    expect(landingPage).toContain("/landing/feature-pos.webp");
+    expect(landingPage).toContain("/landing/feature-stock.webp");
+    expect(landingPage).toContain("/landing/feature-expiry.webp");
+    expect(landingPage).toContain("/landing/feature-expenses.webp");
+    expect(landingPage).toContain("/landing/feature-reports.webp");
+    expect(landingPage).toContain("/landing/feature-purchases.webp");
+    expect(landingPage).not.toContain("t.landing.previewInStock");
+    expect(landingPage).not.toContain("t.landing.previewLowStock");
+    expect(landingPage).not.toContain("t.landing.previewExpiringSoon");
+    expect(landingPage).not.toContain("t.landing.previewExpenseRent");
+    expect(landingPage).not.toContain("t.landing.previewDailySales");
+    expect(landingPage).not.toContain("t.landing.previewAmountDue");
+    for (const file of [
+      "feature-pos.webp",
+      "feature-stock.webp",
+      "feature-expiry.webp",
+      "feature-expenses.webp",
+      "feature-reports.webp",
+      "feature-purchases.webp",
+    ]) {
+      expect(
+        existsSync(path.resolve(__dirname, `../../public/landing/${file}`)),
+      ).toBe(true);
+    }
+  });
+
+  it("features and screenshots slide in a carousel, pricing stays a grid", () => {
+    // Slider (user, 2026-12-05): the 6 feature cards + 3 screenshot
+    // cards stacked into a very long page, so they slide one by one
+    // from the right (swipe on phones, arrows + dots everywhere).
+    // Pricing stays a 4-card grid — all plans must be visible at
+    // once to compare. Trust stays a grid — its cards are short.
+    const carousel = readFileSync(
+      path.resolve(__dirname, "../../src/components/landing/carousel.tsx"),
+      "utf8",
+    );
+    expect(carousel).toContain('"use client"');
+    expect(carousel).toContain("snap-x");
+    expect(carousel).toContain("scrollTo");
+    expect(carousel).toContain("ChevronLeft");
+    expect(carousel).toContain("ChevronRight");
+    // The reachable range is MEASURED from the track's overflow, not
+    // assumed from the item count (live check 2026-12-05: with only 3
+    // screenshot cards at lg all three fit, so a Next that assumed 3
+    // pages looked clickable and did nothing). Dots = reachable pages.
+    expect(carousel).toContain("scrollWidth");
+    expect(carousel).toContain("ResizeObserver");
+    expect(carousel).toContain("maxIndex");
+    expect(landingPage).toContain('from "@/components/landing/carousel"');
+    expect(landingPage).toContain("<Carousel");
+    expect(landingPage).toContain("t.landing.featuresTitle");
+    expect(landingPage).toContain("t.landing.screenshotTitle");
+    expect(landingPage).toContain("t.landing.carouselPrevious");
+    expect(landingPage).toContain("t.landing.carouselNext");
+    expect(landingPage).not.toContain("md:grid-cols-2");
+    // The hidden testimonials section keeps its grid (placeholders
+    // only, SHOW_TESTIMONIALS = false) — only features and
+    // screenshots slide.
+    expect(landingPage).toContain(
+      '"mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"',
+    );
+    expect(dictionary).toContain("carouselPrevious:");
+    expect(dictionary).toContain("carouselNext:");
+  });
+
+  it("pricing is plan cards at every width, with one includes strip", () => {
+    // Redesign (user, 2026-12-05: "Pricing ta aro guchano o sundor
+    // koro"): the 4-column comparison table is gone. His browser is
+    // in Desktop mode, so the table showed even on his phone and
+    // looked cramped — cards at every width fix his view too. One
+    // card per plan (1 col phone, 2 cols sm, 4 cols lg), prices and
+    // limits from PLANS, Professional featured; the 9 features are
+    // the same in every plan, so they are listed once in the "what
+    // you get" section near the top instead of a check-mark row
+    // per plan.
+    expect(landingPage).not.toContain("<table");
+    expect(landingPage).not.toContain("overflow-x-auto");
+    expect(landingPage).not.toContain("min-w-[600px]");
+    expect(landingPage).not.toContain("sticky left-0");
+    expect(landingPage).toContain(
+      '"mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"',
+    );
+    expect(landingPage).toContain("t.landing.recommended");
+    // Polished wording (user, 2026-12-05: "sundor English word use
+    // koro") — no jargon ("POS & FEFO", "module control") and no
+    // Bangla word ("baki") inside the English feature names.
+    expect(dictionary).toContain('"Smart POS billing"');
+    expect(dictionary).toContain('"Customers & dues"');
+    expect(dictionary).toContain('"Staff roles & permissions"');
+    expect(dictionary).not.toContain("POS & FEFO billing");
+    expect(dictionary).not.toContain("Customers & baki");
+    expect(dictionary).not.toContain("module control");
+    // The public layout still clips sideways overflow, so a wide
+    // child can never shrink the page on a phone again.
+    expect(publicLayout).toContain('className="min-w-0 flex-1 pt-6"');
+    expect(publicLayout).toContain("overflow-x-clip");
+  });
+
+  it("what you get sits near the top, above the features", () => {
+    // Moved up (user, 2026-12-05: "uporer dike dew jeno user ra
+    // prothomei dekhte pare ki ki pabe") — from under the pricing
+    // cards to right after the hero photo, before the stats band
+    // and the features carousel. The 9 features read as an even
+    // 3-column grid of white cards, not a ragged centred wrap.
+    const includesAt = landingPage.indexOf(
+      "t.landing.includedInEveryPlan",
+    );
+    expect(includesAt).toBeGreaterThan(-1);
+    expect(includesAt).toBeLessThan(
+      landingPage.indexOf("t.landing.featuresTitle"),
+    );
+    expect(includesAt).toBeLessThan(
+      landingPage.indexOf("t.landing.statsTitle"),
+    );
+    expect(landingPage).toContain("t.landing.includedInEveryPlanSub");
+    expect(landingPage).toContain("t.landing.includedInEveryPlanCta");
+    expect(landingPage).toContain("t.landing.pricingFeaturePos");
+    expect(landingPage).toContain("t.landing.pricingFeatureRoles");
+    expect(landingPage).toContain(
+      '"mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"',
+    );
+    expect(landingPage).toContain('href="#pricing"');
+    expect(landingPage).toContain('id="pricing"');
+    expect(dictionary).toContain("includedInEveryPlan:");
+    expect(dictionary).toContain("includedInEveryPlanSub:");
+    expect(dictionary).toContain("includedInEveryPlanCta:");
+    expect(dictionary).toContain("no add-ons, no hidden charges");
+  });
+
+  it("trust section states only verified facts, with no backup claim", () => {
+    expect(landingPage).toContain("t.landing.trustTitle");
+    expect(landingPage).toContain("t.landing.trustSeparateTitle");
+    expect(landingPage).toContain("t.landing.trustSigninTitle");
+    expect(landingPage).toContain("t.landing.trustRolesTitle");
+    expect(landingPage).toContain("t.landing.trustPricingTitle");
+    // The pricing fact lives in the dictionary, not the page.
+    expect(dictionary).toContain("no hidden charge");
+    // The product runs on the free tier with no automated backups,
+    // so the page must not mention backups at all.
+    expect(landingPage.toLowerCase()).not.toContain("backup");
+    expect(landingPage).not.toContain("99.9");
+    expect(landingPage).not.toContain("certified");
+    // The user asked (2026-12-05) for the hosting line to go: the
+    // Trust section must not name the database or its region.
+    expect(landingPage).not.toContain("PostgreSQL");
+    expect(dictionary).not.toContain("trustHosting");
+  });
+
+  it("screenshot section shows real app screenshots; testimonials stay hidden", () => {
+    // Real screenshots (user, 2026-12-05/06): captured from the live
+    // app — Dashboard, Inventory, the expiry report, POS, Reports
+    // and Expenses — cropped to 16:10 and stored locally as WebP.
+    // No placeholder badge any more. Purchases and Customers were
+    // skipped (their pages are empty states: "No purchases yet" /
+    // "No customers yet").
+    for (const shot of [
+      "dashboard",
+      "stock",
+      "expiry",
+      "pos",
+      "reports",
+      "expenses",
+    ]) {
+      expect(
+        existsSync(
+          path.resolve(
+            __dirname,
+            `../../public/landing/screenshot-${shot}.webp`,
+          ),
+        ),
+      ).toBe(true);
+    }
+    // Screenshots sit between Features and Pricing; testimonials sit
+    // between Screenshots and Pricing but render nothing until real
+    // customer quotes exist — no invented names or star ratings.
+    expect(landingPage).toContain("t.landing.screenshotTitle");
+    expect(landingPage).toContain("/landing/screenshot-dashboard.webp");
+    expect(landingPage).toContain("/landing/screenshot-stock.webp");
+    expect(landingPage).toContain("/landing/screenshot-expiry.webp");
+    expect(landingPage).toContain("/landing/screenshot-pos.webp");
+    expect(landingPage).toContain("/landing/screenshot-reports.webp");
+    expect(landingPage).toContain("/landing/screenshot-expenses.webp");
+    // Each screenshot now carries a one-line description of what the
+    // screen shows (user, 2026-12-06: "aro information dew").
+    expect(landingPage).toContain("t.landing.screenshotDashboardBody");
+    expect(landingPage).toContain("t.landing.screenshotStockBody");
+    expect(landingPage).toContain("t.landing.screenshotExpiryBody");
+    expect(landingPage).toContain("t.landing.screenshotPosBody");
+    expect(landingPage).toContain("t.landing.screenshotReportsBody");
+    expect(landingPage).toContain("t.landing.screenshotExpensesBody");
+    expect(dictionary).toContain("everything at a glance");
+    expect(dictionary).toContain("the oldest batch sells first");
+    expect(dictionary).toContain("so nothing is wasted");
+    expect(dictionary).toContain("take payment");
+    expect(dictionary).toContain("lowest stock right now");
+    expect(dictionary).toContain("recorded once, never changed");
+    // "Real interface" badge beside the section title (user, 2026-12-06).
+    expect(landingPage).toContain("t.landing.screenshotRealInterfaceBadge");
+    expect(dictionary).toContain("screenshotRealInterfaceBadge");
+    expect(dictionary).toContain("Real interface");
+    expect(landingPage).not.toContain("/landing/screenshot-dashboard.svg");
+    expect(landingPage).not.toContain("/landing/screenshot-stock.svg");
+    expect(landingPage).not.toContain("/landing/screenshot-expiry.svg");
+    expect(landingPage).not.toContain("t.landing.screenshotPlaceholder");
+    expect(dictionary).not.toContain("screenshotPlaceholder");
+    expect(dictionary).not.toContain("placeholders are shown for now");
+    expect(
+      landingPage.indexOf("t.landing.featuresTitle"),
+    ).toBeLessThan(landingPage.indexOf("t.landing.screenshotTitle"));
+    expect(
+      landingPage.indexOf("t.landing.screenshotTitle"),
+    ).toBeLessThan(landingPage.indexOf("t.landing.pricingTitle"));
+    expect(landingPage).toContain("const SHOW_TESTIMONIALS = false;");
+    expect(landingPage).toContain("SHOW_TESTIMONIALS && (");
+    expect(landingPage).toContain("t.landing.testimonialsTitle");
+    expect(landingPage).toContain("t.landing.testimonialsSubtitle");
+    expect(landingPage).not.toContain("★");
+  });
+
+  it("trial terms note explains the grace period, the lock and cancelling", () => {
+    expect(landingPage).toContain("t.landing.trialTermsTitle");
+    expect(landingPage).toContain("t.landing.trialTermsAfter");
+    expect(landingPage).toContain("t.landing.trialTermsCancel");
+    expect(dictionary).toContain("7 more days to pay");
+    expect(dictionary).toContain("your data is never deleted");
+    expect(dictionary).toContain("nothing is charged automatically");
+  });
+
+  it("footer links the real business call and WhatsApp number", () => {
+    // 01862685903 is the business number (bKash/Nagad and contact
+    // page too), in international format.
+    expect(publicLayout).toContain("tel:+8801862685903");
+    expect(publicLayout).toContain("+8801862685903");
+    expect(publicLayout).toContain("https://wa.me/8801862685903");
+    expect(publicLayout).toContain("t.landing.footerCall");
+    expect(publicLayout).toContain("t.landing.footerWhatsApp");
+    expect(publicLayout).not.toContain("XXXXXXXXXX");
+    // Copyright line at the very bottom of the footer (user, 2026-12-06).
+    expect(publicLayout).toContain("t.landing.footerCopyright");
+    expect(dictionary).toContain("footerCopyright");
+    expect(dictionary).toContain("All rights reserved");
+    expect(dictionary).toContain("সর্বস্বত্ব সংরক্ষিত");
+  });
+
+  it("mid-page trial band sits between the trial steps and the closing band", () => {
+    expect(landingPage).toContain("t.landing.midCtaTitle");
+    expect(
+      landingPage.indexOf("t.landing.trialTitle"),
+    ).toBeLessThan(landingPage.indexOf("t.landing.midCtaTitle"));
+    expect(
+      landingPage.indexOf("t.landing.midCtaTitle"),
+    ).toBeLessThan(landingPage.indexOf("t.landing.ctaTitle"));
   });
 });

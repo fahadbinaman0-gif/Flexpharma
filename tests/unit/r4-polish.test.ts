@@ -82,7 +82,10 @@ describe("R4 polish", () => {
 
   it("auth layout is a split screen with the brand panel", () => {
     const layout = read("src/app/(auth)/layout.tsx");
-    expect(layout).toContain("bg-brand-700");
+    // The panel is brand-950, not brand-700: brand-700 lightens in
+    // dark mode (it is a text step there), and this panel carries
+    // white text — brand-950 is deep navy in both themes.
+    expect(layout).toContain("bg-brand-950");
     expect(layout).toContain("t.auth.brandPoint1");
     expect(layout).toContain("lg:grid-cols-2");
     expect(layout).toContain("lg:hidden");

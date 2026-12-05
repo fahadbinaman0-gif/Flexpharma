@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { Receipt } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { PosScreen } from "@/components/sales/pos-screen";
-import { listBranches } from "@/lib/server/inventory";
+import { listPrimaryMedicinesAction } from "@/lib/server/catalog-actions";
+import { listBranches, listMedicines } from "@/lib/server/inventory";
 import { listSellableMedicines, listTodaySales } from "@/lib/server/sales";
 import { getActiveMembershipForUser } from "@/lib/server/membership";
 import { canPerformForOrg } from "@/lib/server/module-access";
@@ -17,11 +20,22 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * shown for the counter and recomputed by the database at the sale.
  */
 export default async function PosPage() {
-  const [branches, sellable, todaySales] = await Promise.all([
-    listBranches(),
-    listSellableMedicines(),
-    listTodaySales(),
-  ]);
+  const [branches, sellable, todaySales, medicines, primaryMedicines] =
+    await Promise.all([
+      listBranches(),
+      listSellableMedicines(),
+      listTodaySales(),
+      listMedicines(),
+      listPrimaryMedicinesAction(),
+    ]);
+  // The counter list shows the pharmacy's own medicines with no
+  // sellable stock as "0 in stock" rows: a medicine whose batches
+  // all expired or ran out is still in the pharmacy, it just has
+  // nothing to sell right now.
+  const sellableIds = new Set(sellable.map((s) => s.medicine.id));
+  const outOfStock = medicines
+    .filter((m) => !sellableIds.has(m.id))
+    .slice(0, 8);
   // The Add medicine button on the counter needs the Owner's
   // Medicines switch for this role — staff whose switch is ON can
   // add from the catalog, staff whose switch is OFF see no button.
@@ -44,6 +58,8 @@ export default async function PosPage() {
         "inventory.manage",
       )
     : false;
+  // The one-tap Add to stock needs the same Inventory switch.
+  const canAddStock = canEditPrices;
   const t = await getServerDictionary();
   const todayTotal = todaySales.reduce(
     (sum, sale) => sum + Number(sale.total),
@@ -56,8 +72,11 @@ export default async function PosPage() {
         title={t.pages.pos.title}
         description={t.pages.pos.description}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/sales">{t.pos.allSales}</Link>
+          <Button variant="outline" asChild>
+            <Link href="/sales">
+              <Receipt aria-hidden="true" />
+              {t.pos.allSales}
+            </Link>
           </Button>
         }
       />
@@ -79,20 +98,29 @@ export default async function PosPage() {
         </Card>
       ) : null}
       {todaySales.length > 0 ? (
-        <p className="mb-4 text-sm text-muted-foreground">
-          {todaySales.length === 1
-            ? t.pos.todayOne.replace("{amount}", formatBDT(todayTotal))
-            : t.pos.todayMany
-                .replace("{count}", String(todaySales.length))
-                .replace("{amount}", formatBDT(todayTotal))}
-        </p>
+        <div className="mb-4">
+          <Badge
+            variant="secondary"
+            className="gap-1.5 border-brand-200 bg-brand-50 py-1 text-xs font-semibold text-brand-800"
+          >
+            <Receipt className="size-3.5" aria-hidden="true" />
+            {todaySales.length === 1
+              ? t.pos.todayOne.replace("{amount}", formatBDT(todayTotal))
+              : t.pos.todayMany
+                  .replace("{count}", String(todaySales.length))
+                  .replace("{amount}", formatBDT(todayTotal))}
+          </Badge>
+        </div>
       ) : null}
       <PosScreen
         branches={branches}
         sellable={sellable}
+        outOfStock={outOfStock}
+        primaryMedicines={primaryMedicines}
         canAddMedicine={canAddMedicine}
         canEditMedicine={canEditMedicine}
         canEditPrices={canEditPrices}
+        canAddStock={canAddStock}
       />
     </div>
   );

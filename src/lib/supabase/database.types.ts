@@ -39,6 +39,8 @@ export type OrganizationRow = {
   proprietor_name: string | null;
   email: string | null;
   opening_hours: string | null;
+  /** Invoice settings (Settings → Invoice, migration 0040). */
+  invoice_settings: Record<string, unknown> | null;
   status: OrganizationStatus;
   created_at: string;
   updated_at: string;
@@ -77,6 +79,7 @@ export type MembershipWithOrganization = MembershipRow & {
     | "proprietor_name"
     | "email"
     | "opening_hours"
+    | "invoice_settings"
     | "status"
   >;
 };
@@ -442,6 +445,7 @@ export type Database = {
             | "proprietor_name"
             | "email"
             | "opening_hours"
+            | "invoice_settings"
             | "status"
           >
         >;
@@ -1030,6 +1034,97 @@ export type Database = {
           p_system: string | null;
           p_limit: number;
         };
+        Returns: MedicineCatalogRow[];
+      };
+      directory_counts: {
+        Args: Record<string, never>;
+        Returns: {
+          brands: number;
+          generics: number;
+          manufacturers: number;
+          forms: number;
+        }[];
+      };
+      directory_brands: {
+        Args: {
+          p_letter: string | null;
+          p_q: string | null;
+          p_system: string | null;
+          p_manufacturer: string | null;
+          p_form: string | null;
+          p_limit: number;
+          p_offset: number;
+        };
+        Returns: {
+          brand_name: string;
+          generic_name: string | null;
+          system: string;
+          variants: number;
+          total_count: number;
+        }[];
+      };
+      directory_generics: {
+        Args: {
+          p_letter: string | null;
+          p_q: string | null;
+          p_limit: number;
+          p_offset: number;
+        };
+        Returns: {
+          generic_name: string;
+          brands: number;
+          total_count: number;
+        }[];
+      };
+      directory_companies: {
+        Args: {
+          p_letter: string | null;
+          p_q: string | null;
+          p_limit: number;
+          p_offset: number;
+        };
+        Returns: {
+          manufacturer: string;
+          brands: number;
+          generics: number;
+          total_count: number;
+        }[];
+      };
+      directory_forms: {
+        Args: Record<string, never>;
+        Returns: {
+          dosage_form: string;
+          medicines: number;
+        }[];
+      };
+      directory_company_stats: {
+        Args: { p_manufacturer: string };
+        Returns: {
+          brands: number;
+          generics: number;
+          medicines: number;
+        }[];
+      };
+      directory_generic_brands: {
+        Args: {
+          p_generic: string;
+          p_company: string | null;
+          p_strength: string | null;
+          p_sort: string;
+          p_limit: number;
+          p_offset: number;
+        };
+        Returns: (MedicineCatalogRow & { total_count: number })[];
+      };
+      directory_generic_filters: {
+        Args: { p_generic: string };
+        Returns: {
+          manufacturers: string[] | null;
+          strengths: string[] | null;
+        }[];
+      };
+      directory_brand_variants: {
+        Args: { p_brand: string };
         Returns: MedicineCatalogRow[];
       };
       sale_due: {

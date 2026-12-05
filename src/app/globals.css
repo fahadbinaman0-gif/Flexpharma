@@ -1,11 +1,21 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: the theme toggle adds `.dark` to <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Flexpharma — design tokens (Tailwind v4, CSS-first).
- * Light theme only, as specified in Phase 0: white / soft-neutral
- * backgrounds, professional logo blue-teal primary, accessible
- * contrast. The brand scale follows the Flexpharma logo mark: deep
- * blue primary, bright teal-cyan mids.
+ * Two themes: light (white / soft-neutral backgrounds) and dark
+ * (deep navy backgrounds). The brand scale follows the Flexpharma
+ * logo mark: deep blue primary, bright teal-cyan mids. The `.dark`
+ * block below re-maps the tokens so every token-based surface flips
+ * automatically; the brand ramp is re-mapped too, with one rule:
+ * steps that carry white text in light mode (500/600) keep their
+ * colour, and the two deep-blue panels that carry white text use
+ * brand-950 instead of brand-700, so no white text ever sits on a
+ * lightened step. Steps 700/800 lighten only as *text* on dark
+ * backgrounds (prices, links, pills), where their old values were
+ * unreadable.
  */
 @theme {
   --font-sans: var(--font-geist-sans), var(--font-noto-bengali),
@@ -46,6 +56,38 @@
   --radius-lg: 0.625rem;
   --radius-md: calc(0.625rem - 2px);
   --radius-sm: calc(0.625rem - 4px);
+}
+
+/* Dark theme (user, 2026-12-04): the theme toggle adds `.dark` to
+ * <html> and this block re-maps the tokens. Semantic surfaces flip
+ * to deep navy; the brand ramp's light steps (50/100/200) become
+ * dark surfaces, and the text steps (700/800) become light blues
+ * readable on dark. Steps 300–600 and 900/950 keep their light-mode
+ * values: 500/600 carry white button text, and 950 is the deep-blue
+ * panel colour (auth sidebar, admin tile) in both themes. */
+.dark {
+  --color-background: #0b1220;
+  --color-foreground: #e8eef4;
+  --color-muted: #16202e;
+  --color-muted-foreground: #9aa8b8;
+  --color-border: #223145;
+  --color-input: #2b3d52;
+  --color-ring: #47a9d5;
+
+  --color-primary: #2f9fd4;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #152a3d;
+  --color-secondary-foreground: #d7e6f2;
+  --color-accent: #152a3d;
+  --color-accent-foreground: #d7e6f2;
+  --color-destructive: #f97066;
+  --color-destructive-foreground: #ffffff;
+
+  --color-brand-50: #0f2436;
+  --color-brand-100: #152c42;
+  --color-brand-200: #24507a;
+  --color-brand-700: #6db6dd;
+  --color-brand-800: #3d9bd1;
 }
 
 @layer base {

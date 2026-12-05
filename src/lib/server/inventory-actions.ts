@@ -16,7 +16,14 @@ import {
   getMedicine,
   getBatch,
   listBatches,
+  listBranches,
 } from "@/lib/server/inventory";
+import {
+  findCatalogMedicineId,
+  getCatalogEntry,
+  listMedicineKeys,
+} from "@/lib/server/catalog";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { checkMedicineLimit } from "@/lib/server/plan-limits";
 import { getServerDictionary } from "@/lib/i18n/server";
 import {
@@ -219,6 +226,126 @@ export async function addBatchAction(
   revalidatePath("/inventory");
   revalidatePath(`/medicines/${parsed.data.medicineId}`);
   redirectWithToast("/inventory");
+}
+
+/**
+ * Quick add to stock (2026-12-03): one tap on a catalog row — POS,
+ * catalog or Directory — and the medicine lands in stock with the
+ * batch from this form. When the catalog row is not in the pharmacy
+ * yet it is copied in first (same insert as
+ * addCatalogMedicineAction, same plan limit); when it is already
+ * there the existing medicine is reused, never duplicated. Adding
+ * stock needs the Inventory switch; copying a new medicine in needs
+ * the Medicines switch too — a Staff member with Inventory ON but
+ * Medicines OFF can stock medicines the pharmacy already has, and
+ * gets a plain error (not a crash) for a brand-new one. No redirect:
+ * the dialog stays where it was and refreshes the list.
+ */
+export async function quickAddStockAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return notConfigured();
+  const ctx = await requirePermission("inventory.manage");
+  await requireUsableSubscription();
+  const supabase = await createClient();
+  // The POS list's out-of-stock rows carry the pharmacy's own
+  // medicine id: the medicine already exists, so the batch goes
+  // straight onto it — no catalog lookup, no plan-limit check.
+  const medicineIdField = formData.get("medicineId");
+  let medicineId: string;
+  if (typeof medicineIdField === "string" && medicineIdField !== "") {
+    const medicine = await getMedicine(medicineIdField);
+    if (!medicine) {
+      return { ok: false, error: "That medicine was not found." };
+    }
+    medicineId = medicine.id;
+  } else {
+    const catalogId = String(formData.get("catalogId") ?? "");
+    const entry = await getCatalogEntry(catalogId);
+    if (!entry) {
+      return { ok: false, error: "That catalog medicine was not found." };
+    }
+    const keys = await listMedicineKeys();
+    const found = findCatalogMedicineId(entry, keys);
+    if (!found) {
+      const canAddMedicine = await canPerformForOrg(
+        ctx.organization.id,
+        ctx.membership.role,
+        "medicines.manage",
+      );
+      if (!canAddMedicine) {
+        return {
+          ok: false,
+          error: "Ask the owner to add this medicine to the pharmacy first.",
+        };
+      }
+      const limitError = await checkMedicineLimit();
+      if (limitError) return { ok: false, error: limitError };
+      const { data, error } = await supabase
+        .from("medicines")
+        .insert({
+          organization_id: ctx.organization.id,
+          brand_name: entry.brand_name,
+          generic_name: entry.generic_name,
+          strength: entry.strength,
+          dosage_form: entry.dosage_form,
+          manufacturer: entry.manufacturer,
+          data_source: "catalog",
+          last_verified_at: new Date().toISOString(),
+        })
+        .select("id")
+        .single();
+      if (error || !data) {
+        return { ok: false, error: "Could not add this medicine." };
+      }
+      medicineId = data.id;
+    } else {
+      medicineId = found;
+    }
+  }
+  let branchId = String(formData.get("branchId") ?? "").trim();
+  if (branchId === "") {
+    // No branch context (catalog / Directory): the default branch
+    // (listBranches orders the default first).
+    const branches = await listBranches();
+    branchId = branches[0]?.id ?? "";
+  }
+  const parsed = batchSchema.safeParse({
+    medicineId,
+    branchId,
+    batchNo: formData.get("batchNo"),
+    expiryDate: formData.get("expiryDate"),
+    purchasePrice: formData.get("purchasePrice"),
+    sellingPrice: formData.get("sellingPrice"),
+    quantity: formData.get("quantity"),
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Check the form — some details are missing or invalid.",
+    };
+  }
+  await verifyBranchOwnership(parsed.data.branchId);
+  const { error } = await supabase.rpc("add_batch", {
+    p_organization_id: ctx.organization.id,
+    p_branch_id: parsed.data.branchId,
+    p_medicine_id: parsed.data.medicineId,
+    p_batch_no: parsed.data.batchNo,
+    p_expiry_date: parsed.data.expiryDate,
+    p_purchase_price: parsed.data.purchasePrice,
+    p_selling_price: parsed.data.sellingPrice,
+    p_quantity: parsed.data.quantity,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: safeDbError(error.message, "Could not add the batch."),
+    };
+  }
+  revalidatePath("/pos");
+  revalidatePath("/inventory");
+  revalidatePath("/medicines");
+  return { ok: true };
 }
 
 export async function adjustStockAction(

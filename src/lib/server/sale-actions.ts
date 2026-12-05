@@ -88,7 +88,11 @@ export async function createSaleAction(
   revalidatePath("/pos");
   revalidatePath("/sales");
   revalidatePath("/inventory");
-  redirectWithToast(`/sales/${data}`, "order-completed");
+  // The sale ends on its invoice, not the sale page and not the
+  // counter: the invoice is what the counter prints for the
+  // customer, and its Back to POS button is one tap back to the
+  // counter for the next customer (see the invoice page).
+  redirectWithToast(`/sales/${data}/invoice`, "order-completed");
 }
 
 export async function reverseSaleAction(

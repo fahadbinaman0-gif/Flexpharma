@@ -36,12 +36,12 @@ export function DemoBox({ demoCount }: { demoCount: number }) {
   };
 
   return (
-    <div className="mt-6 rounded-md border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
+    <div className="mt-6 rounded-2xl border border-brand-100 bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
       <p>{t.inventory.demoNote}</p>
       {error ? (
         <div
           role="alert"
-          className="mt-3 flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+          className="mt-3 flex gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
         >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>{error}</p>

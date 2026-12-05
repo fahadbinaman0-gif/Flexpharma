@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { InvoiceView } from "@/components/sales/invoice-view";
+import { resolveInvoiceSettings } from "@/lib/invoice-settings";
 import { getSale } from "@/lib/server/sales";
 import { listBranches } from "@/lib/server/inventory";
 import { requireMembership } from "@/lib/server/membership";
@@ -47,7 +48,7 @@ export default async function InvoicePage({
           description={t.sales.invoiceDesc}
           actions={
             <Button variant="secondary" asChild>
-              <Link href={`/sales/${sale.id}`}>Back to sale</Link>
+              <Link href="/pos">{t.sales.backToPos}</Link>
             </Button>
           }
         />
@@ -62,6 +63,7 @@ export default async function InvoicePage({
         pharmacyEmail={organization.email}
         branchName={branch?.name ?? ""}
         qrDataUrl={qrDataUrl}
+        settings={resolveInvoiceSettings(organization.invoice_settings)}
       />
     </div>
   );

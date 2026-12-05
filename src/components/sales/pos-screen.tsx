@@ -5,16 +5,25 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CircleAlert, Minus, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Check, CircleAlert, Minus, PackagePlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { PosMedicineEditDialog } from "@/components/sales/pos-medicine-edit-dialog";
+import { AddStockDialog } from "@/components/medicines/add-stock-button";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
-import { medicineMatchesQuery, medicineSearchRank } from "@/lib/search";
+import {
+  catalogRowIsStocked,
+  findSameGenericAlternatives,
+  medicineDisplayName,
+  medicineMatchesQuery,
+  medicineSearchRank,
+} from "@/lib/search";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { primaryCoveredByStock } from "@/lib/primary-medicines";
 import {
   paymentMethodSchema,
   saleLineTotal,
@@ -22,13 +31,96 @@ import {
   type SaleFormValues,
 } from "@/lib/validation/sales";
 import { createSaleAction } from "@/lib/server/sale-actions";
+import { searchCatalogForStockAction } from "@/lib/server/catalog-actions";
 import { searchCustomersAction } from "@/lib/server/customer-actions";
-import type { BranchRow } from "@/lib/supabase/database.types";
+import type {
+  BranchRow,
+  MedicineCatalogRow,
+  MedicineRow,
+} from "@/lib/supabase/database.types";
 import type { SellableMedicine } from "@/lib/server/sales";
 
 type PickedCustomer = { id: string; name: string; phone: string | null };
 
 const PAYMENT_METHODS = paymentMethodSchema.options;
+
+/**
+ * Same-medicine alternatives for one search box: when the typed term
+ * has NO direct stocked match, offer the stocked medicines with the
+ * generic the term means (napa -> Paracetamol), first 8.
+ *
+ * The generics come from the catalog rows this search already
+ * fetched — the distinct generics of the first 5 rows, at most 3,
+ * exactly what the server's findGenericsForTerm did — so there is
+ * no second server round trip per keystroke: the alternatives
+ * appear as soon as the catalog rows do, instead of after another
+ * slow lookup. Visibility is derived at render (term long enough,
+ * no direct match) rather than cleared from an effect — setState
+ * inside an effect body is a cascading render.
+ */
+function useSameGenericAlternatives(
+  term: string,
+  catalogRows: MedicineCatalogRow[],
+  sellable: SellableMedicine[],
+  directCount: number,
+): { alternatives: SellableMedicine[]; generics: string[] } {
+  const generics = useMemo(() => {
+    if (term.trim().length < 1 || directCount > 0) return [];
+    const found: string[] = [];
+    for (const row of catalogRows.slice(0, 5)) {
+      const generic = (row.generic_name ?? "").trim();
+      if (generic !== "" && !found.includes(generic)) found.push(generic);
+      if (found.length >= 3) break;
+    }
+    return found;
+  }, [term, catalogRows, directCount]);
+  const alternatives = useMemo(
+    () => findSameGenericAlternatives(sellable, generics).slice(0, 8),
+    [generics, sellable],
+  );
+  return { alternatives, generics };
+}
+
+/**
+ * Catalog matches for the same search box, for the one-tap add to
+ * stock: POS search shows ALL medicines, stocked or not — the typed
+ * term's catalog rows that are NOT sellable yet, each with an Add to
+ * stock button, so a stock-out is fixed where it is found instead
+ * of in a different screen. The lookup runs on every search (not
+ * only when nothing direct matches), debounced; the button itself
+ * stays gated by the role's Inventory switch (see the Add stock
+ * button in stockSection below) —
+ * a role that may not add stock still sees the rows, labelled out
+ * of stock.
+ *
+ * Rows already sellable are filtered out at render, against the
+ * current stocked list — NOT in the lookup effect: after a quick-add
+ * save the refreshed stocked list arrives at once, and the
+ * just-stocked row must leave the out-of-stock section right away.
+ * Filtering in the effect would keep the stale rows until the next
+ * slow catalog lookup returns, so a saved medicine would still
+ * read as out of stock for ~25 seconds.
+ */
+function useCatalogMatchesForStock(
+  term: string,
+  sellable: SellableMedicine[],
+): MedicineCatalogRow[] {
+  const [rows, setRows] = useState<MedicineCatalogRow[]>([]);
+  const requestId = useRef(0);
+  useEffect(() => {
+    const trimmed = term.trim();
+    if (trimmed.length < 1) return;
+    const id = ++requestId.current;
+    const handle = setTimeout(async () => {
+      const found = await searchCatalogForStockAction(trimmed);
+      if (requestId.current === id) setRows(found);
+    }, 250);
+    return () => clearTimeout(handle);
+  }, [term, sellable]);
+  return term.trim().length >= 1
+    ? rows.filter((entry) => !catalogRowIsStocked(entry, sellable))
+    : [];
+}
 
 /**
  * POS screen (Phase 5, redesigned in R2 from the reference POS):
@@ -53,12 +145,24 @@ const PAYMENT_METHODS = paymentMethodSchema.options;
 export function PosScreen({
   branches,
   sellable,
+  outOfStock,
+  primaryMedicines,
   canAddMedicine,
   canEditMedicine,
   canEditPrices,
+  canAddStock,
 }: {
   branches: BranchRow[];
   sellable: SellableMedicine[];
+  /** The pharmacy's own medicines with no sellable stock: the POS
+   * list shows them under the stocked rows as "0 in stock", so the
+   * counter sees what is missing without typing a search. */
+  outOfStock: MedicineRow[];
+  /** The 40 primary medicines as catalog rows, in list order: the
+   * POS shows the ones this pharmacy does not sell yet, each with
+   * a one-tap Add to stock, so a new shopkeeper sees the
+   * fast-moving essentials in front of them from the start. */
+  primaryMedicines: MedicineCatalogRow[];
   /** The Owner's Medicines switch for this role: only then does the
    * Add medicine button show — otherwise the catalog would open with
    * no way to add. */
@@ -69,6 +173,10 @@ export function PosScreen({
   /** The Owner's Inventory switch for this role: only then does the
    * edit dialog show the batch prices. */
   canEditPrices?: boolean;
+  /** The Owner's Inventory switch for this role: only then does the
+   * one-tap Add to stock show for a searched medicine that is not
+   * in stock. */
+  canAddStock?: boolean;
 }) {
   const { t } = useLanguage();
   const router = useRouter();
@@ -78,7 +186,35 @@ export function PosScreen({
   const [query, setQuery] = useState("");
   const [browseOpen, setBrowseOpen] = useState(false);
   const [browseQuery, setBrowseQuery] = useState("");
+  // How many out-of-stock catalog rows each search box shows: 8 at
+  // first, +10 per "Show more" tap. Reset in the input's onChange
+  // so a new term starts folded again.
+  const [quickVisible, setQuickVisible] = useState(8);
+  const [browseVisible, setBrowseVisible] = useState(8);
+  // How many stocked rows each search box shows before its More
+  // button: 5 at first, +5 per tap. Reset in the input's onChange
+  // so a new term starts folded again (never in an effect).
+  const [quickStockVisible, setQuickStockVisible] = useState(5);
+  const [browseStockVisible, setBrowseStockVisible] = useState(5);
+  // How many primary medicines show before their More button: 8 at
+  // first, +10 per tap — the same folding as the other lists, so
+  // the section stays short on a phone.
+  const [primaryVisible, setPrimaryVisible] = useState(8);
   const [editingMedicine, setEditingMedicine] = useState<SellableMedicine | null>(null);
+  // The out-of-stock medicine whose add-to-stock card is open
+  // (tapped from the POS list's "0 in stock" rows).
+  const [stockMedicine, setStockMedicine] = useState<MedicineRow | null>(
+    null,
+  );
+  // The catalog row whose add-to-stock card is open (tapped from a
+  // search result, quick or Browse). The card renders BESIDE the
+  // sale form below, never inside it: a form cannot live inside
+  // another form, and a card nested in the sale form never reaches
+  // its own submit — Save reloads the page to /pos?quantity=... and
+  // nothing is saved. That was the whole quick-add failure.
+  const [stockEntry, setStockEntry] = useState<MedicineCatalogRow | null>(
+    null,
+  );
   // Amount received now, for every payment method. Empty means 0.
   const [receivedStr, setReceivedStr] = useState("");
   const [customerQuery, setCustomerQuery] = useState("");
@@ -175,16 +311,77 @@ export function PosScreen({
   }
 
   const matches = useMemo(() => {
-    // With no query the quick list keeps the old order (first 8 as
-    // loaded); with a query it is the ranked search.
-    if (!query.trim()) return sellable.slice(0, 8);
-    return searchSellable(query).slice(0, 8);
+    // With no query the quick list keeps the old order (as loaded);
+    // with a query it is the ranked search. The render slices by
+    // quickStockVisible and reveals more with the More button.
+    if (!query.trim()) return sellable;
+    return searchSellable(query);
   }, [query, sellable]);
+
+  // With no query the list also carries the pharmacy's own medicines
+  // that have no sellable stock, so the counter sees what is missing
+  // without typing a search.
+  const hasOutOfStockRows = query.trim() === "" && outOfStock.length > 0;
+
+  // Total rows in the quick list (stocked + zero-stock when the
+  // query is empty) — the More button reveals 5 more at a time.
+  const quickStockTotal =
+    matches.length + (query.trim() === "" ? outOfStock.length : 0);
 
   const browseMatches = useMemo(
     () => searchSellable(browseQuery),
     [browseQuery, sellable],
   );
+
+  // Total rows in the Browse dialog (stocked + zero-stock when the
+  // query is empty) — its More button reveals 5 more at a time.
+  const browseStockTotal =
+    browseMatches.length +
+    (browseQuery.trim() === "" ? outOfStock.length : 0);
+
+  // Primary medicines this pharmacy does not sell yet, in list
+  // order: coverage is by generic + strength + form, so stocking
+  // any brand of a need removes its row — and when all 40 are
+  // covered the section disappears on its own. Filtered at render
+  // against the current stocked list (the same reason as the
+  // catalog rows above): after a quick-add save the row must leave
+  // at once, not wait for the next lookup.
+  const primaryNotStocked = useMemo(
+    () =>
+      primaryMedicines.filter(
+        (entry) => !primaryCoveredByStock(entry, sellable),
+      ),
+    [primaryMedicines, sellable],
+  );
+
+  // Catalog rows for the one-tap add to stock, for both search boxes:
+  // every search shows the medicines the counter does not stock.
+  const quickStockMatches = useCatalogMatchesForStock(query, sellable);
+  const browseStockMatches = useCatalogMatchesForStock(
+    browseQuery,
+    sellable,
+  );
+
+  // Same-medicine alternatives for both search boxes: only when the
+  // typed term has no direct stocked match (see the hook). The hook
+  // reads the generics off the catalog rows above, so it must sit
+  // below them.
+  const quickAlternatives = useSameGenericAlternatives(
+    query,
+    quickStockMatches,
+    sellable,
+    matches.length,
+  );
+  const browseAlternatives = useSameGenericAlternatives(
+    browseQuery,
+    browseStockMatches,
+    sellable,
+    browseMatches.length,
+  );
+
+  // The branch the sale is rung up on is the branch new stock goes
+  // to (watched, so switching branches updates the button at once).
+  const saleBranchId = useWatch({ control, name: "branchId" });
 
   const subtotal = useMemo(() => {
     let total = 0;
@@ -234,6 +431,242 @@ export function PosScreen({
   function addMedicine(entry: SellableMedicine) {
     addToCart(entry);
     setQuery("");
+  }
+
+  // One dosage-form tile for every medicine row in the POS list: a
+  // soft brand tile with the form's icon (tablet → pill, syrup →
+  // droplets, injection → syringe…) so the counter can tell the kind
+  // of medicine at a glance, and the form's name written underneath
+  // the icon — "Tablet", "Capsule", "Injection" — the way the
+  // medicine directory the user showed writes it (2026-12-04). The
+  // form name is printed in the row too, so the label under the icon
+  // is a quick visual cue, capped at two lines.
+  function formTile(dosageForm: string | null) {
+    const FormIcon = dosageFormIcon(dosageForm);
+    return (
+      <span className="flex w-12 shrink-0 flex-col items-center gap-0.5">
+        <span className="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+          <FormIcon className="size-5" aria-hidden="true" />
+        </span>
+        {dosageForm ? (
+          <span className="line-clamp-2 w-full text-center text-[10px] leading-tight text-muted-foreground">
+            {dosageForm}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+
+  // One stocked-medicine row, shared by the quick list, the Browse
+  // dialog and their same-generic alternatives: tap adds to the cart
+  // (the quick list also clears the search; the dialog stays open).
+  // The Browse variant shows the in-cart mark; the quick variant
+  // does not. The pencil opens the same edit dialog in both.
+  // The row is stacked: icon + name + price on the first line, and
+  // the stock/batch line and the company line full-width underneath,
+  // indented under the name — on a phone the name got only ~125px
+  // when everything sat in one row, so long names wrapped to 4 lines
+  // and the row went ~200px tall (user, 2026-12-04). The pencil
+  // aligns with the name line (items-start on the row).
+  function medicineRow(entry: SellableMedicine, inBrowse: boolean) {
+    const inCart = items.find((i) => i.medicineId === entry.medicine.id);
+    return (
+      <li key={entry.medicine.id} className="flex items-start gap-1">
+        <button
+          type="button"
+          onClick={() => (inBrowse ? addToCart(entry) : addMedicine(entry))}
+          className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
+        >
+          {formTile(entry.medicine.dosage_form)}
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium">
+              {medicineDisplayName(
+                entry.medicine.brand_name,
+                entry.medicine.strength,
+              )}
+              {entry.medicine.dosage_form ? ` · ${entry.medicine.dosage_form}` : ""}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {inBrowse && inCart ? (
+              <Check className="size-4 text-brand-700" aria-hidden="true" />
+            ) : null}
+            <span className="text-sm font-semibold text-brand-700">
+              {formatBDT(entry.unitPrice)}
+            </span>
+          </span>
+          <span className="block w-full pl-14 text-xs text-muted-foreground">
+            {t.pos.inStock.replace("{n}", String(entry.availableQty))}
+            {batchLine(entry) ? ` · ${batchLine(entry)}` : ""}
+            {inBrowse && inCart
+              ? ` · ${t.pos.inCart.replace("{n}", String(inCart.quantity))}`
+              : ""}
+          </span>
+          {entry.medicine.manufacturer ? (
+            <span className="block w-full pl-14 text-xs text-muted-foreground">
+              {entry.medicine.manufacturer}
+            </span>
+          ) : null}
+        </button>
+        {canEditMedicine || canEditPrices ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`${t.inventory.editMedicine}: ${entry.medicine.brand_name}`}
+            onClick={() => setEditingMedicine(entry)}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+        ) : null}
+      </li>
+    );
+  }
+
+  // The pharmacy's own medicines with no sellable stock, in the same
+  // list and the same shape as the stocked rows: the name, and
+  // underneath it "0 in stock" instead of "107 in stock". Tapping
+  // the row opens the add-to-stock card for that medicine, where the
+  // remaining details (quantity, prices, batch, expiry) are filled
+  // in and saved. A role that may not add stock still sees the rows,
+  // as plain text — the card never opens for them.
+  function outOfStockRow(medicine: MedicineRow) {
+    const inner = (
+      <>
+        {formTile(medicine.dosage_form)}
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">
+            {medicineDisplayName(medicine.brand_name, medicine.strength)}
+            {medicine.dosage_form ? ` · ${medicine.dosage_form}` : ""}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand-700">
+          <PackagePlus className="size-4" aria-hidden="true" />
+          {t.inventory.addStock}
+        </span>
+        <span className="block w-full pl-14 text-xs text-muted-foreground">
+          {t.pos.inStock.replace("{n}", "0")}
+        </span>
+        {medicine.manufacturer ? (
+          <span className="block w-full pl-14 text-xs text-muted-foreground">
+            {medicine.manufacturer}
+          </span>
+        ) : null}
+      </>
+    );
+    if (!(canAddStock ?? false)) {
+      return (
+        <li key={medicine.id} className="flex items-center gap-1">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2">
+            {inner}
+          </span>
+        </li>
+      );
+    }
+    return (
+      <li key={medicine.id} className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setStockMedicine(medicine)}
+          className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
+        >
+          {inner}
+        </button>
+      </li>
+    );
+  }
+
+  // Catalog rows the counter does not stock, for the one-tap add to
+  // stock: each row carries its own Add to stock button, which opens
+  // the quick-add dialog and, on save, refreshes the list — the
+  // medicine then appears as a direct stocked match. The quick list
+  // takes the bordered block; the Browse dialog takes bare <li>s
+  // because it already renders inside its own scrolling <ul>.
+  // Only `visible` rows show at first (8, the same as the stocked
+  // list); "Show more" reveals 10 more at a time, so a generic
+  // search shows the best brands first and the rest gradually.
+  // `visible` lives in the screen state and resets in the search
+  // input's onChange — never in an effect (the lint forbids
+  // setState in an effect body). The primary-medicines section
+  // reuses this renderer with its own heading and note, so its
+  // rows behave exactly like any other out-of-stock row.
+  function stockSection(
+    rows: MedicineCatalogRow[],
+    inBrowse: boolean,
+    visible: number,
+    onShowMore: () => void,
+    headingText?: string,
+    noteText?: string,
+  ) {
+    if (rows.length === 0) return null;
+    const heading = (
+      <>
+        <p className="text-xs font-medium">
+          {headingText ?? t.pos.notInStockHeading}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {noteText ?? t.pos.notInStockNote}
+        </p>
+      </>
+    );
+    const shown = rows.slice(0, visible);
+    const remaining = rows.length - shown.length;
+    const moreButton =
+      remaining > 0 ? (
+        <li className="py-2">
+          <Button type="button" variant="secondary" size="sm" onClick={onShowMore}>
+            {t.pos.showMore.replace("{n}", String(Math.min(10, remaining)))}
+          </Button>
+        </li>
+      ) : null;
+    const stockRows = shown.map((entry) => (
+      <li key={entry.id} className="flex flex-wrap items-center gap-1">
+        {formTile(entry.dosage_form)}
+        <span className="min-w-[180px] flex-1 px-2 py-2">
+          <span className="block text-sm font-medium">
+            {medicineDisplayName(entry.brand_name, entry.strength)}
+            {entry.dosage_form ? ` · ${entry.dosage_form}` : ""}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {entry.generic_name ?? ""}
+            {entry.manufacturer ? ` · ${entry.manufacturer}` : ""}
+            {entry.retail_price !== null
+              ? ` · ${formatBDT(entry.retail_price)}`
+              : ""}
+          </span>
+          <span className="block text-xs font-medium text-amber-600 dark:text-amber-400">
+            {t.pos.outOfStock}
+          </span>
+        </span>
+        {canAddStock ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setStockEntry(entry)}
+          >
+            <PackagePlus className="size-4" aria-hidden="true" />{" "}
+            {t.inventory.addStock}
+          </Button>
+        ) : null}
+      </li>
+    ));
+    return inBrowse ? (
+      <>
+        <li className="py-3">{heading}</li>
+        {stockRows}
+        {moreButton}
+      </>
+    ) : (
+      <div className="mt-3 border-t px-2 pt-3">
+        {heading}
+        <ul className="divide-y">
+          {stockRows}
+          {moreButton}
+        </ul>
+      </div>
+    );
   }
 
   function changeQty(index: number, delta: number) {
@@ -302,6 +735,10 @@ export function PosScreen({
       return;
     }
     if (matches.length > 0) addMedicine(matches[0]);
+    // No direct match: Enter adds the first same-generic alternative
+    // (the searched brand is not in stock, the alternative is).
+    else if (quickAlternatives.alternatives.length > 0)
+      addMedicine(quickAlternatives.alternatives[0]);
   }
 
   useEffect(() => {
@@ -344,8 +781,10 @@ export function PosScreen({
     });
   };
 
-  // The edit dialog renders beside the sale form, not inside it:
-  // a form cannot live inside another form.
+  // The edit dialog and the add-to-stock cards render beside the
+  // sale form, not inside it: a form cannot live inside another
+  // form, and a nested card's Save submits the sale form instead
+  // (the page reloads to /pos?quantity=... and nothing is saved).
   return (
     <>
       <form
@@ -357,20 +796,36 @@ export function PosScreen({
       <div className="space-y-4 lg:col-span-3">
         <Card>
           <CardContent className="space-y-3 pt-6">
-            <div className="flex items-center justify-between gap-2">
+            {/*
+              flex-wrap (user, 2026-12-04): on a phone the label plus
+              the two nowrap buttons are wider than the card (~370px
+              min vs ~280px inside) — without wrapping the row forces
+              the whole page wider than the viewport, and the browser
+              scales everything down, so the screen looks small.
+              Wrapping lets the buttons drop below the label instead.
+            */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="pos-search">{t.pos.searchLabel}</Label>
-              <span className="flex gap-2">
+              <span className="flex flex-wrap gap-2">
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="default"
                   size="sm"
                   onClick={() => setBrowseOpen(true)}
                 >
+                  <Search aria-hidden="true" />
                   {t.pos.browseMedicine}
                 </Button>
                 {canAddMedicine ? (
-                  <Button type="button" variant="secondary" size="sm" asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+                    asChild
+                  >
                     <Link href="/medicines/catalog">
+                      <Plus aria-hidden="true" />
                       {t.inventory.addMedicine}
                     </Link>
                   </Button>
@@ -383,7 +838,11 @@ export function PosScreen({
                 ref={searchRef}
                 id="pos-search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setQuickVisible(8);
+                  setQuickStockVisible(5);
+                }}
                 onKeyDown={onSearchKeyDown}
                 placeholder="Paracetamol, Amoxicillin, barcode…"
                 className="pl-9"
@@ -391,48 +850,97 @@ export function PosScreen({
               />
             </div>
             <p className="text-xs text-muted-foreground">{t.pos.shortcutHint}</p>
-            {matches.length === 0 ? (
+            {matches.length === 0 &&
+            quickAlternatives.alternatives.length === 0 &&
+            quickStockMatches.length === 0 &&
+            !hasOutOfStockRows ? (
               <p className="text-sm text-muted-foreground">{t.pos.noMatch}</p>
             ) : (
-              <ul className="divide-y">
-                {matches.map((entry) => (
-                  <li key={entry.medicine.id} className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => addMedicine(entry)}
-                      className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium">
-                          {entry.medicine.brand_name}
-                          {entry.medicine.strength ? ` ${entry.medicine.strength}` : ""}
-                          {entry.medicine.dosage_form ? ` · ${entry.medicine.dosage_form}` : ""}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {t.pos.inStock.replace(
+              <>
+                {matches.length > 0 || hasOutOfStockRows ? (
+                  <>
+                    <ul className="divide-y">
+                      {matches
+                        .slice(0, quickStockVisible)
+                        .map((entry) => medicineRow(entry, false))}
+                      {hasOutOfStockRows
+                        ? outOfStock
+                            .slice(
+                              0,
+                              Math.max(
+                                0,
+                                quickStockVisible - matches.length,
+                              ),
+                            )
+                            .map((medicine) => outOfStockRow(medicine))
+                        : null}
+                    </ul>
+                    {quickStockTotal > quickStockVisible ? (
+                      <div className="py-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setQuickStockVisible((v) => v + 5)
+                          }
+                        >
+                          {t.pos.showMore.replace(
                             "{n}",
-                            String(entry.availableQty),
+                            String(
+                              Math.min(
+                                5,
+                                quickStockTotal - quickStockVisible,
+                              ),
+                            ),
                           )}
-                          {batchLine(entry) ? ` · ${batchLine(entry)}` : ""}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm font-medium">{formatBDT(entry.unitPrice)}</span>
-                    </button>
-                    {canEditMedicine || canEditPrices ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${t.inventory.editMedicine}: ${entry.medicine.brand_name}`}
-                        onClick={() => setEditingMedicine(entry)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
+                        </Button>
+                      </div>
                     ) : null}
-                  </li>
-                ))}
-              </ul>
+                  </>
+                ) : null}
+                {quickAlternatives.alternatives.length > 0 ? (
+                  <div className="mt-3 border-t pt-3">
+                    <p className="px-2 text-xs font-medium">
+                      {t.pos.sameGenericHeading}
+                    </p>
+                    <p className="px-2 text-xs text-muted-foreground">
+                      {t.pos.sameGenericNote.replace(
+                        "{generic}",
+                        quickAlternatives.generics.join(", "),
+                      )}
+                    </p>
+                    <ul className="divide-y">
+                      {quickAlternatives.alternatives.map((entry) =>
+                        medicineRow(entry, false),
+                      )}
+                    </ul>
+                  </div>
+                ) : null}
+                {stockSection(
+                  quickStockMatches,
+                  false,
+                  quickVisible,
+                  () => setQuickVisible((v) => v + 10),
+                )}
+              </>
             )}
+            {/* Primary medicines, only with no search typed: the
+              fast-moving essentials this pharmacy does not sell
+              yet, in front of the counter from the start. It sits
+              outside the no-match block above on purpose — a new
+              pharmacy with nothing stocked shows "no match" there,
+              and this is exactly the list it needs. */}
+            {query.trim() === ""
+              ? stockSection(
+                  primaryNotStocked,
+                  false,
+                  primaryVisible,
+                  () => setPrimaryVisible((v) => v + 10),
+                  t.pos.primaryMedicinesHeading,
+                  t.pos.primaryMedicinesNote,
+                )
+              : null}
             {browseOpen ? (
               <div
                 className="fixed inset-0 z-50"
@@ -446,7 +954,7 @@ export function PosScreen({
                   onClick={() => setBrowseOpen(false)}
                   className="absolute inset-0 cursor-default bg-black/40"
                 />
-                <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[80vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-lg">
+                <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[80vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
                   <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
                     <h2 className="text-base font-semibold">
                       {t.pos.browseMedicine}
@@ -465,7 +973,11 @@ export function PosScreen({
                       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         value={browseQuery}
-                        onChange={(e) => setBrowseQuery(e.target.value)}
+                        onChange={(e) => {
+                          setBrowseQuery(e.target.value);
+                          setBrowseVisible(8);
+                          setBrowseStockVisible(5);
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") e.preventDefault();
                         }}
@@ -480,71 +992,76 @@ export function PosScreen({
                     </p>
                   </div>
                   <ul className="flex-1 divide-y overflow-y-auto px-4">
-                    {browseMatches.length === 0 ? (
+                    {browseMatches.length === 0 &&
+                    browseAlternatives.alternatives.length === 0 &&
+                    browseStockMatches.length === 0 &&
+                    !(browseQuery.trim() === "" && outOfStock.length > 0) ? (
                       <li className="py-4 text-sm text-muted-foreground">
                         {t.pos.browseMedicineEmpty}
                       </li>
                     ) : (
-                      browseMatches.map((entry) => {
-                        const inCart = items.find(
-                          (i) => i.medicineId === entry.medicine.id,
-                        );
-                        return (
-                          <li key={entry.medicine.id} className="flex items-center gap-1">
-                            <button
+                      <>
+                        {browseMatches
+                          .slice(0, browseStockVisible)
+                          .map((entry) => medicineRow(entry, true))}
+                        {browseQuery.trim() === ""
+                          ? outOfStock
+                              .slice(
+                                0,
+                                Math.max(
+                                  0,
+                                  browseStockVisible - browseMatches.length,
+                                ),
+                              )
+                              .map((medicine) => outOfStockRow(medicine))
+                          : null}
+                        {browseStockTotal > browseStockVisible ? (
+                          <li className="py-2">
+                            <Button
                               type="button"
-                              onClick={() => addToCart(entry)}
-                              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                setBrowseStockVisible((v) => v + 5)
+                              }
                             >
-                              <span className="min-w-0">
-                                <span className="block text-sm font-medium">
-                                  {entry.medicine.brand_name}
-                                  {entry.medicine.strength
-                                    ? ` ${entry.medicine.strength}`
-                                    : ""}
-                                  {entry.medicine.dosage_form
-                                    ? ` · ${entry.medicine.dosage_form}`
-                                    : ""}
-                                </span>
-                                <span className="block text-xs text-muted-foreground">
-                                  {t.pos.inStock.replace(
-                                    "{n}",
-                                    String(entry.availableQty),
-                                  )}
-                                  {batchLine(entry)
-                                    ? ` · ${batchLine(entry)}`
-                                    : ""}
-                                  {inCart
-                                    ? ` · ${t.pos.inCart.replace("{n}", String(inCart.quantity))}`
-                                    : ""}
-                                </span>
-                              </span>
-                              <span className="flex shrink-0 items-center gap-2">
-                                {inCart ? (
-                                  <Check
-                                    className="size-4 text-brand-700"
-                                    aria-hidden="true"
-                                  />
-                                ) : null}
-                                <span className="text-sm font-medium">
-                                  {formatBDT(entry.unitPrice)}
-                                </span>
-                              </span>
-                            </button>
-                            {canEditMedicine || canEditPrices ? (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`${t.inventory.editMedicine}: ${entry.medicine.brand_name}`}
-                                onClick={() => setEditingMedicine(entry)}
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                            ) : null}
+                              {t.pos.showMore.replace(
+                                "{n}",
+                                String(
+                                  Math.min(
+                                    5,
+                                    browseStockTotal - browseStockVisible,
+                                  ),
+                                ),
+                              )}
+                            </Button>
                           </li>
-                        );
-                      })
+                        ) : null}
+                        {browseAlternatives.alternatives.length > 0 ? (
+                          <>
+                            <li className="py-3">
+                              <p className="text-xs font-medium">
+                                {t.pos.sameGenericHeading}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {t.pos.sameGenericNote.replace(
+                                  "{generic}",
+                                  browseAlternatives.generics.join(", "),
+                                )}
+                              </p>
+                            </li>
+                            {browseAlternatives.alternatives.map((entry) =>
+                              medicineRow(entry, true),
+                            )}
+                          </>
+                        ) : null}
+                        {stockSection(
+                          browseStockMatches,
+                          true,
+                          browseVisible,
+                          () => setBrowseVisible((v) => v + 10),
+                        )}
+                      </>
                     )}
                   </ul>
                 </div>
@@ -568,8 +1085,10 @@ export function PosScreen({
                     <li key={field.id} className="flex items-center gap-2 py-2">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">
-                          {entry.medicine.brand_name}
-                          {entry.medicine.strength ? ` ${entry.medicine.strength}` : ""}
+                          {medicineDisplayName(
+                            entry.medicine.brand_name,
+                            entry.medicine.strength,
+                          )}
                         </span>
                         <span className="block text-xs text-muted-foreground">
                           {formatBDT(entry.unitPrice)} {t.pos.each} ·{" "}
@@ -632,7 +1151,7 @@ export function PosScreen({
           <CardContent className="space-y-4 pt-6">
             <h2 className="text-sm font-medium">{t.pos.customer}</h2>
             {pickedCustomer ? (
-              <div className="flex items-center justify-between gap-2 rounded-md border bg-brand-50 px-3 py-2 text-sm">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-sm shadow-sm">
                 <span>
                   <span className="block font-medium">{pickedCustomer.name}</span>
                   <span className="block text-xs text-muted-foreground">
@@ -658,13 +1177,13 @@ export function PosScreen({
                   autoComplete="off"
                 />
                 {customerResults.length > 0 ? (
-                  <ul className="absolute z-10 mt-1 w-full divide-y rounded-md border bg-background shadow">
+                  <ul className="absolute z-10 mt-1 w-full divide-y rounded-xl border border-brand-100 bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
                     {customerResults.map((customer) => (
                       <li key={customer.id}>
                         <button
                           type="button"
                           onClick={() => pickCustomer(customer)}
-                          className="block w-full px-3 py-2 text-left text-sm hover:bg-muted/50"
+                          className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-50"
                         >
                           <span className="block font-medium">{customer.name}</span>
                           {customer.phone ? (
@@ -704,7 +1223,7 @@ export function PosScreen({
               <select
                 id="pos-branch"
                 {...register("branchId")}
-                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border bg-background px-3 py-2 text-sm"
               >
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -742,8 +1261,8 @@ export function PosScreen({
                     onClick={() => pickMethod(method)}
                     className={
                       paymentMethod === method
-                        ? "rounded-md border border-brand-700 bg-brand-700 px-2 py-2 text-sm font-medium text-white"
-                        : "rounded-md border px-2 py-2 text-sm hover:bg-muted/50"
+                        ? "rounded-xl border border-brand-800 bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 px-2 py-2 text-sm font-medium text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
+                        : "rounded-xl border border-brand-200 bg-white px-2 py-2 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950"
                     }
                   >
                     {t.purchases[method]}
@@ -834,6 +1353,35 @@ export function PosScreen({
             setEditingMedicine(null);
             router.refresh();
           }}
+        />
+      ) : null}
+      {stockEntry ? (
+        <AddStockDialog
+          key={stockEntry.id}
+          entry={stockEntry}
+          branchId={saleBranchId}
+          canAddStock={canAddStock ?? false}
+          open
+          onClose={() => setStockEntry(null)}
+        />
+      ) : null}
+      {stockMedicine ? (
+        <AddStockDialog
+          key={stockMedicine.id}
+          entry={{
+            id: stockMedicine.id,
+            brand_name: stockMedicine.brand_name,
+            generic_name: stockMedicine.generic_name,
+            strength: stockMedicine.strength,
+            dosage_form: stockMedicine.dosage_form,
+            manufacturer: stockMedicine.manufacturer,
+            retail_price: null,
+          }}
+          branchId={saleBranchId}
+          medicineId={stockMedicine.id}
+          canAddStock={canAddStock ?? false}
+          open
+          onClose={() => setStockMedicine(null)}
         />
       ) : null}
     </>

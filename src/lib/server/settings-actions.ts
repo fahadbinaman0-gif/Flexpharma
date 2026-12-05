@@ -10,6 +10,7 @@ import {
 import type { ActionResult } from "@/lib/server/auth-actions";
 import {
   accountProfileSchema,
+  invoiceSettingsSchema,
   pharmacyProfileSchema,
 } from "@/lib/validation/settings";
 
@@ -59,6 +60,47 @@ export async function updatePharmacyProfileAction(
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not save the pharmacy profile." };
+  }
+}
+
+/**
+ * Invoice settings — the Owner chooses which lines appear on the
+ * invoice, on screen and on the PDF. Stored as one JSONB column on
+ * the organization; the invoice reads it through
+ * resolveInvoiceSettings, so a missing or partial value falls back
+ * to the defaults. No subscription guard: the pharmacy's own
+ * invoice layout must never be blocked by a billing state.
+ */
+export async function updateInvoiceSettingsAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    await requirePermission("settings.manage");
+    const { organization } = await requireMembership();
+    const parsed = invoiceSettingsSchema.safeParse({
+      show_address: formData.get("show_address") === "on",
+      show_phone: formData.get("show_phone") === "on",
+      show_drug_license: formData.get("show_drug_license") === "on",
+      show_proprietor: formData.get("show_proprietor") === "on",
+      show_email: formData.get("show_email") === "on",
+      show_qr: formData.get("show_qr") === "on",
+    });
+    if (!parsed.success) {
+      return { ok: false, error: "Could not save the invoice settings." };
+    }
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("organizations")
+      .update({ invoice_settings: parsed.data })
+      .eq("id", organization.id);
+    if (error) {
+      return { ok: false, error: "Could not save the invoice settings." };
+    }
+    revalidatePath("/settings/invoice");
+    revalidatePath("/settings");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not save the invoice settings." };
   }
 }
 

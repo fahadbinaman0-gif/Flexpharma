@@ -58,6 +58,27 @@ const minStockUnits = z
     message: "Enter a whole number of 0 or more",
   });
 
+/**
+ * A real calendar date in YYYY-MM-DD form. Date.parse alone is not
+ * enough — it rolls "2027-02-30" over to 2 March instead of
+ * refusing it — so the parts are checked against the date they make.
+ */
+const dateString = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the expiry date")
+  .refine(
+    (value) => {
+      const [year, month, day] = value.split("-").map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      return (
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day
+      );
+    },
+    { message: "Enter a valid expiry date" },
+  );
+
 export const medicineSchema = z.object({
   brandName: z.string().trim().min(1, "Enter the brand name").max(200),
   genericName: optionalText(200),
@@ -78,12 +99,7 @@ export const batchSchema = z.object({
   medicineId: z.string().uuid("Choose a medicine"),
   branchId: z.string().uuid("Choose a branch"),
   batchNo: z.string().trim().min(1, "Enter the batch number").max(100),
-  expiryDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the expiry date")
-    .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), {
-      message: "Enter a valid expiry date",
-    }),
+  expiryDate: dateString,
   purchasePrice: moneyAmount,
   sellingPrice: positiveMoney,
   quantity: wholeUnits,
@@ -136,6 +152,25 @@ export const posMedicineEditSchema = medicineSchema.extend({
 });
 
 export type PosMedicineEditValues = z.input<typeof posMedicineEditSchema>; // input type — see above
+
+/**
+ * Quick add to stock (2026-12-03): one tap on a catalog row opens a
+ * small form — quantity, prices, batch number, expiry — and the
+ * medicine lands in stock at once. The medicine and branch ids are
+ * supplied by the server action, not this form, so they are not here.
+ * The same money rules as batchSchema apply: a selling price of ৳0
+ * is refused (a ৳0 batch can never be sold at POS), a purchase
+ * price of 0 stays allowed.
+ */
+export const quickAddStockSchema = z.object({
+  batchNo: z.string().trim().min(1, "Enter the batch number").max(100),
+  expiryDate: dateString,
+  purchasePrice: moneyAmount,
+  sellingPrice: positiveMoney,
+  quantity: wholeUnits,
+});
+
+export type QuickAddStockValues = z.input<typeof quickAddStockSchema>;
 
 /** Expiry bucket for a batch (Phase 6 uses the same buckets). */
 export function expiryBucket(expiryDate: string | Date): "expired" | "30" | "60" | "90" | "ok" {

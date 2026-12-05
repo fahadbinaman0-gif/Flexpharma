@@ -95,7 +95,7 @@ export function PurchaseForm({
       {error ? (
         <div
           role="alert"
-          className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+          className="flex gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
         >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>{error}</p>
@@ -169,7 +169,7 @@ export function PurchaseForm({
         {fields.map((field, index) => (
           <div
             key={field.id}
-            className="rounded-md border p-4"
+            className="rounded-xl border border-brand-100 p-4 shadow-sm"
           >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="flex flex-col gap-2">

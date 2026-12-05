@@ -1,39 +1,76 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
+  BarChart3,
   Boxes,
-  Calculator,
   Check,
-  ChevronRight,
-  ClipboardList,
+  Clock,
+  Layers,
+  LayoutDashboard,
+  LayoutGrid,
+  Lock,
+  Pill,
   Receipt,
   ShieldCheck,
-  ShoppingCart,
+  Tag,
+  Truck,
+  Users,
+  Wallet,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Carousel } from "@/components/landing/carousel";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { getPublicCatalogCount } from "@/lib/server/catalog";
 import { formatBDTNumber } from "@/lib/money";
+import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import { PLANS, PLAN_ORDER } from "@/lib/subscriptions/plans";
 
 /**
  * Landing page (public), rebuilt in the Saasify style the user picked:
- * dark hero, light stats band, pricing with one dark featured card,
- * feature rows, trial steps, dark closing band — all in Flexpharma
- * green, not Saasify's purple.
+ * dark hero with a real dashboard preview, light stats band, feature
+ * cards with small CSS previews, a pricing comparison table, a trust
+ * section, trial steps, a mid-page trial band and a dark closing band
+ * — all in Flexpharma green, not Saasify's purple.
  *
  * Honest content only: no invented customers, logos, retention or
- * uptime numbers. The hero receipt uses the demo medicines' real
- * selling prices from the seed (Paracetamol ৳30, Amoxicillin ৳100,
- * ORS ৳22); the catalog count comes live from public_catalog_count()
- * (migration 0031) and plan prices come from the app's own data.
- * Prices are proposals, as the pricing page says.
+ * uptime numbers, and no guarantee claims. The
+ * hero receipt uses the demo medicines' real selling prices from the
+ * seed (Paracetamol, Amoxicillin, ORS); the catalog count comes live
+ * from public_catalog_count() (migration 0031) and plan prices and
+ * limits come from the app's own PLANS data. The pricing note reads
+ * "Early access pricing". Every preview is a CSS mock of the real
+ * UI — charts carry no numbers, and stock and expiry previews use
+ * qualitative labels only, never invented quantities or dates.
  */
+/** The hero POS receipt — REAL selling prices, checked Dec 2026
+    (user, 2026-12-06: the old 3-line receipt totalled only ৳24.40 —
+    too small for a sample sale, so 2 more medicines were added and
+    quantities raised to full strips where a customer would buy them):
+    Paracetamol 500 = Napa 500 (Beximco) ৳1.20/tablet × 10 (1 strip),
+    Amoxicillin 250 = Fimoxyl 250 (Synovia) ৳4.00/capsule × 15
+    (1 full strip), ORS Saline = ORSaline-N (SMC) ৳6.00/sachet × 10,
+    Omeprazole 20 = Seclo 20 (Square) ৳6.00/capsule × 10 (1 strip),
+    Cetirizine 10 = Alatrol 10 (Square) ৳3.01/tablet × 10 (1 strip).
+    Total ৳222.10. */
 const RECEIPT_LINES = [
-  { name: "Paracetamol 500", qty: 2, price: 30 },
-  { name: "Amoxicillin 250", qty: 1, price: 100 },
-  { name: "ORS Saline", qty: 3, price: 22 },
+  { name: "Paracetamol 500", qty: 10, price: 1.2 },
+  { name: "Amoxicillin 250", qty: 15, price: 4 },
+  { name: "ORS Saline", qty: 10, price: 6 },
+  { name: "Omeprazole 20", qty: 10, price: 6 },
+  { name: "Cetirizine 10", qty: 10, price: 3.01 },
 ];
+
+/** Decorative bar heights for the sales charts (percent, no numbers). */
+const CHART_BARS = [42, 68, 55, 84, 60, 92, 74];
+
+const GRADIENT_BUTTON =
+  "rounded-full bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 shadow-lg shadow-brand-900/30 ring-1 ring-inset ring-white/25 hover:shadow-xl";
+
+/** Testimonials stay hidden until real customer quotes are added —
+    set to true only when real customer testimonials are added. */
+const SHOW_TESTIMONIALS = false;
 
 export default async function LandingPage() {
   const [t, catalogCount] = await Promise.all([
@@ -46,55 +83,211 @@ export default async function LandingPage() {
     0,
   );
 
-  const features = [
-    {
-      icon: Boxes,
-      title: t.landing.featureStockTitle,
-      body: t.landing.featureStockBody,
-    },
-    {
-      icon: ShoppingCart,
-      title: t.landing.featurePurchasesTitle,
-      body: t.landing.featurePurchasesBody,
-    },
+  /** Plan taglines in the page language (PLANS.tagline is English-only). */
+  const planTaglines = {
+    starter: t.landing.planTaglineStarter,
+    standard: t.landing.planTaglineStandard,
+    professional: t.landing.planTaglineProfessional,
+    business: t.landing.planTaglineBusiness,
+  } as const;
+
+  /** A limit of null means unlimited; otherwise the number with its unit. */
+  const limitText = (
+    limit: number | null,
+    singular: string,
+    plural: string,
+  ) =>
+    limit === null
+      ? t.landing.unlimited
+      : `${limit.toLocaleString("en-BD")} ${limit === 1 ? singular : plural}`;
+
+  /** The POS receipt, shared by the hero dashboard preview and the POS feature card. */
+  const receiptPreview = (
+    <div className="rounded-xl border border-brand-100 bg-white p-4 dark:border-white/10 dark:bg-brand-950">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold">{t.landing.receiptTitle}</p>
+        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
+          {t.landing.receiptFefo}
+        </span>
+      </div>
+      <ul className="mt-3 space-y-2 text-sm">
+        {RECEIPT_LINES.map((line) => (
+          <li
+            key={line.name}
+            className="flex items-center justify-between gap-3"
+          >
+            <span>
+              {line.name}
+              <span className="text-muted-foreground"> × {line.qty}</span>
+            </span>
+            <span className="font-medium">
+              ৳{formatBDTNumber(line.qty * line.price)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-center justify-between border-t pt-3 text-sm font-semibold">
+        <span>{t.landing.receiptTotal}</span>
+        <span>৳{formatBDTNumber(receiptTotal)}</span>
+      </div>
+    </div>
+  );
+
+  /** Small decorative sales chart — bars only, no numbers anywhere. */
+  const salesChart = (
+    <div className="flex h-20 items-end gap-1.5" aria-hidden="true">
+      {CHART_BARS.map((height, index) => (
+        <span
+          key={index}
+          style={{ height: `${height}%` }}
+          className="flex-1 rounded-t bg-brand-500/70"
+        />
+      ))}
+    </div>
+  );
+
+  /** Mini sidebar for the dashboard preview, using the app's own nav labels. */
+  const previewNav = [
+    { icon: LayoutDashboard, label: t.nav.dashboard, active: true },
+    { icon: Receipt, label: t.nav.pos, active: false },
+    { icon: Boxes, label: t.nav.inventory, active: false },
+    { icon: Truck, label: t.nav.purchases, active: false },
+    { icon: BarChart3, label: t.nav.reports, active: false },
+  ];
+
+  const features: {
+    icon: typeof Boxes;
+    title: string;
+    body: string;
+    preview: ReactNode;
+  }[] = [
     {
       icon: Receipt,
       title: t.landing.featurePosTitle,
       body: t.landing.featurePosBody,
+      // Photo preview (user, 2026-12-06): the bright pharmacy
+      // counter with monitor + shelves he sent, cropped to the
+      // counter. (receiptPreview is still used by the hero.)
+      preview: (
+        <Image
+          src="/landing/feature-pos.webp"
+          alt=""
+          width={736}
+          height={339}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
     },
     {
-      icon: ClipboardList,
+      icon: Boxes,
+      title: t.landing.featureStockTitle,
+      body: t.landing.featureStockBody,
+      // Photo preview (user, 2026-12-06): the colourful shelves
+      // full of medicine boxes he sent.
+      preview: (
+        <Image
+          src="/landing/feature-stock.webp"
+          alt=""
+          width={736}
+          height={339}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
+    },
+    {
+      icon: Clock,
       title: t.landing.featureExpiryTitle,
       body: t.landing.featureExpiryBody,
+      // Photo preview (user, 2026-12-06): the magnifier over the
+      // expiry date on a medicine box, cropped out of the poster
+      // he sent (headline, logo, icons, website + phone removed).
+      preview: (
+        <Image
+          src="/landing/feature-expiry.webp"
+          alt=""
+          width={736}
+          height={320}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
     },
     {
-      icon: Calculator,
+      icon: Wallet,
+      title: t.landing.featureExpensesTitle,
+      body: t.landing.featureExpensesBody,
+      // Photo preview (user, 2026-12-06): hands on a calculator
+      // over expense sheets — no faces, but hands are visible;
+      // no fully people-free expenses photo was in his batch.
+      preview: (
+        <Image
+          src="/landing/feature-expenses.webp"
+          alt=""
+          width={735}
+          height={339}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
+    },
+    {
+      icon: BarChart3,
       title: t.landing.featureReportsTitle,
       body: t.landing.featureReportsBody,
+      // Photo preview (user, 2026-12-05): the laptop-with-charts
+      // photo he sent, cropped to the laptop + medicines slice.
+      preview: (
+        <Image
+          src="/landing/feature-reports.webp"
+          alt=""
+          width={736}
+          height={339}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
     },
     {
-      icon: ShieldCheck,
-      title: t.landing.featureSecurityTitle,
-      body: t.landing.featureSecurityBody,
+      icon: Truck,
+      title: t.landing.featurePurchasesTitle,
+      body: t.landing.featurePurchasesBody,
+      // Photo preview (user, 2026-12-05): the mini cart full of
+      // medicines he sent, cropped to the basket.
+      preview: (
+        <Image
+          src="/landing/feature-purchases.webp"
+          alt=""
+          width={736}
+          height={339}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
     },
   ];
 
   const stats = [
-    { value: catalogTotal, unit: null, label: t.landing.statMedicines },
     {
+      icon: Pill,
+      value: catalogTotal,
+      unit: null,
+      label: t.landing.statMedicines,
+    },
+    {
+      icon: Tag,
       value: `৳${formatBDTNumber(PLANS.starter.priceMonthly)}`,
       unit: null,
       label: t.landing.statPrice,
     },
     {
-      value: "14",
-      unit: t.landing.statTrialUnit,
-      label: t.landing.statTrial,
+      // Counted from the app's own module list, never hardcoded.
+      icon: LayoutGrid,
+      value: String(TOGGLEABLE_MODULES.length),
+      unit: null,
+      label: t.landing.statModules,
     },
     {
-      value: "2",
-      unit: t.landing.statLanguagesUnit,
-      label: t.landing.statLanguages,
+      // Counted from the app's own plan list, never hardcoded.
+      icon: Layers,
+      value: String(PLAN_ORDER.length),
+      unit: null,
+      label: t.landing.statPlans,
     },
   ];
 
@@ -104,25 +297,56 @@ export default async function LandingPage() {
     { title: t.landing.trialStep3Title, body: t.landing.trialStep3Body },
   ];
 
-  /** Plan taglines in the page language (PLANS.tagline is English-only). */
-  const planTaglines = {
-    starter: t.landing.planTaglineStarter,
-    standard: t.landing.planTaglineStandard,
-    professional: t.landing.planTaglineProfessional,
-    business: t.landing.planTaglineBusiness,
-  } as const;
+  const trustItems = [
+    {
+      icon: ShieldCheck,
+      title: t.landing.trustSeparateTitle,
+      body: t.landing.trustSeparateBody,
+    },
+    {
+      icon: Lock,
+      title: t.landing.trustSigninTitle,
+      body: t.landing.trustSigninBody,
+    },
+    {
+      icon: Users,
+      title: t.landing.trustRolesTitle,
+      body: t.landing.trustRolesBody,
+    },
+    {
+      icon: Wallet,
+      title: t.landing.trustPricingTitle,
+      body: t.landing.trustPricingBody,
+    },
+  ];
+
+  /** Feature rows included in every plan — one check mark per plan. */
+  const includedFeatures = [
+    t.landing.pricingFeaturePos,
+    t.landing.pricingFeatureInventory,
+    t.landing.pricingFeatureExpiry,
+    t.landing.pricingFeaturePurchases,
+    t.landing.pricingFeatureCustomers,
+    t.landing.pricingFeatureReturns,
+    t.landing.pricingFeatureReports,
+    t.landing.pricingFeatureLanguages,
+    t.landing.pricingFeatureRoles,
+  ];
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-      {/* Hero — dark panel, headline left, POS receipt preview right. */}
+      {/* Hero — dark panel, headline left, dashboard preview right. */}
       <section className="relative overflow-hidden rounded-[2rem] bg-brand-950 px-6 py-12 text-white sm:px-10 sm:py-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-brand-600/30 blur-3xl"
         />
         <div className="relative grid items-center gap-10 lg:grid-cols-2">
-          <div>
-            <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+          <div className="min-w-0">
+            <p className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-white/85">
+              {t.landing.heroEyebrow}
+            </p>
+            <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
               {t.landing.heroTitleStart}{" "}
               <span className="text-brand-300">
                 {t.landing.heroTitleHighlight}
@@ -135,7 +359,7 @@ export default async function LandingPage() {
               <Button
                 size="lg"
                 asChild
-                className="rounded-full bg-brand-600 px-6 hover:bg-brand-500"
+                className={`px-6 ${GRADIENT_BUTTON}`}
               >
                 <Link href="/register">
                   {t.landing.heroTrial}
@@ -154,46 +378,130 @@ export default async function LandingPage() {
             <p className="mt-5 text-sm text-white/60">{t.landing.heroNote}</p>
           </div>
 
-          <div className="relative">
-            <div className="rounded-2xl bg-white p-5 text-foreground shadow-2xl">
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">{t.landing.receiptTitle}</p>
-                <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
-                  {t.landing.receiptFefo}
+          {/* Dashboard preview — a browser-window mock of the real app:
+              mini sidebar, two stat tiles with real numbers, a sales
+              chart with no numbers, and the POS receipt. */}
+          <div className="relative min-w-0">
+            <div className="overflow-hidden rounded-2xl bg-white text-foreground shadow-2xl dark:bg-brand-950">
+              <div className="flex items-center gap-2 border-b border-brand-100 px-4 py-2.5 dark:border-white/10">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 rounded-full bg-red-400"
+                />
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 rounded-full bg-amber-400"
+                />
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 rounded-full bg-emerald-400"
+                />
+                <span className="min-w-0 flex-1 truncate rounded-full bg-brand-50 px-3 py-1 text-center text-xs text-muted-foreground">
+                  flexpharma.vercel.app
                 </span>
               </div>
-              <ul className="mt-4 space-y-2.5 text-sm">
-                {RECEIPT_LINES.map((line) => (
-                  <li
-                    key={line.name}
-                    className="flex items-center justify-between gap-3"
-                  >
-                    <span>
-                      {line.name}
-                      <span className="text-muted-foreground">
-                        {" "}
-                        × {line.qty}
+              <div className="flex flex-col gap-4 p-4 sm:flex-row">
+                <nav
+                  aria-hidden="true"
+                  className="flex flex-row flex-wrap gap-1 sm:w-32 sm:shrink-0 sm:flex-col sm:flex-nowrap sm:border-r sm:border-brand-100 sm:pr-3 dark:sm:border-white/10"
+                >
+                  {previewNav.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <span
+                        key={item.label}
+                        className={
+                          item.active
+                            ? "flex items-center gap-2 rounded-lg bg-brand-50 px-2.5 py-1.5 text-xs font-medium text-brand-700"
+                            : "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground"
+                        }
+                      >
+                        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                        {item.label}
                       </span>
-                    </span>
-                    <span className="font-medium">
-                      ৳{formatBDTNumber(line.qty * line.price)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm font-semibold">
-                <span>{t.landing.receiptTotal}</span>
-                <span>৳{formatBDTNumber(receiptTotal)}</span>
+                    );
+                  })}
+                </nav>
+                <div className="min-w-0 flex-1 space-y-4">
+                  {/* One tile only: the catalog count lives in the stats
+                      band below, so the hero shows it just once. */}
+                  <div className="min-w-0 rounded-xl border border-brand-100 bg-brand-50/60 p-3 dark:border-white/10">
+                    <p className="truncate text-xl font-bold text-brand-700">
+                      ৳{formatBDTNumber(PLANS.starter.priceMonthly)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {t.landing.statPrice}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium">
+                      {t.landing.heroChartLabel}
+                    </p>
+                    <div className="mt-2">{salesChart}</div>
+                  </div>
+                  {receiptPreview}
+                </div>
               </div>
-            </div>
-            <div className="mt-4 flex w-fit items-baseline gap-2 rounded-2xl border bg-white px-4 py-3 text-foreground shadow-xl">
-              <span className="text-2xl font-bold text-brand-700">{catalogTotal}</span>
-              <span className="text-xs text-muted-foreground">
-                {t.landing.receiptCatalog}
-              </span>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Hero photo — a bright modern pharmacy interior with full
+          shelves, a round counter and a glowing green cross sign
+          (the 3rd of the 3 photos the user sent 2026-12-05; the
+          1st had mostly empty shelves, the 2nd has a pharmacist in
+          it — against his no-people rule). The user's file was
+          736×589, cropped to 3:2 and upscaled to 1125×750 WebP,
+          stored locally in public/landing. No people in the frame,
+          no credit line. */}
+      <figure className="mt-8">
+        <Image
+          src="/landing/pharmacy-hero.webp"
+          alt={t.landing.heroPhotoAlt}
+          width={1125}
+          height={750}
+          className="h-64 w-full rounded-[2rem] object-cover sm:h-80 lg:h-96"
+        />
+      </figure>
+
+      {/* What you get — the 9 features in every plan (user, 2026-12-05:
+          moved up from under the pricing cards so visitors see first
+          what the platform includes). A tinted band with a 3-column
+          grid of white cards, so the list reads evenly instead of a
+          ragged centred wrap. */}
+      <section className="mt-8 rounded-[2rem] bg-brand-50/70 px-6 py-10 sm:px-10">
+        <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">
+          {t.landing.includedInEveryPlan}
+        </h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+          {t.landing.includedInEveryPlanSub}
+        </p>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {includedFeatures.map((label) => (
+            <li
+              key={label}
+              className="flex items-center gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <Check
+                  className="size-4 shrink-0"
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="text-sm font-medium">{label}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-8 text-center">
+          <Link
+            href="#pricing"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
+          >
+            {t.landing.includedInEveryPlanCta}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </p>
       </section>
 
       {/* Stats band — real numbers only. */}
@@ -208,31 +516,189 @@ export default async function LandingPage() {
             </p>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            {stats.map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border bg-white p-5 shadow-sm"
-              >
-                <p className="text-3xl font-bold tracking-tight text-brand-700">
-                  {stat.value}
-                  {stat.unit ? (
-                    <span className="ml-1.5 text-lg font-semibold">
-                      {stat.unit}
-                    </span>
-                  ) : null}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
+            {stats.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <p className="mt-3 text-2xl font-bold tracking-tight text-brand-700 sm:text-3xl">
+                    {stat.value}
+                    {stat.unit ? (
+                      <span className="ml-1.5 text-base font-semibold sm:text-lg">
+                        {stat.unit}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {stat.label}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Pricing — prices and limits from PLANS, Professional featured. */}
+      {/* Features — one card per feature, each with a photo preview
+          (user, 2026-12-05/06, his own photos). */}
       <section className="mt-16">
-        <h2 className="text-center text-3xl font-bold tracking-tight">
+        <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
+          {t.landing.featuresTitle}
+        </h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+          {t.landing.featuresSubtitle}
+        </p>
+        <Carousel
+          label={t.landing.featuresTitle}
+          prevLabel={t.landing.carouselPrevious}
+          nextLabel={t.landing.carouselNext}
+        >
+          {features.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="flex h-full flex-col rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 font-semibold">{item.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {item.body}
+                </p>
+                <div
+                  aria-hidden="true"
+                  className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-4 dark:border-white/10"
+                >
+                  {item.preview}
+                </div>
+              </div>
+            );
+          })}
+        </Carousel>
+      </section>
+
+      {/* Screenshots — real app screenshots in public/landing/ (user,
+          2026-12-05/06): Dashboard, Inventory, the expiry report, POS,
+          Reports and Expenses, captured from the live app and cropped
+          to 16:10 WebP. */}
+      <section className="mt-16">
+        <h2 className="flex flex-wrap items-center justify-center gap-2 text-center text-3xl font-bold tracking-tight sm:gap-3 sm:text-4xl">
+          {t.landing.screenshotTitle}
+          <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200">
+            <Check className="h-3 w-3" />
+            {t.landing.screenshotRealInterfaceBadge}
+          </span>
+        </h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+          {t.landing.screenshotSubtitle}
+        </p>
+        <Carousel
+          label={t.landing.screenshotTitle}
+          prevLabel={t.landing.carouselPrevious}
+          nextLabel={t.landing.carouselNext}
+        >
+          {[
+            {
+              src: "/landing/screenshot-dashboard.webp",
+              alt: t.landing.screenshotDashboard,
+              body: t.landing.screenshotDashboardBody,
+            },
+            {
+              src: "/landing/screenshot-stock.webp",
+              alt: t.landing.screenshotStock,
+              body: t.landing.screenshotStockBody,
+            },
+            {
+              src: "/landing/screenshot-expiry.webp",
+              alt: t.landing.screenshotExpiry,
+              body: t.landing.screenshotExpiryBody,
+            },
+            {
+              src: "/landing/screenshot-pos.webp",
+              alt: t.landing.screenshotPos,
+              body: t.landing.screenshotPosBody,
+            },
+            {
+              src: "/landing/screenshot-reports.webp",
+              alt: t.landing.screenshotReports,
+              body: t.landing.screenshotReportsBody,
+            },
+            {
+              src: "/landing/screenshot-expenses.webp",
+              alt: t.landing.screenshotExpenses,
+              body: t.landing.screenshotExpensesBody,
+            },
+          ].map((shot) => (
+            <figure
+              key={shot.src}
+              className="h-full overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+            >
+              <Image
+                src={shot.src}
+                alt={shot.alt}
+                width={800}
+                height={500}
+                className="h-auto w-full"
+              />
+              <figcaption className="px-4 py-3 text-center">
+                <span className="block text-sm font-medium">{shot.alt}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  {shot.body}
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </Carousel>
+      </section>
+
+      {/* Testimonials — hidden until real customer quotes are added
+          (SHOW_TESTIMONIALS above). The cards below are placeholders
+          only: no invented names, pharmacies or quotes. */}
+      {SHOW_TESTIMONIALS && (
+        <section className="mt-16">
+          <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
+            {t.landing.testimonialsTitle}
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+            {t.landing.testimonialsSubtitle}
+          </p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {[0, 1, 2].map((index) => (
+              <blockquote
+                key={index}
+                className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+              >
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  &ldquo;[Add a real customer quote here]&rdquo;
+                </p>
+                <footer className="mt-4 text-sm">
+                  <p className="font-semibold">Customer name</p>
+                  <p className="text-muted-foreground">
+                    Pharmacy name, District
+                  </p>
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Pricing — plan cards at every width (user, 2026-12-05: the
+          comparison table looked cramped on his phone, and his
+          browser is in Desktop mode, so the table showed even on
+          the phone). The 9 features are the same in every plan, so
+          they are listed once in the "what you get" section near
+          the top instead of a check-mark row per plan. Prices and
+          limits from PLANS, Professional featured. */}
+      <section id="pricing" className="mt-16 scroll-mt-24">
+        <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
           {t.landing.pricingTitle}
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
@@ -250,8 +716,8 @@ export default async function LandingPage() {
                 key={key}
                 className={
                   featured
-                    ? "relative rounded-2xl bg-brand-950 p-6 text-white shadow-xl"
-                    : "rounded-2xl border bg-white p-6 shadow-sm"
+                    ? "relative flex flex-col rounded-2xl bg-brand-950 p-6 text-white shadow-xl lg:-translate-y-2"
+                    : "flex flex-col rounded-2xl border border-brand-100 bg-white p-6 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
                 }
               >
                 {featured ? (
@@ -283,8 +749,8 @@ export default async function LandingPage() {
                 <p
                   className={
                     plan.priceNote
-                      ? "text-3xl font-bold tracking-tight"
-                      : "mt-4 text-3xl font-bold tracking-tight"
+                      ? "text-4xl font-bold tracking-tight"
+                      : "mt-4 text-4xl font-bold tracking-tight"
                   }
                 >
                   ৳{formatBDTNumber(plan.priceMonthly)}
@@ -298,52 +764,48 @@ export default async function LandingPage() {
                     {t.landing.perMonth}
                   </span>
                 </p>
-                <ul className="mt-5 space-y-2 text-sm">
+                <ul className="mt-5 flex-1 space-y-2 text-sm">
                   <li className="flex items-start gap-2">
                     <Check
-                      className="mt-0.5 size-4 shrink-0 text-brand-600"
+                      className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-400"
                       aria-hidden="true"
                     />
                     <span>
-                      {plan.maxUsers === null
-                        ? t.landing.unlimited
-                        : plan.maxUsers.toLocaleString("en-BD")}{" "}
-                      {plan.maxUsers === 1 ? t.landing.user : t.landing.users}
+                      {limitText(
+                        plan.maxUsers,
+                        t.landing.user,
+                        t.landing.users,
+                      )}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check
-                      className="mt-0.5 size-4 shrink-0 text-brand-600"
+                      className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-400"
                       aria-hidden="true"
                     />
                     <span>
-                      {plan.maxMedicines === null
-                        ? t.landing.unlimited
-                        : plan.maxMedicines.toLocaleString("en-BD")}{" "}
-                      {plan.maxMedicines === 1
-                        ? t.landing.medicine
-                        : t.landing.medicines}
+                      {limitText(
+                        plan.maxMedicines,
+                        t.landing.medicine,
+                        t.landing.medicines,
+                      )}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check
-                      className="mt-0.5 size-4 shrink-0 text-brand-600"
+                      className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-400"
                       aria-hidden="true"
                     />
                     <span>
-                      {plan.maxBranches === null
-                        ? t.landing.unlimited
-                        : plan.maxBranches.toLocaleString("en-BD")}{" "}
-                      {plan.maxBranches === 1
-                        ? t.landing.branch
-                        : t.landing.branches}
+                      {limitText(
+                        plan.maxBranches,
+                        t.landing.branch,
+                        t.landing.branches,
+                      )}
                     </span>
                   </li>
                 </ul>
-                <Button
-                  asChild
-                  className="mt-6 w-full rounded-full bg-brand-600 hover:bg-brand-500"
-                >
+                <Button asChild className={`mt-6 w-full ${GRADIENT_BUTTON}`}>
                   <Link href="/register">{t.landing.heroTrial}</Link>
                 </Button>
               </div>
@@ -352,29 +814,22 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Features — heading left, rows right. */}
-      <section className="mt-16 grid gap-8 lg:grid-cols-[1fr_1.4fr]">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">
-            {t.landing.featuresTitle}
-          </h2>
-          <p className="mt-3 text-muted-foreground">
-            {t.landing.featuresSubtitle}
-          </p>
-          <Button size="lg" asChild className="mt-6 rounded-full">
-            <Link href="/register">
-              {t.landing.heroTrial}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-        <div className="space-y-3">
-          {features.map((item) => {
+      {/* Trust & security — only verified facts: separate data, secure
+          sign-in, role-based access, clear pricing. */}
+      <section className="mt-16">
+        <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
+          {t.landing.trustTitle}
+        </h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+          {t.landing.trustSubtitle}
+        </p>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {trustItems.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.title}
-                className="flex items-start gap-4 rounded-2xl border bg-white p-5 shadow-sm"
+                className="flex items-start gap-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                   <Icon className="size-5" aria-hidden="true" />
@@ -385,10 +840,6 @@ export default async function LandingPage() {
                     {item.body}
                   </p>
                 </div>
-                <ChevronRight
-                  className="mt-1 size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
               </div>
             );
           })}
@@ -404,7 +855,7 @@ export default async function LandingPage() {
           {trialSteps.map((step, index) => (
             <li
               key={step.title}
-              className="rounded-2xl border bg-white p-5 shadow-sm"
+              className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
             >
               <p className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
                 {index + 1}
@@ -414,6 +865,35 @@ export default async function LandingPage() {
             </li>
           ))}
         </ol>
+        <div className="mt-4 rounded-2xl border border-brand-100 bg-brand-50/50 p-5 dark:border-white/10">
+          <p className="font-semibold">{t.landing.trialTermsTitle}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {t.landing.trialTermsAfter}
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {t.landing.trialTermsCancel}
+          </p>
+        </div>
+      </section>
+
+      {/* Mid-page trial band. */}
+      <section className="mt-16 rounded-[2rem] bg-brand-50/70 px-6 py-12 text-center sm:px-10">
+        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          {t.landing.midCtaTitle}
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+          {t.landing.heroNote}
+        </p>
+        <Button
+          size="lg"
+          asChild
+          className={`mt-7 px-8 ${GRADIENT_BUTTON}`}
+        >
+          <Link href="/register">
+            {t.landing.heroTrial}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
       </section>
 
       {/* Closing band. */}
@@ -427,7 +907,7 @@ export default async function LandingPage() {
         <Button
           size="lg"
           asChild
-          className="mt-7 rounded-full bg-brand-600 px-8 hover:bg-brand-500"
+          className={`mt-7 px-8 ${GRADIENT_BUTTON}`}
         >
           <Link href="/register">
             {t.landing.ctaButton}

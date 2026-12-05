@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,7 +23,10 @@ import { createBranchAction } from "@/lib/server/branch-actions";
  */
 export function BranchForm() {
   const { t } = useLanguage();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    upgradeLink?: boolean;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const {
@@ -42,7 +46,11 @@ export function BranchForm() {
       formData.set("address", values.address ?? "");
       formData.set("phone", values.phone ?? "");
       const result = await createBranchAction(formData);
-      if (!result.ok) setError(result.error);
+      if (!result.ok)
+        setError({
+          message: result.error,
+          upgradeLink: result.upgradeLink,
+        });
       // On success the action redirects.
     });
   };
@@ -69,10 +77,31 @@ export function BranchForm() {
       {error ? (
         <div
           role="alert"
-          className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+          className="flex gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
         >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p>{error}</p>
+          {/*
+            Plan-limit error: "Upgrade your plan" is a link to the
+            subscription page (user, 2026-12-04), so the user can
+            upgrade from the alert instead of hunting for the page.
+            The split is guarded — any other error renders as plain
+            text, link or not.
+          */}
+          {error.upgradeLink &&
+          error.message.split("Upgrade your plan").length === 2 ? (
+            <p>
+              {error.message.split("Upgrade your plan")[0]}
+              <Link
+                href="/settings/subscription"
+                className="font-medium underline underline-offset-2 hover:text-destructive/80"
+              >
+                Upgrade your plan
+              </Link>
+              {error.message.split("Upgrade your plan")[1]}
+            </p>
+          ) : (
+            <p>{error.message}</p>
+          )}
         </div>
       ) : null}
 

@@ -33,17 +33,33 @@ describe("Invoice view", () => {
   });
 
   it("does not repeat the strength when the brand already ends with it", () => {
-    expect(invoiceView).toContain(
-      "!item.medicines.brand_name.endsWith(",
-    );
+    // The name comes from medicineDisplayName (lib/search.ts), which
+    // also covers a brand that carries only the strength's number
+    // ("Amotid 500" + "500 mg") — the old inline endsWith missed
+    // that case.
+    expect(invoiceView).toContain("medicineDisplayName(");
+    expect(invoiceView).toContain("item.medicines.brand_name,");
+    expect(invoiceView).toContain("item.medicines.strength,");
   });
 
-  it("shows drug license, proprietor and email on the invoice when set, and hides them when blank", () => {
+  it("shows the drug license on the invoice when set, and hides it when blank", () => {
     expect(invoiceView).toContain("t.sales.drugLicense");
-    expect(invoiceView).toContain("t.sales.proprietor");
-    expect(invoiceView).toContain("{drugLicense ? (");
-    expect(invoiceView).toContain("{proprietorName ? (");
-    expect(invoiceView).toContain("{pharmacyEmail ? (");
+    expect(invoiceView).toContain(
+      "settings.show_drug_license && drugLicense ? (",
+    );
     expect(invoiceView).toContain("drugLicense?: string | null");
+  });
+
+  it("shows each header line only when its invoice setting is on", () => {
+    // Settings → Invoice (user, 2026-12-04): the proprietor and
+    // email are off by default, but the Owner can switch them on.
+    expect(invoiceView).toContain("settings.show_address");
+    expect(invoiceView).toContain("settings.show_phone");
+    expect(invoiceView).toContain("settings.show_drug_license");
+    expect(invoiceView).toContain("settings.show_proprietor");
+    expect(invoiceView).toContain("settings.show_email");
+    expect(invoiceView).toContain("settings.show_qr");
+    expect(invoiceView).toContain("proprietorName?: string | null");
+    expect(invoiceView).toContain("pharmacyEmail?: string | null");
   });
 });

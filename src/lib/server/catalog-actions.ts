@@ -9,8 +9,10 @@ import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import { checkMedicineLimit } from "@/lib/server/plan-limits";
 import {
   catalogAlreadyAdded,
+  findGenericsForTerm,
   getCatalogEntry,
   listMedicineKeys,
+  listPrimaryMedicines,
   searchCatalog,
 } from "@/lib/server/catalog";
 import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
@@ -107,4 +109,42 @@ export async function searchCatalogAction(
     ...entry,
     added: catalogAlreadyAdded(entry, keys),
   }));
+}
+
+/**
+ * Lean catalog search for POS (2026-12-04): the same rows, without
+ * the `added` flag. POS never shows it — it filters rows against
+ * its own stocked list instead — so this skips the second
+ * membership lookup and the medicines query that searchCatalogAction
+ * pays on every keystroke, and the search answers sooner.
+ */
+export async function searchCatalogForStockAction(
+  term: string,
+): Promise<MedicineCatalogRow[]> {
+  return searchCatalog(term);
+}
+
+/**
+ * Primary medicines for the POS quick-add list (2026-12-06): the
+ * 40 curated catalog rows, in list order. Read-only; any signed-in
+ * member may call it (listPrimaryMedicines enforces membership).
+ * The POS page loads it once with the rest of the screen data.
+ */
+export async function listPrimaryMedicinesAction(): Promise<
+  MedicineCatalogRow[]
+> {
+  return listPrimaryMedicines();
+}
+
+/**
+ * Same-medicine alternatives for POS: the generics a typed brand
+ * maps to, so the counter can offer another brand with the same
+ * generic when the searched brand is not in stock. Read-only; any
+ * signed-in member may call it (searchCatalog enforces membership).
+ * Short terms resolve to nothing — the counter never looks up a
+ * single letter.
+ */
+export async function findSameGenericAction(term: string): Promise<string[]> {
+  if (term.trim().length < 2) return [];
+  return findGenericsForTerm(term);
 }

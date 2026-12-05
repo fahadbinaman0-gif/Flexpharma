@@ -64,7 +64,9 @@ export async function createBranchAction(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid branch" };
   }
   const limitError = await checkBranchLimit();
-  if (limitError) return { ok: false, error: limitError };
+  // upgradeLink: the form renders "Upgrade your plan" in this
+  // message as a link to the subscription page (user, 2026-12-04).
+  if (limitError) return { ok: false, error: limitError, upgradeLink: true };
   const supabase = await createClient();
   const { error } = await supabase.from("branches").insert({
     organization_id: ctx.organization.id,

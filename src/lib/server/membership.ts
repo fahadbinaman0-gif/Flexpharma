@@ -90,7 +90,7 @@ export async function getMemberships(): Promise<MembershipWithOrganization[]> {
   const { data, error } = await supabase
     .from("memberships")
     .select(
-      "*, organizations(id, name, phone, address, drug_license_no, proprietor_name, email, opening_hours, status)",
+      "*, organizations(id, name, phone, address, drug_license_no, proprietor_name, email, opening_hours, invoice_settings, status)",
     )
     .eq("user_id", user.id)
     .eq("status", "active");

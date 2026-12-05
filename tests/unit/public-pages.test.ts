@@ -45,6 +45,16 @@ describe("public pages (phase 8)", () => {
     }
   });
 
+  it("contact page offers WhatsApp on the same business number", () => {
+    const text = readFileSync(
+      join(__dirname, "../../src/app/(public)/contact/page.tsx"),
+      "utf8",
+    );
+    expect(text).toContain("https://wa.me/8801862685903");
+    expect(text).toContain("WhatsApp");
+    expect(text).toContain("01862685903");
+  });
+
   it("claims no DGDA approval or Shariah certification anywhere", () => {
     for (const page of ["/", "/faq", "/privacy", "/terms"]) {
       const file =

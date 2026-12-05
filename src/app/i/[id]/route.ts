@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildInvoicePdf } from "@/lib/invoice-pdf";
+import { resolveInvoiceSettings } from "@/lib/invoice-settings";
 import type { SaleWithItems } from "@/lib/server/sales";
 
 /**
@@ -35,7 +36,9 @@ export async function GET(
   const typedSale = sale as unknown as SaleWithItems;
   const { data: org } = await admin
     .from("organizations")
-    .select("name, phone, address, drug_license_no, proprietor_name, email")
+    .select(
+      "name, phone, address, drug_license_no, proprietor_name, email, invoice_settings",
+    )
     .eq("id", typedSale.organization_id)
     .single();
   if (!org) {
@@ -50,6 +53,7 @@ export async function GET(
     sale: typedSale,
     pharmacy: org,
     branchName: branch?.name ?? "",
+    settings: resolveInvoiceSettings(org.invoice_settings),
   });
   return new Response(new Uint8Array(pdf), {
     headers: {

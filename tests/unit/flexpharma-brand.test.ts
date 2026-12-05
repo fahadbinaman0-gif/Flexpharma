@@ -50,7 +50,7 @@ describe("Flexpharma brand rename", () => {
 
   it("the page title and footers say Flexpharma", () => {
     expect(read("src/app/layout.tsx")).toContain(
-      "Flexpharma — Manage Your Pharmacy. Simplify Your Business.",
+      "Flexpharma — Pharmacy Management for Bangladesh",
     );
     expect(read("src/components/layout/app-shell.tsx")).toContain(
       "Flexpharma — Manage Your Pharmacy. Simplify Your Business.",
@@ -58,6 +58,20 @@ describe("Flexpharma brand rename", () => {
     expect(read("src/components/layout/sidebar.tsx")).toContain(
       "Flexpharma · v0.2.0",
     );
+  });
+
+  it("the root layout carries Open Graph and Twitter tags", () => {
+    const rootLayout = read("src/app/layout.tsx");
+    expect(rootLayout).toContain("openGraph");
+    expect(rootLayout).toContain(
+      "Flexpharma — Pharmacy Management for Bangladesh",
+    );
+    expect(rootLayout).toContain("https://flexpharma.vercel.app");
+    expect(rootLayout).toContain('siteName: "Flexpharma"');
+    expect(rootLayout).toContain(
+      "https://flexpharma.vercel.app/flexpharma-mark.png",
+    );
+    expect(rootLayout).toContain('card: "summary"');
   });
 
   it("the Developer Panel says Flexpharma", () => {

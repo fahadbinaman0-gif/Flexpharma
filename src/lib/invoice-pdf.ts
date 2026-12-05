@@ -1,5 +1,7 @@
 import PDFDocument from "pdfkit";
 import { formatDateBD, formatTimeBD } from "@/lib/dates";
+import { medicineDisplayName } from "@/lib/search";
+import type { InvoiceSettings } from "@/lib/invoice-settings";
 import type { SaleWithItems } from "@/lib/server/sales";
 import type { OrganizationRow } from "@/lib/supabase/database.types";
 
@@ -44,12 +46,17 @@ export type InvoicePdfInput = {
     | "email"
   >;
   branchName: string;
+  /** Which header lines appear (Settings → Invoice). The pharmacy
+   * name is always shown; the QR code is not in the PDF — the QR on
+   * the printed invoice points here. */
+  settings: InvoiceSettings;
 };
 
 export function buildInvoicePdf({
   sale,
   pharmacy,
   branchName,
+  settings,
 }: InvoicePdfInput): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 48 });
@@ -101,13 +108,14 @@ export function buildInvoicePdf({
         .text(text, { align: "center" });
     };
 
-    // Header — receipt style, like the on-screen invoice.
+    // Header — receipt style, like the on-screen invoice. Which
+    // lines appear is the Owner's choice (Settings → Invoice).
     center("INVOICE", 18, true);
     doc.moveDown(0.5);
     center(pdfSafe(pharmacy.name), 14, true);
     doc.moveDown(0.25);
     doc.font("Helvetica").fontSize(10).fillColor(gray);
-    if (pharmacy.address) {
+    if (settings.show_address && pharmacy.address) {
       doc.text(pdfSafe(pharmacy.address), { align: "center" });
     }
     const contact = [
@@ -116,18 +124,20 @@ export function buildInvoicePdf({
     ]
       .filter(Boolean)
       .join(" · ");
-    if (contact) doc.text(pdfSafe(contact), { align: "center" });
-    if (pharmacy.drug_license_no) {
+    if (settings.show_phone && contact) {
+      doc.text(pdfSafe(contact), { align: "center" });
+    }
+    if (settings.show_drug_license && pharmacy.drug_license_no) {
       doc.text(`Drug Lic. No.: ${pdfSafe(pharmacy.drug_license_no)}`, {
         align: "center",
       });
     }
-    if (pharmacy.proprietor_name) {
+    if (settings.show_proprietor && pharmacy.proprietor_name) {
       doc.text(`Proprietor: ${pdfSafe(pharmacy.proprietor_name)}`, {
         align: "center",
       });
     }
-    if (pharmacy.email) {
+    if (settings.show_email && pharmacy.email) {
       doc.text(pdfSafe(pharmacy.email), { align: "center" });
     }
     doc.fillColor("#000000");
@@ -185,7 +195,7 @@ export function buildInvoicePdf({
     for (const item of sale.sale_items) {
       const medicine = item.medicines;
       const name = pdfSafe(
-        `${medicine.brand_name}${medicine.strength && !medicine.brand_name.endsWith(medicine.strength) ? ` ${medicine.strength}` : ""}`,
+        medicineDisplayName(medicine.brand_name, medicine.strength),
       );
       const detail = pdfSafe(
         `Batch ${item.batch_no} · ${formatTk(item.unit_price)} each`,

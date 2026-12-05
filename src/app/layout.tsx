@@ -22,9 +22,31 @@ const notoBengali = Noto_Sans_Bengali({
 });
 
 export const metadata: Metadata = {
-  title: "Flexpharma — Manage Your Pharmacy. Simplify Your Business.",
+  title: "Flexpharma — Pharmacy Management for Bangladesh",
   description:
     "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
+  openGraph: {
+    title: "Flexpharma — Pharmacy Management for Bangladesh",
+    description:
+      "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
+    url: "https://flexpharma.vercel.app",
+    siteName: "Flexpharma",
+    type: "website",
+    images: [
+      {
+        url: "https://flexpharma.vercel.app/flexpharma-mark.png",
+        width: 512,
+        height: 512,
+        alt: "Flexpharma",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Flexpharma — Pharmacy Management for Bangladesh",
+    description:
+      "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -38,6 +60,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${notoBengali.variable} h-full antialiased`}
     >
+      {/* Applies the saved theme before first paint so the page never
+          flashes light when the user chose dark. Runs before React
+          hydrates; it only adds a class, so it cannot mismatch the
+          server render. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{var t=localStorage.getItem("flexpharma-theme");if(t==="dark"){document.documentElement.classList.add("dark")}}catch(e){}`,
+        }}
+      />
       <body className="min-h-full">
         <LanguageProvider>
           <Toaster position="top-center" richColors closeButton />

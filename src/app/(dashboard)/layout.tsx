@@ -163,7 +163,7 @@ export default async function DashboardLayout({
       {enforcement.state === "grace" && endDate ? (
         <div
           role="alert"
-          className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"
+          className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
         >
           {t.subscription.planEnded.replace("{date}", formatDateBD(endDate))}{" "}
           {enforcement.graceDaysLeft === 1

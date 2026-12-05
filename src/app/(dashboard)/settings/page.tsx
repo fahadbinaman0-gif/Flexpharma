@@ -6,6 +6,7 @@ import {
   FolderCog,
   KeyRound,
   Languages,
+  Receipt,
   User,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,6 +60,12 @@ export default async function SettingsPage() {
       title: t.pages.settings.manageTitle,
       description: t.pages.settings.manageDescription,
     },
+    {
+      href: "/settings/invoice",
+      icon: Receipt,
+      title: t.pages.settings.invoiceTitle,
+      description: t.pages.settings.invoiceDescription,
+    },
   ];
 
   return (
@@ -70,7 +77,7 @@ export default async function SettingsPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {items.map((item) => (
           <Link key={item.href} href={item.href}>
-            <Card className="h-full transition-colors hover:border-brand-600">
+            <Card className="h-full transition-all hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-lg">
               <CardContent className="flex items-center gap-4 pt-6">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                   <item.icon className="size-5" aria-hidden="true" />

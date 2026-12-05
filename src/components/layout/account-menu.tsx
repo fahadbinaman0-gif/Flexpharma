@@ -42,7 +42,7 @@ export function AccountMenu({
         href={profileHref}
         aria-label={t.pages.settings.profileTitle}
         title={t.pages.settings.profileTitle}
-        className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground sm:px-2.5"
       >
         {avatarUrl ? (
           <Image
@@ -67,7 +67,7 @@ export function AccountMenu({
         onClick={() => startTransition(() => signOutAction())}
         title={email}
         aria-label={t.common.logout}
-        className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-70 sm:px-2.5"
       >
         <LogOut className="size-4" aria-hidden="true" />
         <span className="hidden md:inline">{t.common.logout}</span>

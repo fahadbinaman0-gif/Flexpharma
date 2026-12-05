@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { getLowStock, getStockValue } from "@/lib/server/reports";
 import { formatBDT } from "@/lib/money";
+import { medicineDisplayName } from "@/lib/search";
 import { formatDateBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -102,8 +103,7 @@ export default async function StockReportPage() {
                         href={`/medicines/${row.medicine_id}`}
                         className="underline"
                       >
-                        {row.brand_name}
-                        {row.strength ? ` ${row.strength}` : ""}
+                        {medicineDisplayName(row.brand_name, row.strength)}
                       </Link>
                     </td>
                     <td className="px-4 py-3">{row.batch_no}</td>

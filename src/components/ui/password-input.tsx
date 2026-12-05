@@ -32,7 +32,7 @@ export function PasswordInput({
         onClick={() => setVisible((current) => !current)}
         aria-label={visible ? t.auth.hidePassword : t.auth.showPassword}
         aria-pressed={visible}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted-foreground hover:bg-brand-50 hover:text-brand-800"
       >
         {visible ? (
           <EyeOff className="size-4" aria-hidden="true" />

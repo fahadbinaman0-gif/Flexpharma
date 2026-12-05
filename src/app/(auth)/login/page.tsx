@@ -62,7 +62,7 @@ export default function LoginPage() {
         {error ? (
           <div
             role="alert"
-            className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+            className="flex gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
           >
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p>{error}</p>

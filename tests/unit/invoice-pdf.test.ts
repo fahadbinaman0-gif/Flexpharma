@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import path from "node:path";
 import { buildInvoicePdf, formatTk, pdfSafe } from "@/lib/invoice-pdf";
+import { resolveInvoiceSettings } from "@/lib/invoice-settings";
 import type { SaleWithItems } from "@/lib/server/sales";
 
 /** pdfkit compresses content streams and writes text as hex strings,
@@ -89,6 +90,7 @@ describe("invoice PDF", () => {
       sale,
       pharmacy,
       branchName: "Flexpharma Medicine",
+      settings: resolveInvoiceSettings(null),
     });
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pdf.length).toBeGreaterThan(1000);
@@ -97,6 +99,26 @@ describe("invoice PDF", () => {
     expect(text).toContain("INVOICE");
     expect(text).toContain("Tk 405.00");
     expect(text).toContain("Amotid");
+    // Defaults (user, 2026-12-04): no proprietor name or email on
+    // the invoice — they took too much space on the receipt.
+    expect(text).not.toContain("Proprietor");
+    expect(text).not.toContain("flexpharmabd@gmail.com");
+  });
+
+  it("shows the proprietor and email when their invoice switches are on", async () => {
+    const pdf = await buildInvoicePdf({
+      sale,
+      pharmacy,
+      branchName: "Flexpharma Medicine",
+      settings: {
+        ...resolveInvoiceSettings(null),
+        show_proprietor: true,
+        show_email: true,
+      },
+    });
+    const text = pdfText(pdf);
+    expect(text).toContain("Proprietor");
+    expect(text).toContain("flexpharmabd@gmail.com");
   });
 
   it("uses Tk amounts and strips characters Helvetica cannot draw", () => {

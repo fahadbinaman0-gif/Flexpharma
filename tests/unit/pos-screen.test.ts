@@ -87,3 +87,145 @@ describe("POS screen (R2 redesign)", () => {
     expect(posScreen).toContain("canAddMedicine");
   });
 });
+
+describe("POS polish: buttons and prices look made, not plain", () => {
+  it("Browse is the solid primary button, Add medicine the brand outline — both with icons", () => {
+    // The page read "ekebare normal" (totally plain) — the two
+    // top buttons were both flat secondary (user, 2026-12-04).
+    expect(posScreen).toContain('variant="default"');
+    expect(posScreen).toContain("<Search aria-hidden=\"true\" />");
+    expect(posScreen).toContain("t.pos.browseMedicine");
+    expect(posScreen).toContain('variant="outline"');
+    expect(posScreen).toContain(
+      "border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800",
+    );
+    expect(posScreen).toContain("<Plus aria-hidden=\"true\" />");
+    expect(posScreen).toContain("t.inventory.addMedicine");
+  });
+
+  it("medicine prices stand out in brand colour, and the search card has depth", () => {
+    expect(posScreen).toContain(
+      "text-sm font-semibold text-brand-700",
+    );
+    // The search card used to carry its own flat shadow-sm; the
+    // shared Card now gives it the diffused digital shadow instead,
+    // so no flat shadow override may remain (2026-12-04).
+    expect(posScreen).not.toContain('<Card className="shadow-sm">');
+  });
+
+  it("today's sales read as a brand pill, and All sales is an outlined button with an icon", () => {
+    const posPage = readFileSync(
+      path.resolve(__dirname, "../../src/app/(dashboard)/pos/page.tsx"),
+      "utf8",
+    );
+    expect(posPage).toContain("<Badge");
+    expect(posPage).toContain(
+      "border-brand-200 bg-brand-50 py-1 text-xs font-semibold text-brand-800",
+    );
+    expect(posPage).toContain("t.pos.todayOne");
+    expect(posPage).toContain("t.pos.todayMany");
+    expect(posPage).toContain('variant="outline"');
+    expect(posPage).toContain("<Receipt aria-hidden=\"true\" />");
+    expect(posPage).toContain("t.pos.allSales");
+  });
+});
+
+describe("POS rows: a dosage-form icon on the left of every medicine", () => {
+  it("each row carries a soft brand tile with the form's icon", () => {
+    // Tablet → pill, syrup → droplets, injection → syringe… so the
+    // counter can tell the kind of medicine at a glance (user,
+    // 2026-12-04). The tile is now a column — icon on top, form name
+    // underneath (user, 2026-12-04) — so the outer span carries the
+    // shrink and the inner tile keeps the soft brand background.
+    expect(posScreen).toContain("dosageFormIcon");
+    expect(posScreen).toContain(
+      'className="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"',
+    );
+    expect(posScreen).toContain("formTile(entry.medicine.dosage_form)");
+    expect(posScreen).toContain("formTile(medicine.dosage_form)");
+    expect(posScreen).toContain("formTile(entry.dosage_form)");
+  });
+
+  it("the search header row wraps on a phone instead of forcing the page wider", () => {
+    // User, 2026-12-04: the POS page looked small on his phone —
+    // the label plus the two nowrap buttons (~370px min) overflowed
+    // the card (~280px inside on a 360px phone), so the document
+    // went ~430px wide and the browser scaled everything down.
+    // flex-wrap lets the buttons drop below the label instead.
+    expect(posScreen).toContain(
+      'className="flex flex-wrap items-center justify-between gap-2"',
+    );
+    expect(posScreen).not.toContain(
+      '<div className="flex items-center justify-between gap-2">\n              <Label htmlFor="pos-search"',
+    );
+  });
+
+  it("the header buttons can stack, and inputs shrink below their default width", () => {
+    // The first wrap fix was not enough: the two nowrap buttons
+    // together (~300px) still overflowed the card, and the
+    // customer name/phone grid (two inputs side by side) forced
+    // the page to ~430px on its own — an input's default width is
+    // ~20 characters, and without min-w-0 a grid/flex item cannot
+    // shrink below it. The button span wraps too, and the shared
+    // Input carries min-w-0 so every form in the app can shrink.
+    expect(posScreen).toContain('className="flex flex-wrap gap-2"');
+    const input = readFileSync(
+      path.resolve(__dirname, "../../src/components/ui/input.tsx"),
+      "utf8",
+    );
+    expect(input).toContain("w-full min-w-0");
+  });
+
+  it("the not-in-stock rows wrap on a phone instead of going tall", () => {
+    // User, 2026-12-04: the "Not in stock" rows were ~250px tall on
+    // his phone — the name + generic + maker text got only ~120px
+    // because the "Add stock" button (~110px) sat beside it in one
+    // flex row, so long names wrapped to 5-6 lines. The row now
+    // wraps (flex-wrap) and the text keeps a 180px minimum, so the
+    // button drops to its own line on a phone while the text takes
+    // the full width — and stays beside the text on a wide screen.
+    expect(posScreen).toContain(
+      '<li key={entry.id} className="flex flex-wrap items-center gap-1">',
+    );
+    expect(posScreen).toContain('className="min-w-[180px] flex-1 px-2 py-2"');
+    expect(posScreen).toContain('className="ml-auto"');
+  });
+
+  it("stocked rows show the company, and the icon carries its form name", () => {
+    // User, 2026-12-04: the stocked rows showed no company name,
+    // and the icon stood alone with no form name under it — the
+    // medicine directory he showed writes the form ("Capsule",
+    // "MUPS Tablet") under the icon and the company under the name.
+    // The manufacturer is already on MedicineRow, so this is display
+    // only: a maker line under the stock line, in the stocked rows
+    // and the own 0-stock rows (the catalog rows already show it).
+    expect(posScreen).toContain("entry.medicine.manufacturer");
+    expect(posScreen).toContain("medicine.manufacturer");
+    expect(posScreen).toContain(
+      'className="flex w-12 shrink-0 flex-col items-center gap-0.5"',
+    );
+    expect(posScreen).toContain("line-clamp-2 w-full text-center");
+    expect(posScreen).toContain("{dosageForm}");
+  });
+
+  it("stocked rows stack their details instead of going tall on a phone", () => {
+    // User, 2026-12-04: after the company + form-label change the
+    // stocked rows went ~200px tall on his phone — the name got only
+    // ~125px because the icon column, the price and the pencil all
+    // sat in one row with it, so the name wrapped to 4 lines and the
+    // stock + company lines to 2 each. The row now stacks: icon +
+    // name + price on the first line, and the stock/batch line and
+    // the company line full-width underneath, indented under the
+    // name (pl-14 = the 48px icon column + the 8px gap). The same
+    // shape is used for the own 0-stock rows.
+    expect(posScreen).toContain(
+      'className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"',
+    );
+    expect(posScreen).toContain(
+      'className="block w-full pl-14 text-xs text-muted-foreground"',
+    );
+    expect(posScreen).toContain(
+      '<li key={entry.medicine.id} className="flex items-start gap-1">',
+    );
+  });
+});

@@ -176,7 +176,7 @@ export function PosMedicineEditDialog({
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/40"
       />
-      <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[85vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-lg">
+      <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[85vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
         <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
           <h2 className="text-base font-semibold">
             {inv.editMedicine} — {medicine.brand_name}
@@ -195,7 +195,7 @@ export function PosMedicineEditDialog({
             {error ? (
               <div
                 role="alert"
-                className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
+                className="flex gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm leading-relaxed text-destructive"
               >
                 <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <p>{error}</p>
@@ -231,7 +231,7 @@ export function PosMedicineEditDialog({
                 ) : (
                   <ul className="space-y-3">
                     {batches.map((batch) => (
-                      <li key={batch.id} className="rounded-md border p-3">
+                      <li key={batch.id} className="rounded-xl border border-brand-100 bg-background p-3 shadow-sm">
                         <p className="text-sm font-medium">
                           {t.dashboard.batch} {batch.batchNo} ·{" "}
                           {t.inventory.expiresOn.replace(

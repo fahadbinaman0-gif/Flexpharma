@@ -25,11 +25,21 @@ describe("popups and press feedback", () => {
     expect(listener).toContain('rest.delete("toast")');
   });
 
-  it("saves that redirect carry a toast, and the POS sale carries order-completed", () => {
+  it("saves that redirect carry a toast, and the POS sale ends on its invoice", () => {
     const sale = read("src/lib/server/sale-actions.ts");
+    // The sale ends on its invoice — the page the counter prints —
+    // not the sale page and not the counter; the invoice page's
+    // Back to POS is one tap back to the counter.
     expect(sale).toContain(
-      'redirectWithToast(`/sales/${data}`, "order-completed")',
+      'redirectWithToast(`/sales/${data}/invoice`, "order-completed")',
     );
+    expect(sale).not.toContain('redirectWithToast(`/sales/${data}`');
+    expect(sale).not.toContain("`/pos?sale=${data}`");
+    const invoicePage = read(
+      "src/app/(dashboard)/sales/[id]/invoice/page.tsx",
+    );
+    expect(invoicePage).toContain('<Link href="/pos">');
+    expect(invoicePage).toContain("t.sales.backToPos");
     for (const file of [
       "src/lib/server/inventory-actions.ts",
       "src/lib/server/purchase-actions.ts",
@@ -66,8 +76,16 @@ describe("popups and press feedback", () => {
     expect(button).toContain("active:scale-[0.98]");
     expect(button).toContain("touch-manipulation");
     const pos = read("src/components/sales/pos-screen.tsx");
+    // Two row helpers carry the tap flash: the stocked medicineRow
+    // (quick results + Browse dialog, and their same-generic
+    // alternatives) and the out-of-stock rows, which open the
+    // add-to-stock card on tap instead of adding to the cart.
     const rows = pos.split("active:bg-brand-100").length - 1;
-    expect(rows).toBe(2); // quick results + Browse dialog
+    expect(rows).toBe(2);
+    expect(pos).toContain("function medicineRow");
+    expect(pos).toContain("function outOfStockRow");
+    expect(pos).toContain("medicineRow(entry, false)");
+    expect(pos).toContain("medicineRow(entry, true)");
     expect(pos).toContain("active:scale-[0.99]");
   });
 });

@@ -40,7 +40,7 @@ export default async function SettingsManagePage() {
       <div className="grid gap-4 sm:grid-cols-3">
         {links.map((link) => (
           <Link key={link.href} href={link.href}>
-            <Card className="h-full transition-colors hover:border-brand-600">
+            <Card className="h-full transition-all hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-lg">
               <CardContent className="pt-6">
                 <p className="font-medium">{link.title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">

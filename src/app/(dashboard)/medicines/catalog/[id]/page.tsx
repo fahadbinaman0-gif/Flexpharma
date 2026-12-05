@@ -5,12 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { AddStockButton } from "@/components/medicines/add-stock-button";
 import { addCatalogMedicineFormAction } from "@/lib/server/catalog-actions";
 import {
   catalogAlreadyAdded,
   getCatalogEntry,
   listMedicineKeys,
 } from "@/lib/server/catalog";
+import { listDirectoryBrandVariants } from "@/lib/server/directory";
 import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
 import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -32,6 +34,12 @@ export default async function CatalogDetailPage({
   if (!entry) notFound();
   const keys = await listMedicineKeys();
   const added = catalogAlreadyAdded(entry, keys);
+  // Other strengths and forms of the same brand (directory
+  // migration 0035) — the "also available as" list on a MedEx
+  // brand page. The current row is left out.
+  const variants = (await listDirectoryBrandVariants(entry.brand_name)).filter(
+    (row) => row.id !== entry.id,
+  );
   const role = await getCurrentRole();
   const membership = await getActiveMembershipForUser();
   const canManage = membership
@@ -39,6 +47,14 @@ export default async function CatalogDetailPage({
         membership.organization_id,
         role,
         "medicines.manage",
+      )
+    : false;
+  // The one-tap Add to stock needs the Owner's Inventory switch.
+  const canAddStock = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        role,
+        "inventory.manage",
       )
     : false;
   const t = await getServerDictionary();
@@ -90,6 +106,7 @@ export default async function CatalogDetailPage({
                 </Button>
               </form>
             ) : null}
+            <AddStockButton entry={entry} canAddStock={canAddStock} />
             <Button variant="secondary" asChild>
               <Link href="/medicines/catalog">{t.catalog.backToCatalog}</Link>
             </Button>
@@ -107,6 +124,86 @@ export default async function CatalogDetailPage({
           </Card>
         ))}
       </div>
+
+      {variants.length > 0 ? (
+        <div className="mt-6">
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground">
+            {t.directory.alsoAvailable}
+          </h2>
+          <Card>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t.inventory.strength}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t.inventory.dosageForm}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t.inventory.manufacturer}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t.catalog.retailPrice}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      <span className="sr-only">{t.catalog.add}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {variants.map((row) => {
+                    const rowAdded = catalogAlreadyAdded(row, keys);
+                    return (
+                      <tr key={row.id} className="border-b last:border-0">
+                        <td className="px-4 py-3">
+                          <Link
+                            href={`/medicines/catalog/${row.id}`}
+                            className="font-medium text-brand-700 hover:underline"
+                          >
+                            {row.strength ?? "—"}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">
+                          {row.dosage_form ?? "—"}
+                        </td>
+                        <td className="px-4 py-3">
+                          {row.manufacturer ?? "—"}
+                        </td>
+                        <td className="px-4 py-3">
+                          {row.retail_price === null
+                            ? "—"
+                            : formatBDT(row.retail_price)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {rowAdded ? (
+                            <Badge variant="secondary">
+                              {t.catalog.added}
+                            </Badge>
+                          ) : canManage ? (
+                            <form
+                              action={addCatalogMedicineFormAction.bind(
+                                null,
+                                row.id,
+                              )}
+                            >
+                              <Button type="submit" size="sm">
+                                <Plus className="size-4" aria-hidden="true" />{" "}
+                                {t.catalog.add}
+                              </Button>
+                            </form>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      ) : null}
 
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         {t.catalog.attribution}

@@ -26,6 +26,7 @@ import {
   previousDay,
   trendPercent,
 } from "@/lib/dashboard";
+import { medicineDisplayName } from "@/lib/search";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD, todayDhakaISO } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -320,8 +321,7 @@ export default async function DashboardPage() {
                             {index + 1}
                           </span>
                           <span className="flex-1 font-medium">
-                            {row.brand_name}
-                            {row.strength ? ` ${row.strength}` : ""}
+                            {medicineDisplayName(row.brand_name, row.strength)}
                           </span>
                           <span className="font-medium">
                             {formatBDT(row.revenue)}
@@ -380,13 +380,12 @@ export default async function DashboardPage() {
                             className={cn(
                               "size-4 shrink-0",
                               daysLeft < 0
-                                ? "text-red-600"
-                                : "text-amber-600",
+                                ? "text-red-600 dark:text-red-400"
+                                : "text-amber-600 dark:text-amber-400",
                             )}
                           />
                           <span className="flex-1 font-medium">
-                            {row.brand_name}
-                            {row.strength ? ` ${row.strength}` : ""}
+                            {medicineDisplayName(row.brand_name, row.strength)}
                             <span className="block text-xs font-normal text-muted-foreground">
                               {t.dashboard.batch} {row.batch_no} ·{" "}
                               {formatDateBD(row.expiry_date)}
@@ -396,8 +395,8 @@ export default async function DashboardPage() {
                             className={cn(
                               "rounded-full px-2 py-0.5 text-xs font-medium",
                               daysLeft < 0
-                                ? "bg-red-50 text-red-600"
-                                : "bg-amber-50 text-amber-700",
+                                ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
+                                : "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400",
                             )}
                           >
                             {daysLeft < 0
@@ -473,7 +472,7 @@ export default async function DashboardPage() {
                     <dd
                       className={cn(
                         "mt-1 text-lg font-bold",
-                        item.danger && "text-red-600",
+                        item.danger && "text-red-600 dark:text-red-400",
                       )}
                     >
                       {item.value}

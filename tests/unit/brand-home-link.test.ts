@@ -55,13 +55,49 @@ describe("Brand link home", () => {
     expect(topBar).not.toContain("sticky top-0");
   });
 
-  it("the top bar shows the logo mark and the whole tagline", () => {
+  it("the top bar shows the logo mark and the tagline without breaking the phone header", () => {
     expect(topBar).toContain('src="/flexpharma-mark.png"');
     expect(topBar).toContain('alt="Flexpharma logo"');
-    // The tagline wraps instead of truncating: "Manage Your Pharmacy.
-    // Simplify Your Business." must be fully readable on a phone.
-    expect(topBar).not.toContain("truncate text-xs");
+    // The tagline used to wrap to four lines on a phone and squeeze
+    // the name to "FL..." (user screenshot 2026-12-04): it is
+    // hidden below sm and kept to one truncated line from sm up.
+    expect(topBar).toContain("hidden truncate text-xs");
+    expect(topBar).toContain("sm:block");
+    // The mark stays on every screen, a touch smaller on a phone
+    // (32px instead of 36px): it was hidden below sm for one deploy
+    // and the user said the header looked empty without it
+    // (2026-12-04) — the name alone is not enough. The single-button
+    // language toggle and the tighter spacing make room for both.
+    expect(topBar).toContain("size-8 shrink-0 rounded-md sm:size-9");
     expect(topBar).toContain("min-h-16");
+  });
+
+  it("the phone header leaves room for the brand name", () => {
+    // Tighter spacing below sm, and the language toggle shows only
+    // the language you would switch TO (one button, not two), so
+    // "Flexpharma" fits on a 360px phone. From sm up both toggle
+    // buttons and the wider spacing return.
+    expect(topBar).toContain("gap-2 border-b");
+    expect(topBar).toContain("px-3 py-2");
+    const toggle = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/language-toggle.tsx",
+      ),
+      "utf8",
+    );
+    expect(toggle).toContain(
+      '"hidden bg-primary text-primary-foreground sm:block"',
+    );
+    const accountMenu = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/account-menu.tsx",
+      ),
+      "utf8",
+    );
+    expect(accountMenu).toContain("px-2 py-1.5");
+    expect(accountMenu).toContain("sm:px-2.5");
   });
 
   it("the account button shows the pharmacy name, not the email", () => {

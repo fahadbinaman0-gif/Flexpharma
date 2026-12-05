@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getExpiry } from "@/lib/server/reports";
 import { listBranches } from "@/lib/server/inventory";
 import { formatBDT } from "@/lib/money";
+import { medicineDisplayName } from "@/lib/search";
 import { formatDateBD, todayDhakaISO } from "@/lib/dates";
 import { expiryBucketSchema } from "@/lib/validation/reports";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -56,25 +57,25 @@ export default async function ExpiryReportPage({
     {
       key: "expired",
       label: t.reports.bucketExpired,
-      pill: "bg-red-100 text-red-800",
+      pill: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
       bar: "bg-red-500",
     },
     {
       key: "30",
       label: t.reports.urgent,
-      pill: "bg-amber-100 text-amber-800",
+      pill: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
       bar: "bg-amber-500",
     },
     {
       key: "60",
       label: t.reports.soon,
-      pill: "bg-yellow-100 text-yellow-800",
+      pill: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300",
       bar: "bg-yellow-500",
     },
     {
       key: "90",
       label: t.reports.watch,
-      pill: "bg-lime-100 text-lime-800",
+      pill: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300",
       bar: "bg-lime-500",
     },
   ] as const;
@@ -104,7 +105,7 @@ export default async function ExpiryReportPage({
             key={card.key}
             href={`/reports/expiry?bucket=${card.key}${branchId ? `&branchId=${branchId}` : ""}`}
             aria-current={bucket === card.key ? "page" : undefined}
-            className={`rounded-lg border bg-card ${bucket === card.key ? "ring-2 ring-brand-700" : ""}`}
+            className={`rounded-2xl border border-brand-100 bg-card shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition-all hover:-translate-y-0.5 hover:shadow-lg ${bucket === card.key ? "ring-2 ring-brand-700" : ""}`}
           >
             <CardContent className="space-y-1 pt-4">
               <span
@@ -144,8 +145,8 @@ export default async function ExpiryReportPage({
             href={`/reports/expiry?bucket=${b.key}${branchId ? `&branchId=${branchId}` : ""}`}
             className={`rounded-full border px-3 py-1.5 text-sm ${
               bucket === b.key
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-input bg-background"
+                ? "border-brand-800 bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
+                : "border-brand-200 bg-white text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950"
             }`}
             aria-current={bucket === b.key ? "page" : undefined}
           >
@@ -161,7 +162,7 @@ export default async function ExpiryReportPage({
             id="branchId"
             name="branchId"
             defaultValue={branchId ?? ""}
-            className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-10 rounded-xl border border-input bg-background px-3 py-2 text-sm"
           >
             <option value="">{t.reports.allBranches}</option>
             {branches.map((branch) => (
@@ -220,8 +221,7 @@ export default async function ExpiryReportPage({
                           href={`/medicines/${row.medicine_id}`}
                           className="underline"
                         >
-                          {row.brand_name}
-                          {row.strength ? ` ${row.strength}` : ""}
+                          {medicineDisplayName(row.brand_name, row.strength)}
                         </Link>
                       </td>
                       <td className="px-4 py-3">{row.batch_no}</td>
@@ -230,7 +230,7 @@ export default async function ExpiryReportPage({
                         <span
                           className={`block text-xs ${
                             days <= 30
-                              ? "font-medium text-red-700"
+                              ? "font-medium text-red-700 dark:text-red-400"
                               : "text-muted-foreground"
                           }`}
                         >

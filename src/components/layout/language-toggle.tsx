@@ -37,8 +37,13 @@ export function LanguageToggle() {
           aria-pressed={locale === item.code}
           className={cn(
             "rounded px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5",
+            // On a phone only the language you would switch TO
+            // shows (one button instead of two): the two-button
+            // toggle left too little room for the brand name, which
+            // was cut to "FL..." (user screenshot 2026-12-04).
+            // From sm up both buttons show as before.
             locale === item.code
-              ? "bg-primary text-primary-foreground"
+              ? "hidden bg-primary text-primary-foreground sm:block"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >

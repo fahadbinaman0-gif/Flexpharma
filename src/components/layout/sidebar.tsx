@@ -3,15 +3,28 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 
-function Brand({ onNavigate }: { onNavigate?: () => void }) {
+function Brand({
+  onNavigate,
+  collapsed,
+}: {
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   const { t } = useLanguage();
   return (
-    <Link href="/dashboard" onClick={onNavigate} className="flex items-center gap-2.5 px-2 py-1">
+    <Link
+      href="/dashboard"
+      onClick={onNavigate}
+      className={cn(
+        "flex items-center gap-2.5 px-2 py-1",
+        collapsed && "justify-center px-0",
+      )}
+    >
       <Image
         src="/flexpharma-mark.png"
         alt="Flexpharma logo"
@@ -19,14 +32,16 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
         height={36}
         className="size-9 shrink-0 rounded-md"
       />
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-[15px] font-bold tracking-tight">
-          {t.appName}
+      {collapsed ? null : (
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="truncate text-[15px] font-bold tracking-tight">
+            {t.appName}
+          </span>
+          <span className="text-[11px] leading-snug text-muted-foreground">
+            {t.tagline}
+          </span>
         </span>
-        <span className="text-[11px] leading-snug text-muted-foreground">
-          {t.tagline}
-        </span>
-      </span>
+      )}
     </Link>
   );
 }
@@ -36,9 +51,12 @@ import type { Permission } from "@/lib/server/permissions";
 function NavLinks({
   onNavigate,
   allowedPermissions,
+  collapsed,
 }: {
   onNavigate?: () => void;
   allowedPermissions?: Permission[];
+  /** Icon rail: the label text hides and the link shows a tooltip. */
+  collapsed?: boolean;
 }) {
   const pathname = usePathname();
   const { t } = useLanguage();
@@ -60,15 +78,20 @@ function NavLinks({
             href={item.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
+            // The title is the only label in the collapsed rail.
+            title={collapsed ? t.nav[item.labelKey] : undefined}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+              collapsed && "justify-center px-0",
               active
-                ? "bg-brand-100 text-brand-900"
+                ? "bg-brand-100 text-brand-900 dark:text-brand-300"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
-            <span className="flex-1">{t.nav[item.labelKey]}</span>
+            {collapsed ? null : (
+              <span className="flex-1">{t.nav[item.labelKey]}</span>
+            )}
           </Link>
         );
       })}
@@ -79,29 +102,80 @@ function NavLinks({
 export function Sidebar({
   onClose,
   allowedPermissions,
+  collapsed,
+  onToggleCollapse,
 }: {
   onClose?: () => void;
   allowedPermissions?: Permission[];
+  /** Icon rail on desktop: icons only, no label text. */
+  collapsed?: boolean;
+  /** Bottom toggle (desktop only): expands the rail back to the
+   * full menu with text. The mobile drawer never collapses. */
+  onToggleCollapse?: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="flex h-full flex-col gap-4 bg-background py-4">
       <div className="flex items-center justify-between px-3">
-        <Brand onNavigate={onClose} />
+        <Brand onNavigate={onClose} collapsed={collapsed} />
         {onClose ? (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="rounded-md p-2 text-muted-foreground hover:bg-muted lg:hidden"
+            className="rounded-lg p-2 text-muted-foreground hover:bg-brand-50 hover:text-brand-800 lg:hidden"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
         ) : null}
       </div>
-      <NavLinks onNavigate={onClose} allowedPermissions={allowedPermissions} />
-      <p className="mt-auto px-6 text-xs leading-relaxed text-muted-foreground">
-        Flexpharma · v0.2.0
-      </p>
+      {/*
+        The nav is the only part that scrolls: on a short laptop
+        screen the list (Dashboard … Branches, Settings) is taller
+        than the viewport, and without this the bottom items could
+        never be reached. The brand stays pinned on top and the
+        version line stays pinned at the bottom.
+      */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <NavLinks
+          onNavigate={onClose}
+          allowedPermissions={allowedPermissions}
+          collapsed={collapsed}
+        />
+      </div>
+      {collapsed ? null : (
+        <p className="px-6 text-xs leading-relaxed text-muted-foreground">
+          Flexpharma · v0.2.0
+        </p>
+      )}
+      {onToggleCollapse ? (
+        <div className={collapsed ? "flex justify-center px-2" : "px-3"}>
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={
+              collapsed ? t.common.expandSidebar : t.common.collapseSidebar
+            }
+            title={
+              collapsed ? t.common.expandSidebar : t.common.collapseSidebar
+            }
+            className={cn(
+              "flex items-center gap-3 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              collapsed ? "p-2.5" : "w-full px-3 py-2.5",
+            )}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose
+                className="size-4 shrink-0"
+                aria-hidden="true"
+              />
+            )}
+            {collapsed ? null : <span>{t.common.collapseSidebar}</span>}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

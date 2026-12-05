@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BookOpen,
   Building2,
   LayoutDashboard,
   Package,
@@ -38,6 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/pos", icon: ShoppingCart, labelKey: "pos", phase: 5, permission: "pos.sell" },
   { href: "/sales", icon: Receipt, labelKey: "sales", phase: 5, permission: "pos.sell" },
   { href: "/medicines", icon: Pill, labelKey: "medicines", phase: 3, permission: "medicines.manage" },
+  { href: "/directory", icon: BookOpen, labelKey: "directory", phase: 17, permission: "medicines.manage" },
   { href: "/inventory", icon: Package, labelKey: "inventory", phase: 3, permission: "inventory.manage" },
   { href: "/purchases", icon: ShoppingBag, labelKey: "purchases", phase: 4, permission: "purchases.manage" },
   { href: "/suppliers", icon: Truck, labelKey: "suppliers", phase: 4, permission: "suppliers.manage" },

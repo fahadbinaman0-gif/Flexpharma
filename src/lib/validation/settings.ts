@@ -42,6 +42,23 @@ export const pharmacyProfileSchema = z.object({
 export type PharmacyProfileFormValues = z.infer<typeof pharmacyProfileSchema>;
 
 /**
+ * Invoice settings: which lines appear on the invoice. The form
+ * sends one checkbox per line; an unchecked box sends nothing, so
+ * the action reads presence (=== "on") and validates the complete
+ * object here. The defaults live in src/lib/invoice-settings.ts.
+ */
+export const invoiceSettingsSchema = z.object({
+  show_address: z.boolean(),
+  show_phone: z.boolean(),
+  show_drug_license: z.boolean(),
+  show_proprietor: z.boolean(),
+  show_email: z.boolean(),
+  show_qr: z.boolean(),
+});
+
+export type InvoiceSettingsFormValues = z.infer<typeof invoiceSettingsSchema>;
+
+/**
  * My account: the signed-in user edits their own personal details.
  * Only the name is required — phone, date of birth, gender and
  * address are optional and stay blank until the user fills them in.

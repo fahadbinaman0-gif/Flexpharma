@@ -50,7 +50,7 @@ export default async function AdminLayout({
             href="/admin"
             className="flex min-w-0 items-center gap-2.5 rounded-md"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-white">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-950 text-white">
               <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">

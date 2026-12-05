@@ -57,6 +57,14 @@ export default async function CatalogPage({
         "medicines.manage",
       )
     : false;
+  // The one-tap Add to stock needs the Owner's Inventory switch.
+  const canAddStock = membership
+    ? await canPerformForOrg(
+        membership.organization_id,
+        role,
+        "inventory.manage",
+      )
+    : false;
   const t = await getServerDictionary();
   const systemLabel = (s: CatalogSystem): string =>
     s === "allopathic"
@@ -114,6 +122,7 @@ export default async function CatalogPage({
         initialSystem={system}
         initialResults={initialResults}
         canManage={canManage}
+        canAddStock={canAddStock}
       />
 
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">

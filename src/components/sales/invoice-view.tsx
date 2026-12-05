@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatTimeBD } from "@/lib/dates";
+import { medicineDisplayName } from "@/lib/search";
+import type { InvoiceSettings } from "@/lib/invoice-settings";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { SaleWithItems } from "@/lib/server/sales";
 
@@ -14,6 +16,10 @@ import type { SaleWithItems } from "@/lib/server/sales";
  * receipt printer, and A4 for a full page. The browser's print dialog
  * does the printing — window.print() — with the app shell hidden by
  * print:hidden, so only the invoice reaches the paper.
+ *
+ * Which header lines appear is the Owner's choice (Settings →
+ * Invoice): the pharmacy name is always shown, every other line and
+ * the QR code follow `settings`.
  */
 export function InvoiceView({
   sale,
@@ -25,6 +31,7 @@ export function InvoiceView({
   pharmacyEmail,
   branchName,
   qrDataUrl,
+  settings,
 }: {
   sale: SaleWithItems;
   pharmacyName: string;
@@ -37,6 +44,7 @@ export function InvoiceView({
   /** QR image (data URL) drawn on the server; omitted when the
    * invoice is rendered without one. */
   qrDataUrl?: string;
+  settings: InvoiceSettings;
 }) {
   const { t } = useLanguage();
   const [format, setFormat] = useState<"thermal" | "a4">("thermal");
@@ -45,14 +53,14 @@ export function InvoiceView({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
-        <div className="flex rounded-md border">
+        <div className="flex rounded-xl border border-brand-200 bg-brand-50 p-1">
           <button
             type="button"
             onClick={() => setFormat("thermal")}
             className={
               format === "thermal"
-                ? "rounded-l-md bg-brand-700 px-3 py-2 text-sm font-medium text-white"
-                : "rounded-l-md px-3 py-2 text-sm hover:bg-muted/50"
+                ? "rounded-lg bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 px-3 py-2 text-sm font-medium text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
+                : "rounded-lg px-3 py-2 text-sm text-brand-800 hover:bg-white hover:shadow-sm dark:hover:bg-brand-950"
             }
           >
             Thermal 80mm
@@ -62,8 +70,8 @@ export function InvoiceView({
             onClick={() => setFormat("a4")}
             className={
               format === "a4"
-                ? "rounded-r-md bg-brand-700 px-3 py-2 text-sm font-medium text-white"
-                : "rounded-r-md px-3 py-2 text-sm hover:bg-muted/50"
+                ? "rounded-lg bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 px-3 py-2 text-sm font-medium text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
+                : "rounded-lg px-3 py-2 text-sm text-brand-800 hover:bg-white hover:shadow-sm dark:hover:bg-brand-950"
             }
           >
             A4
@@ -87,8 +95,10 @@ export function InvoiceView({
               {t.sales.invoice}
             </p>
             <p className="text-base font-bold">{pharmacyName}</p>
-            {pharmacyAddress ? <p className="text-muted-foreground">{pharmacyAddress}</p> : null}
-            {branchName || pharmacyPhone ? (
+            {settings.show_address && pharmacyAddress ? (
+              <p className="text-muted-foreground">{pharmacyAddress}</p>
+            ) : null}
+            {settings.show_phone && (branchName || pharmacyPhone) ? (
               <p className="text-muted-foreground">
                 {branchName && branchName !== pharmacyName
                   ? `${branchName} · `
@@ -96,17 +106,17 @@ export function InvoiceView({
                 {pharmacyPhone}
               </p>
             ) : null}
-            {drugLicense ? (
+            {settings.show_drug_license && drugLicense ? (
               <p className="text-muted-foreground">
                 {t.sales.drugLicense}: {drugLicense}
               </p>
             ) : null}
-            {proprietorName ? (
+            {settings.show_proprietor && proprietorName ? (
               <p className="text-muted-foreground">
                 {t.sales.proprietor}: {proprietorName}
               </p>
             ) : null}
-            {pharmacyEmail ? (
+            {settings.show_email && pharmacyEmail ? (
               <p className="text-muted-foreground">{pharmacyEmail}</p>
             ) : null}
           </div>
@@ -179,13 +189,10 @@ export function InvoiceView({
                 <tr key={item.id} className="border-b last:border-0">
                   <td className="py-2 pr-2">
                     <span className="block font-medium">
-                      {item.medicines.brand_name}
-                      {item.medicines.strength &&
-                      !item.medicines.brand_name.endsWith(
+                      {medicineDisplayName(
+                        item.medicines.brand_name,
                         item.medicines.strength,
-                      )
-                        ? ` ${item.medicines.strength}`
-                        : ""}
+                      )}
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       {t.dashboard.batch} {item.batch_no} ·{" "}
@@ -231,7 +238,7 @@ export function InvoiceView({
             </div>
           </dl>
 
-          {qrDataUrl ? (
+          {settings.show_qr && qrDataUrl ? (
             <div className="mt-4 flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- the QR is a generated data URL; next/image cannot optimize it. */}
               <img src={qrDataUrl} alt="" className="h-[120px] w-[120px]" />

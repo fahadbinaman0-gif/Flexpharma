@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
+import { normalizeSearchText } from "@/lib/search";
+import { PRIMARY_MEDICINES } from "@/lib/primary-medicines";
 import type {
   MedicineCatalogRow,
   MedicineRow,
@@ -49,6 +51,64 @@ export async function searchCatalog(
   });
   if (error || !data) return [];
   return data as MedicineCatalogRow[];
+}
+
+/**
+ * Primary medicines (2026-12-06): the 40 curated catalog rows for
+ * the POS quick-add list, in list order. One query by brand name,
+ * then the first row per entry whose brand + generic + strength +
+ * form match (a brand can have several rows — different makers or
+ * packings). Comparison is normalised (case, spaces, punctuation
+ * ignored), so the stored spacing of a brand name never matters.
+ * Entries that do not resolve are skipped, so a catalog change can
+ * only shrink the list, never break the page.
+ */
+export async function listPrimaryMedicines(): Promise<
+  MedicineCatalogRow[]
+> {
+  await requireMembership();
+  const supabase = await createClient();
+  const brands = [...new Set(PRIMARY_MEDICINES.map((m) => m.brand_name))];
+  const { data, error } = await supabase
+    .from("medicine_catalog")
+    .select("*")
+    .in("brand_name", brands);
+  if (error || !data) return [];
+  const rows = data as MedicineCatalogRow[];
+  const found: MedicineCatalogRow[] = [];
+  for (const key of PRIMARY_MEDICINES) {
+    const row = rows.find(
+      (entry) =>
+        normalizeSearchText(entry.brand_name) ===
+          normalizeSearchText(key.brand_name) &&
+        normalizeSearchText(entry.generic_name) ===
+          normalizeSearchText(key.generic_name) &&
+        normalizeSearchText(entry.strength) ===
+          normalizeSearchText(key.strength) &&
+        normalizeSearchText(entry.dosage_form) ===
+          normalizeSearchText(key.dosage_form),
+    );
+    if (row) found.push(row);
+  }
+  return found;
+}
+
+/**
+ * Generics a typed brand maps to (POS same-medicine alternatives):
+ * the distinct generics of the top catalog matches of the term, at
+ * most 3. "napa" -> ["Paracetamol"]; "ace" ->
+ * ["Aceclofenac + Paracetamol"]. Empty for a blank term or no
+ * catalog match — then the counter simply shows "no match".
+ */
+export async function findGenericsForTerm(term: string): Promise<string[]> {
+  const results = await searchCatalog(term);
+  const generics: string[] = [];
+  for (const row of results.slice(0, 5)) {
+    const generic = (row.generic_name ?? "").trim();
+    if (generic !== "" && !generics.includes(generic)) generics.push(generic);
+    if (generics.length >= 3) break;
+  }
+  return generics;
 }
 
 /** How many medicines per system — for the catalog stats strip. */
@@ -109,17 +169,19 @@ export type MedicineKey = Pick<
   "brand_name" | "generic_name" | "strength" | "dosage_form" | "manufacturer"
 >;
 
-/** The four fields that decide whether a catalog row is already in the pharmacy. */
-export async function listMedicineKeys(): Promise<MedicineKey[]> {
+/** The fields that decide whether a catalog row is already in the pharmacy, plus its id. */
+export async function listMedicineKeys(): Promise<
+  Array<MedicineKey & { id: string }>
+> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("medicines")
-    .select("brand_name, generic_name, strength, dosage_form, manufacturer")
+    .select("id, brand_name, generic_name, strength, dosage_form, manufacturer")
     .eq("organization_id", organization.id)
     .eq("is_active", true);
   if (error || !data) return [];
-  return data as MedicineKey[];
+  return data as Array<MedicineKey & { id: string }>;
 }
 
 /** Pure match: same brand + generic + strength + form + maker (null counts as empty). */
@@ -137,4 +199,27 @@ export function catalogAlreadyAdded(
       norm(key.dosage_form) === norm(entry.dosage_form) &&
       norm(key.manufacturer) === norm(entry.manufacturer),
   );
+}
+
+/**
+ * The pharmacy's own medicine id for a catalog row, or null when the
+ * row has not been added yet — the quick-add-to-stock action needs
+ * the id to attach the new batch to (and must not add the same
+ * medicine twice).
+ */
+export function findCatalogMedicineId(
+  entry: MedicineCatalogRow,
+  keys: Array<MedicineKey & { id: string }>,
+): string | null {
+  const norm = (value: string | null): string =>
+    (value ?? "").trim().toLowerCase();
+  const found = keys.find(
+    (key) =>
+      norm(key.brand_name) === norm(entry.brand_name) &&
+      norm(key.generic_name) === norm(entry.generic_name) &&
+      norm(key.strength) === norm(entry.strength) &&
+      norm(key.dosage_form) === norm(entry.dosage_form) &&
+      norm(key.manufacturer) === norm(entry.manufacturer),
+  );
+  return found?.id ?? null;
 }
