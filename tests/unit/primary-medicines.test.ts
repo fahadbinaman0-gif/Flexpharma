@@ -141,16 +141,14 @@ describe("primaryCoveredByStock (pure)", () => {
 });
 
 describe("primary medicines wiring (static)", () => {
-  it("the POS screen shows the uncovered primary medicines with Add to stock", () => {
+  it("the POS screen opens the list from a button up top, not a long inline section", () => {
     const posScreen = read("src/components/sales/pos-screen.tsx");
-    expect(posScreen).toContain("primaryMedicines: MedicineCatalogRow[]");
-    expect(posScreen).toContain("primaryCoveredByStock");
-    expect(posScreen).toContain("primaryNotStocked");
+    expect(posScreen).toContain("primaryOpen");
+    expect(posScreen).toContain("setPrimaryOpen(true)");
     expect(posScreen).toContain("t.pos.primaryMedicinesHeading");
-    expect(posScreen).toContain("t.pos.primaryMedicinesNote");
-    // Only with no search typed, and outside the no-match block —
-    // a new pharmacy with nothing stocked must still see the list.
-    expect(posScreen).toContain('query.trim() === ""');
+    expect(posScreen).toContain("t.pos.primaryMedicinesAllStocked");
+    // The inline section is gone — the list lives in the dialog.
+    expect(posScreen).not.toContain("outside the no-match block");
   });
 
   it("the POS page loads the list and passes it to the screen", () => {
@@ -167,10 +165,20 @@ describe("primary medicines wiring (static)", () => {
     expect(actions).toContain("listPrimaryMedicinesAction");
   });
 
-  it("the dictionary carries the heading and note in both languages", () => {
+  it("the POS screen filters the dialog list to uncovered medicines", () => {
+    const posScreen = read("src/components/sales/pos-screen.tsx");
+    expect(posScreen).toContain("primaryMedicines: MedicineCatalogRow[]");
+    expect(posScreen).toContain("primaryCoveredByStock");
+    expect(posScreen).toContain("primaryNotStocked");
+    expect(posScreen).toContain("t.pos.primaryMedicinesHeading");
+    expect(posScreen).toContain("t.pos.primaryMedicinesNote");
+  });
+
+  it("the dictionary carries the heading, note and all-stocked line in both languages", () => {
     const dictionary = read("src/lib/i18n/dictionary.ts");
     expect(dictionary).toContain("primaryMedicinesHeading");
     expect(dictionary).toContain("primaryMedicinesNote");
+    expect(dictionary).toContain("primaryMedicinesAllStocked");
     expect(dictionary).toContain('"Primary medicines"');
     expect(dictionary).toContain('"প্রাথমিক ওষুধ"');
   });

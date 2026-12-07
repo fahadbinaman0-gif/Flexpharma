@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { saleItemsToRpc, saleSchema } from "@/lib/validation/sales";
-import { getSale } from "@/lib/server/sales";
+import { getSale, listSellableMedicines } from "@/lib/server/sales";
 import {
   requirePermission,
   verifyBranchOwnership,
@@ -40,16 +40,14 @@ function safeDbError(message: string | undefined, fallback: string): string {
 export async function createSaleAction(
   formData: FormData,
 ): Promise<ActionResult> {
-  if (!isSupabaseConfigured()) return notConfigured();
-  const ctx = await requirePermission("pos.sell");
-  await requireUsableSubscription();
   let itemsRaw: unknown = null;
   try {
     itemsRaw = JSON.parse(String(formData.get("items") ?? "null"));
   } catch {
     return { ok: false, error: "The sale items could not be read." };
   }
-  const parsed = saleSchema.safeParse({
+  const keyRaw = String(formData.get("idempotencyKey") ?? "");
+  const result = await runCreateSale({
     branchId: formData.get("branchId"),
     items: itemsRaw,
     discount: formData.get("discount") ?? 0,
@@ -58,14 +56,121 @@ export async function createSaleAction(
     customerName: formData.get("customerName"),
     customerPhone: formData.get("customerPhone"),
     customerId: formData.get("customerId"),
+    idempotencyKey: keyRaw,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  // The sale ends on its invoice, not the sale page and not the
+  // counter: the invoice is what the counter prints for the
+  // customer, and its Back to POS button is one tap back to the
+  // counter for the next customer (see the invoice page).
+  redirectWithToast(`/sales/${result.saleId}/invoice`, "order-completed");
+}
+
+/**
+ * Offline sync, Phase 3 (2026-12-06): a sale the counter queued
+ * while offline, sent now that the network is back. Same validation,
+ * same permission and subscription checks, same `create_sale` RPC
+ * and the same idempotency key the queue stored — a sync retried
+ * after a flaky connection records the sale exactly once. Unlike
+ * the counter action it does NOT redirect: the sync runs in the
+ * background, and the caller (the POS screen) shows the invoice
+ * link from the returned sale id. It also passes allowNegative:
+ * the sale already happened, so if the stock ran out meanwhile
+ * the sale stands and the shortfall goes negative (migration
+ * 0041) instead of failing the sync.
+ */
+export async function syncOfflineSaleAction(payload: {
+  branchId: string;
+  items: unknown;
+  discount: number;
+  paymentMethod: string;
+  paidAmount: number;
+  customerName: string;
+  customerPhone: string;
+  customerId: string | null;
+  idempotencyKey: string;
+}): Promise<
+  | { ok: true; saleId: string }
+  | { ok: false; error: string }
+> {
+  const result = await runCreateSale({ ...payload, allowNegative: true });
+  if (!result.ok) return { ok: false, error: result.error };
+  return { ok: true, saleId: result.saleId };
+}
+
+/**
+ * Current FEFO prices for the offline sync (2026-12-06): a queued
+ * sale was priced when it was rung up, but the server reprices it
+ * from the batches at the sync — and a batch can change meanwhile
+ * (the 11:11 sales drained one Ace batch, so the 11:26 sale's Ace
+ * came from a cheaper next batch and its server total came out
+ * below the ৳525 the customer had already paid, which the RPC
+ * rightly refuses). The sync recomputes each queued sale from
+ * these prices before sending it, so a price move cannot strand a
+ * sale that already happened. Plain rows, no redirect.
+ */
+export async function getSellablePricesAction(): Promise<
+  { medicineId: string; unitPrice: number }[]
+> {
+  if (!isSupabaseConfigured()) return [];
+  await requirePermission("pos.sell");
+  const sellable = await listSellableMedicines();
+  return sellable.map((entry) => ({
+    medicineId: entry.medicine.id,
+    unitPrice: entry.unitPrice,
+  }));
+}
+
+/**
+ * Shared core of the counter sale and the offline sync: validate,
+ * check the branch belongs to this pharmacy, run `create_sale`.
+ * The RPC computes every total from the batch selling prices; the
+ * browser never decides a price or a money total.
+ */
+async function runCreateSale(input: {
+  branchId: unknown;
+  items: unknown;
+  discount: unknown;
+  paymentMethod: unknown;
+  paidAmount: unknown;
+  customerName: unknown;
+  customerPhone: unknown;
+  customerId: unknown;
+  idempotencyKey: string;
+  // True only for the offline sync (migration 0041): a sale that
+  // already happened at the counter stands even if the stock ran
+  // out meanwhile — the shortfall goes negative on the earliest
+  // unexpired batch. The counter sale never sets this.
+  allowNegative?: boolean;
+}): Promise<
+  | { ok: true; saleId: string }
+  | { ok: false; error: string }
+> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error:
+        "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    };
+  }
+  const ctx = await requirePermission("pos.sell");
+  await requireUsableSubscription();
+  const parsed = saleSchema.safeParse({
+    branchId: input.branchId,
+    items: input.items,
+    discount: input.discount,
+    paymentMethod: input.paymentMethod,
+    paidAmount: input.paidAmount,
+    customerName: input.customerName,
+    customerPhone: input.customerPhone,
+    customerId: input.customerId,
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the sale — some details are missing or invalid." };
   }
   await verifyBranchOwnership(parsed.data.branchId);
-  const keyRaw = String(formData.get("idempotencyKey") ?? "");
   const idempotencyKey =
-    /^[0-9a-f-]{36}$/i.test(keyRaw) ? keyRaw : randomUUID();
+    /^[0-9a-f-]{36}$/i.test(input.idempotencyKey) ? input.idempotencyKey : randomUUID();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_sale", {
     p_organization_id: ctx.organization.id,
@@ -78,6 +183,7 @@ export async function createSaleAction(
     p_customer_phone: parsed.data.customerPhone ?? null,
     p_idempotency_key: idempotencyKey,
     p_customer_id: parsed.data.customerId ?? null,
+    p_allow_negative: input.allowNegative ?? false,
   });
   if (error || !data) {
     return {
@@ -88,11 +194,7 @@ export async function createSaleAction(
   revalidatePath("/pos");
   revalidatePath("/sales");
   revalidatePath("/inventory");
-  // The sale ends on its invoice, not the sale page and not the
-  // counter: the invoice is what the counter prints for the
-  // customer, and its Back to POS button is one tap back to the
-  // counter for the next customer (see the invoice page).
-  redirectWithToast(`/sales/${data}/invoice`, "order-completed");
+  return { ok: true, saleId: data as string };
 }
 
 export async function reverseSaleAction(

@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation/customers";
 import {
   getCustomer,
+  listCustomers,
   searchCustomers,
 } from "@/lib/server/customers";
 import { getSale } from "@/lib/server/sales";
@@ -168,6 +169,21 @@ export async function searchCustomersAction(
   if (!isSupabaseConfigured()) return [];
   await requireMembership();
   const rows = await searchCustomers(term);
+  return rows.map((row) => ({ id: row.id, name: row.name, phone: row.phone }));
+}
+
+/**
+ * Full customer list for the offline snapshot (Phase 2, 2026-12-06).
+ * The POS screen refreshes it while online and stores it in
+ * IndexedDB, so the picker still finds customers offline. Plain
+ * rows, no redirect — same shape as the picker search returns.
+ */
+export async function getOfflineCustomersAction(): Promise<
+  Pick<CustomerRow, "id" | "name" | "phone">[]
+> {
+  if (!isSupabaseConfigured()) return [];
+  await requireMembership();
+  const rows = await listCustomers();
   return rows.map((row) => ({ id: row.id, name: row.name, phone: row.phone }));
 }
 

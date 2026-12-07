@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 import { Suspense } from "react";
+import { SerwistProvider } from "@serwist/turbopack/react";
 import { Toaster } from "sonner";
 import { LanguageProvider } from "@/lib/i18n/language-context";
+import { OfflineBanner } from "@/components/offline-banner";
 import { ToastListener } from "@/components/layout/toast-listener";
 import "./globals.css";
 
@@ -71,11 +73,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       />
       <body className="min-h-full">
         <LanguageProvider>
-          <Toaster position="top-center" richColors closeButton />
-          <Suspense>
-            <ToastListener />
-          </Suspense>
-          {children}
+          {/* Registers the service worker (production only) and
+            serves the app shell offline. cacheOnNavigation is ON:
+            App Router navigations are soft (pushState), so without
+            it a page reached from the sidebar is never cached and
+            its offline reload falls back to /offline (found live
+            2026-12-06: /pos reloaded offline showed the fallback
+            even after visiting it). The cache is only USED offline
+            — NetworkFirst still fetches live data whenever the
+            network answers, so it cannot show stale stock as live. */}
+          <SerwistProvider
+            swUrl="/serwist/sw.js"
+            cacheOnNavigation={true}
+            disable={process.env.NODE_ENV === "development"}
+          >
+            <OfflineBanner />
+            <Toaster position="top-center" richColors closeButton />
+            <Suspense>
+              <ToastListener />
+            </Suspense>
+            {children}
+          </SerwistProvider>
         </LanguageProvider>
       </body>
     </html>

@@ -15,7 +15,6 @@ import path from "node:path";
  */
 const GUARDED: Record<string, string[]> = {
   "src/lib/server/sale-actions.ts": [
-    "createSaleAction",
     "reverseSaleAction",
   ],
   "src/lib/server/purchase-actions.ts": [
@@ -50,6 +49,21 @@ describe("subscription enforcement in write actions", () => {
       });
     }
   }
+
+  it("createSaleAction refuses when the subscription is locked", () => {
+    const source = readFileSync(
+      path.resolve(__dirname, "../../src/lib/server/sale-actions.ts"),
+      "utf8",
+    );
+    // The counter sale and the offline sync share runCreateSale —
+    // the subscription guard lives there, and both actions call it.
+    expect(source).toContain("await runCreateSale({");
+    const start = source.indexOf("async function runCreateSale(");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const body = source.slice(start);
+    expect(body).toContain("await requireUsableSubscription();");
+    expect(body).toContain('await requirePermission("pos.sell");');
+  });
 
   it("the renewal path is NOT guarded (paying is the way back in)", () => {
     const source = readFileSync(

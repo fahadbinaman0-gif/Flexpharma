@@ -20,6 +20,10 @@ const dictionary = readFileSync(
   path.resolve(__dirname, "../../src/lib/i18n/dictionary.ts"),
   "utf8",
 );
+const trustSteps = readFileSync(
+  path.resolve(__dirname, "../../src/components/landing/trust-steps.tsx"),
+  "utf8",
+);
 
 describe("Landing page redesign (Saasify style)", () => {
   it("renders in both languages from the dictionary", () => {
@@ -116,6 +120,23 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(dictionary).toContain("আর্লি অ্যাক্সেস মূল্য");
     expect(dictionary).not.toContain("may change before launch");
     expect(landingPage).toContain("t.landing.pricingNote");
+  });
+
+  it("pricing and trial copy say mobile banking, never bKash or Nagad", () => {
+    // User, 2026-12-07: the landing copy names no payment brand —
+    // "mobile banking" instead. The Trust pricing card changed too
+    // (user, 2026-12-07 23:34). The in-app payment form still names
+    // bKash/Nagad (it is the real instruction), and the FAQ still
+    // explains paying by bKash/Nagad from Settings.
+    expect(dictionary).toContain(
+      "When you're ready, pay by mobile banking — no interest, no late fees, no hidden charges.",
+    );
+    expect(dictionary).toContain(
+      "When you're ready, pay by mobile banking — no interest, no hidden charges.",
+    );
+    expect(dictionary).toContain("মোবাইল ব্যাংকিংয়ে নিরাপদে পেমেন্ট করুন");
+    expect(landingPage).toContain("t.landing.pricingSubtitle");
+    expect(landingPage).toContain("t.landing.heroNote");
   });
 
   it("public header is a floating rounded bar with dictionary labels", () => {
@@ -307,7 +328,7 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("t.landing.pricingFeaturePos");
     expect(landingPage).toContain("t.landing.pricingFeatureRoles");
     expect(landingPage).toContain(
-      '"mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"',
+      '"mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-3"',
     );
     expect(landingPage).toContain('href="#pricing"');
     expect(landingPage).toContain('id="pricing"');
@@ -334,6 +355,36 @@ describe("Landing page redesign (Saasify style)", () => {
     // Trust section must not name the database or its region.
     expect(landingPage).not.toContain("PostgreSQL");
     expect(dictionary).not.toContain("trustHosting");
+    // TechTwist infographic (user, 2026-12-06, sample photo),
+    // rendered by <TrustSteps />: a rich brand-gradient panel with
+    // white wave ribbons, a winding dotted S-path down the middle,
+    // and white pill cards alternating left/right, each with a
+    // glossy brand icon circle, a pointer triangle toward the path,
+    // and a big STEP 01–04 label on the other side. Replaces the
+    // glass design (v1–v4 never read as glass on his phone).
+    expect(landingPage).toContain("<TrustSteps");
+    expect(trustSteps).toContain("bg-gradient-to-br from-brand-800 via-brand-600 to-brand-900");
+    expect(trustSteps).toContain("rounded-[1.75rem] bg-white");
+    expect(trustSteps).toContain("bg-gradient-to-br from-brand-400 via-brand-600 to-brand-800");
+    expect(trustSteps).toContain("rotate-45 bg-white");
+    expect(trustSteps).toContain('String(index + 1).padStart(2, "0")');
+    expect(trustSteps).toContain("STEP");
+    expect(trustSteps).toContain('d="M 50 0 C 78 6, 22 19, 50 25 C 78 31, 22 44, 50 50 C 78 56, 22 69, 50 75 C 78 81, 22 94, 50 100"');
+    expect(trustSteps).toContain("strokeDasharray");
+    expect(trustSteps).toContain("flex-row-reverse");
+    // Scroll animation (user, 2026-12-06 21:02): scrolling down
+    // reveals the next step, the dotted line grows to join each
+    // step to the next, and scrolling back up reverses it. The
+    // observer must toggle both ways (not once), the line's
+    // clip-path follows the revealed count, and reduced-motion
+    // users see everything at once.
+    expect(trustSteps).toContain("IntersectionObserver");
+    expect(trustSteps).toContain("entry.isIntersecting");
+    expect(trustSteps).toContain("clipPath");
+    expect(trustSteps).toContain("trust-step");
+    expect(trustSteps).toContain("prefers-reduced-motion");
+    expect(trustSteps).toContain("translate-y-6 opacity-0");
+    expect(trustSteps).toContain("translate-y-0 opacity-100");
   });
 
   it("screenshot section shows real app screenshots; testimonials stay hidden", () => {
@@ -425,6 +476,38 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(publicLayout).toContain("t.landing.footerCall");
     expect(publicLayout).toContain("t.landing.footerWhatsApp");
     expect(publicLayout).not.toContain("XXXXXXXXXX");
+    // Icon-only contact buttons (user, 2026-12-06): the number is
+    // hidden — only the phone and WhatsApp icons show, and the
+    // labels survive as aria-labels. The WhatsApp button carries
+    // the real WhatsApp glyph, not the generic chat bubble.
+    expect(publicLayout).toContain("aria-label={t.landing.footerCall}");
+    expect(publicLayout).toContain("aria-label={t.landing.footerWhatsApp}");
+    expect(publicLayout).toContain("WhatsappIcon");
+    expect(publicLayout).toContain("#25D366");
+    expect(publicLayout).not.toContain("footerCall} +8801862685903");
+    expect(publicLayout).not.toContain("MessageCircle");
+    // Reference-style footer (user, 2026-12-06): pale tinted band,
+    // centred column, small-caps link stack, square icon buttons.
+    expect(publicLayout).toContain("bg-brand-50/70");
+    expect(publicLayout).toContain("tracking-[0.2em]");
+    expect(publicLayout).toContain("items-center gap-6 text-center");
+    // Facebook and Instagram icons are present but NOT linked yet —
+    // the pages are not opened, so there is nothing to link to.
+    expect(publicLayout).toContain("Facebook");
+    expect(publicLayout).toContain("Instagram");
+    expect(publicLayout).not.toContain("facebook.com");
+    expect(publicLayout).not.toContain("instagram.com");
+    // "Flexpharma — A Brand of FA Group", with FA Group linked to
+    // the group site (user, 2026-12-06), now on TOP of the footer,
+    // replacing the tagline line — the tagline stays on the hero
+    // only. The bottom keeps just the copyright. (The tagline key
+    // still lives in the HEADER under the logo, so the negative pin
+    // is scoped to the footer section only.)
+    expect(publicLayout).toContain("A Brand of");
+    expect(publicLayout).toContain("https://fagroupco.com");
+    expect(publicLayout).toContain("FA Group");
+    const footer = publicLayout.slice(publicLayout.indexOf("<footer"));
+    expect(footer).not.toContain("t.landing.brandTagline");
     // Copyright line at the very bottom of the footer (user, 2026-12-06).
     expect(publicLayout).toContain("t.landing.footerCopyright");
     expect(dictionary).toContain("footerCopyright");

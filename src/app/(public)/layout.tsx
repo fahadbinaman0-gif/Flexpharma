@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MessageCircle, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
+import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -19,6 +20,47 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * rounded bar over the page, with a green pill Log in button.
  */
 export const instant = false;
+
+/** Brand glyphs lucide no longer ships — Facebook and Instagram
+    were removed as deprecated brand icons, so they are drawn inline
+    in lucide's stroke style to match the Phone icon. They are icons
+    only for now: the pages are not opened yet, so there is nothing
+    to link to (user, 2026-12-06). */
+function FacebookIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </svg>
+  );
+}
+
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
 
 export default async function PublicLayout({
   children,
@@ -86,49 +128,82 @@ export default async function PublicLayout({
           inside its wrapper; the document itself never scrolls
           sideways (overflow-x-clip on the root above). */}
       <main className="min-w-0 flex-1 pt-6">{children}</main>
-      <footer className="border-t px-4 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-5xl flex-col gap-4 text-sm text-muted-foreground">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p>Flexpharma — {t.landing.brandTagline}</p>
-            <nav className="flex flex-wrap gap-5">
-              <Link href="/pricing" className="hover:text-brand-700">
-                {t.landing.navPricing}
-              </Link>
-              <Link href="/faq" className="hover:text-brand-700">
-                {t.landing.navFaq}
-              </Link>
-              <Link href="/contact" className="hover:text-brand-700">
-                {t.landing.navContact}
-              </Link>
-              <Link href="/privacy" className="hover:text-brand-700">
-                Privacy
-              </Link>
-              <Link href="/terms" className="hover:text-brand-700">
-                Terms
-              </Link>
-            </nav>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 border-t border-brand-100 pt-4">
-            {/* The business WhatsApp/call number is 01862685903 — the
-                same number as bKash/Nagad and the contact page. */}
+      <footer className="border-t bg-brand-50/70 px-4 py-10 sm:px-6 dark:bg-white/[0.04]">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center text-sm text-muted-foreground">
+          {/* The FA Group line sits on top now (user, 2026-12-06):
+              it replaces the "Pharmacy management for Bangladesh"
+              tagline here — the tagline stays on the hero, it is just
+              not repeated in the footer. */}
+          <p className="text-base">
+            <span className="font-semibold text-foreground">Flexpharma</span>{" "}
+            — A Brand of{" "}
             <Link
-              href="tel:+8801862685903"
-              className="flex items-center gap-1.5 hover:text-brand-700"
+              href="https://fagroupco.com"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
             >
-              <Phone className="size-4" aria-hidden="true" />
-              {t.landing.footerCall} +8801862685903
+              FA Group
             </Link>
+          </p>
+          {/* Centred small-caps link stack, like the reference footer
+              the user sent (user, 2026-12-06). */}
+          <nav className="flex flex-col items-center gap-2.5 text-xs font-medium uppercase tracking-[0.2em]">
+            <Link href="/pricing" className="hover:text-brand-700">
+              {t.landing.navPricing}
+            </Link>
+            <Link href="/faq" className="hover:text-brand-700">
+              {t.landing.navFaq}
+            </Link>
+            <Link href="/contact" className="hover:text-brand-700">
+              {t.landing.navContact}
+            </Link>
+            <Link href="/privacy" className="hover:text-brand-700">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-brand-700">
+              Terms
+            </Link>
+          </nav>
+          {/* Square icon buttons, like the reference. Facebook and
+              Instagram are icons only for now — the pages are not
+              opened yet, so there is nothing to link to (user,
+              2026-12-06); the links get added when he gives the page
+              URLs. Call and WhatsApp stay linked; the number stays
+              hidden, icon only (user, 2026-12-06). */}
+          <div className="flex items-center gap-3">
+            <span
+              title="Facebook"
+              aria-label="Facebook"
+              className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
+            >
+              <FacebookIcon className="size-5" aria-hidden="true" />
+            </span>
+            <span
+              title="Instagram"
+              aria-label="Instagram"
+              className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
+            >
+              <InstagramIcon className="size-5" aria-hidden="true" />
+            </span>
             <Link
               href="https://wa.me/8801862685903"
-              className="flex items-center gap-1.5 hover:text-brand-700"
+              aria-label={t.landing.footerWhatsApp}
+              target="_blank"
+              rel="noreferrer"
+              className="flex size-10 items-center justify-center rounded-md bg-[#25D366] text-white shadow-sm transition hover:brightness-110"
             >
-              <MessageCircle className="size-4" aria-hidden="true" />
-              {t.landing.footerWhatsApp}
+              <WhatsappIcon className="size-6" />
+            </Link>
+            <Link
+              href="tel:+8801862685903"
+              aria-label={t.landing.footerCall}
+              className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 transition hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80 dark:hover:bg-white/10"
+            >
+              <Phone className="size-5" aria-hidden="true" />
             </Link>
           </div>
-          <div className="border-t border-brand-100 pt-4">
-            <p className="text-center">{t.landing.footerCopyright}</p>
-          </div>
+          <p>{t.landing.footerCopyright}</p>
         </div>
       </footer>
     </div>

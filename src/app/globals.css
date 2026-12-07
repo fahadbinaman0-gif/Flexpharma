@@ -102,3 +102,14 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* Trust steps scroll animation (user, 2026-12-06): rows start hidden
+   and reveal as they scroll into view. Reduced-motion users (and any
+   render without the observer) must never be left with hidden steps. */
+@media (prefers-reduced-motion: reduce) {
+  .trust-step {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

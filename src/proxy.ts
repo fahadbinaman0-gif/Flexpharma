@@ -42,6 +42,13 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/auth/callback",
+  // PWA (offline Phase 1): the service worker, the manifest and the
+  // offline fallback page must load with NO session — the browser
+  // fetches them for logged-out visitors too, and the offline page
+  // is exactly what an offline user sees. They carry no data.
+  "/serwist",
+  "/manifest.webmanifest",
+  "/offline",
   // Public invoice PDF: a scanned QR opens the receipt's PDF with no
   // login. The sale's random UUID in the URL is the only key; the
   // route itself returns one sale only, never a list.

@@ -31,7 +31,7 @@ describe("popups and press feedback", () => {
     // not the sale page and not the counter; the invoice page's
     // Back to POS is one tap back to the counter.
     expect(sale).toContain(
-      'redirectWithToast(`/sales/${data}/invoice`, "order-completed")',
+      'redirectWithToast(`/sales/${result.saleId}/invoice`, "order-completed")',
     );
     expect(sale).not.toContain('redirectWithToast(`/sales/${data}`');
     expect(sale).not.toContain("`/pos?sale=${data}`");

@@ -1,16 +1,20 @@
 import Link from "next/link";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
+import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 
 /**
- * Contact page (public). The email and phone below are the project
+ * Contact page (public). The email and phone are the project
  * owner's own contact details — the user approved publishing them
  * here on 2026-11-29 ("he dew"). The email was changed to
  * Flexpharmabd@gmail.com at the user's instruction on 2026-12-02.
  * The phone was changed to 01862685903 at the user's instruction
- * on 2026-12-02. The WhatsApp card was added at the user's
- * instruction on 2026-12-05 — same number (01862685903), which he
- * confirmed is his WhatsApp number. Do not replace them with
- * invented details; if they change, the user says so.
+ * on 2026-12-02. The WhatsApp link was added at the user's
+ * instruction on 2026-12-05 — same number, which he confirmed is
+ * his WhatsApp number. Since 2026-12-06 (user: "number gulo hide
+ * kore sudhu icon diye dew") the page shows icon-only buttons —
+ * the address and the number live only in the links, never as
+ * visible text. Do not replace them with invented details; if they
+ * change, the user says so.
  */
 export default function ContactPage() {
   return (
@@ -21,41 +25,36 @@ export default function ContactPage() {
         anything that is not working? Write or call the team directly.
       </p>
 
-      <div className="mt-8 space-y-4">
+      {/* Icon-only contact buttons (user, 2026-12-06): tapping an
+          icon opens mail, calls, or opens the WhatsApp chat. The
+          labels survive as aria-labels (and hover titles), and the
+          square style matches the footer. */}
+      <div className="mt-8 flex items-center gap-3">
         <a
           href="mailto:Flexpharmabd@gmail.com"
-          className="flex items-center gap-3 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg dark:bg-brand-950"
+          aria-label="Email"
+          title="Email"
+          className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 transition hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80 dark:hover:bg-white/10"
         >
-          <Mail className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
-          <span>
-            <span className="block font-medium">Email</span>
-            <span className="block text-muted-foreground">
-              Flexpharmabd@gmail.com
-            </span>
-          </span>
+          <Mail className="size-5" aria-hidden="true" />
         </a>
         <a
           href="tel:+8801862685903"
-          className="flex items-center gap-3 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg dark:bg-brand-950"
+          aria-label="Phone"
+          title="Phone"
+          className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 transition hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80 dark:hover:bg-white/10"
         >
-          <Phone className="size-5 shrink-0 text-brand-700" aria-hidden="true" />
-          <span>
-            <span className="block font-medium">Phone</span>
-            <span className="block text-muted-foreground">01862685903</span>
-          </span>
+          <Phone className="size-5" aria-hidden="true" />
         </a>
         <a
           href="https://wa.me/8801862685903"
-          className="flex items-center gap-3 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg dark:bg-brand-950"
+          aria-label="WhatsApp"
+          title="WhatsApp"
+          target="_blank"
+          rel="noreferrer"
+          className="flex size-10 items-center justify-center rounded-md bg-[#25D366] text-white shadow-sm transition hover:brightness-110"
         >
-          <MessageCircle
-            className="size-5 shrink-0 text-brand-700"
-            aria-hidden="true"
-          />
-          <span>
-            <span className="block font-medium">WhatsApp</span>
-            <span className="block text-muted-foreground">01862685903</span>
-          </span>
+          <WhatsappIcon className="size-6" />
         </a>
       </div>
 

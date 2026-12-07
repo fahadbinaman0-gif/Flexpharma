@@ -51,6 +51,8 @@ const en = {
     expandSidebar: "Expand sidebar",
     closeMenu: "Close menu",
     language: "Language",
+    offlineBanner:
+      "You're offline — some pages may not load until you're back online.",
     backToDashboard: "Back to dashboard",
     goToDashboardPreview: "Continue to dashboard preview",
     logout: "Log out",
@@ -688,6 +690,33 @@ const en = {
     totalToPay: "Total to pay",
     completingSale: "Completing sale…",
     completeSale: "Complete sale",
+    queueSale: "Queue sale",
+    offlineSaleNote:
+      "You're offline — the stock shown is from your last visit. A sale now will queue here and sync when you're back online.",
+    saleQueued:
+      "Sale queued — it will sync when you're back online.",
+    queuedSales: "Queued sales",
+    queuedShow: "Show queued sales",
+    queuedHide: "Hide queued sales",
+    queuedReceipt: "Receipt",
+    queuedReceiptPending: "Offline receipt",
+    queuedReceiptNote:
+      "Made offline — the final invoice will be available after this sale syncs.",
+    printFailed:
+      "Could not open the print window — take a screenshot of the receipt instead.",
+    queuedPending: "Waiting to sync",
+    queuedSyncing: "Syncing…",
+    queuedFailed: "Needs attention",
+    queuedSynced: "Synced",
+    queuedRetry: "Retry sync",
+    queuedViewInvoice: "View invoice",
+    syncingSales: "Syncing queued sales…",
+    syncNow: "Sync now",
+    syncDone: "Queued sales synced.",
+    syncFailed:
+      "Some queued sales could not sync — check them below.",
+    offlineCatalogNote:
+      "Catalog search needs internet — showing your stocked medicines only.",
     allSales: "All sales",
     noSellableStockStart:
       "No medicine has sellable stock yet. Add a medicine and a batch first — or load the clearly-marked demo data from the",
@@ -726,6 +755,7 @@ const en = {
     primaryMedicinesHeading: "Primary medicines",
     primaryMedicinesNote:
       "The medicines every pharmacy stocks first — tap Add to stock, then fill in your own quantity, batch and price.",
+    primaryMedicinesAllStocked: "All primary medicines are already in stock.",
     outOfStock: "Out of stock",
     showMore: "Show more ({n})",
   },
@@ -979,7 +1009,7 @@ const en = {
     heroTrial: "Start Free Trial",
     heroPricing: "See pricing",
     heroNote:
-      "No card needed to start. Pay by bKash or Nagad when you are ready — no interest, no hidden charges.",
+      "No card needed to start. When you're ready, pay by mobile banking — no interest, no hidden charges.",
     receiptTitle: "POS receipt",
     receiptTotal: "Total",
     receiptFefo: "FEFO — oldest batch sold first",
@@ -989,11 +1019,11 @@ const en = {
       "From a small shop to a busy pharmacy — the same simple app, with real numbers you can check.",
     statMedicines: "DGDA registered medicines",
     statPrice: "Plans start at",
-    statModules: "Modules you control",
+    statModules: "Modules you can control",
     statPlans: "Plans to choose from",
     pricingTitle: "Simple, Transparent Pricing",
     pricingSubtitle:
-      "Every plan starts with a 14-day free trial of the full app. Pay by bKash or Nagad when you are ready — no interest, no late fee, no hidden charge.",
+      "Every plan begins with a 14-day free trial of the full app. When you're ready, pay by mobile banking — no interest, no late fees, no hidden charges.",
     pricingNote: "Early access pricing",
     includedInEveryPlan: "Every plan includes",
     includedInEveryPlanSub:
@@ -1077,19 +1107,17 @@ const en = {
     pricingFeatureLanguages: "Bangla & English interface",
     pricingFeatureRoles: "Staff roles & permissions",
     trustTitle: "Your data stays yours — separate and secure",
-    trustSubtitle: "How Flexpharma handles your pharmacy's data.",
+    trustSubtitle: "See how Flexpharma keeps your pharmacy's data safe at every step.",
     trustSeparateTitle: "Your pharmacy's data stays separate",
     trustSeparateBody:
-      "Each pharmacy sees only its own data. Your stock, sales and customers are never mixed with another pharmacy's.",
+      "Your stock, sales and customers stay in your pharmacy only — never mixed with another's.",
     trustSigninTitle: "Secure sign-in",
-    trustSigninBody:
-      "Every account is protected by secure sign-in, and each user has their own session.",
+    trustSigninBody: "Every account has its own secure sign-in.",
     trustRolesTitle: "Role-based access",
-    trustRolesBody:
-      "Owners, Managers and Staff see only what their role allows, and the owner controls which modules each staff member can use.",
+    trustRolesBody: "Each person sees only what their role allows.",
     trustPricingTitle: "Clear pricing, no hidden charges",
     trustPricingBody:
-      "Pay by bKash or Nagad when you are ready — no interest, no late fee, no hidden charge.",
+      "Pay by mobile banking when you're ready — no hidden charge.",
     midCtaTitle: "Start your free trial today",
     screenshotTitle: "See Flexpharma inside",
     screenshotSubtitle:
@@ -1175,6 +1203,8 @@ const bn: Dictionary = {
     expandSidebar: "সাইডবার বড় করুন",
     closeMenu: "মেনু বন্ধ করুন",
     language: "ভাষা",
+    offlineBanner:
+      "আপনি অফলাইনে আছেন — কিছু পাতা অনলাইনে না ফিরলে লোড হবে না।",
     backToDashboard: "ড্যাশবোর্ডে ফিরুন",
     goToDashboardPreview: "ড্যাশবোর্ড প্রিভিউতে যান",
     logout: "লগ আউট",
@@ -1809,6 +1839,33 @@ const bn: Dictionary = {
     totalToPay: "মোট দিতে হবে",
     completingSale: "বিক্রয় শেষ হচ্ছে…",
     completeSale: "বিক্রয় শেষ করুন",
+    queueSale: "সারিতে রাখুন",
+    offlineSaleNote:
+      "আপনি অফলাইনে আছেন — দেখানো স্টক শেষবারের দেখা। এখন বিক্রি করলে তা এখানে জমা থাকবে, অনলাইনে ফিরলে নিজে নিজে যাবে।",
+    saleQueued:
+      "বিক্রয় সারিতে রাখা হয়েছে — অনলাইনে ফিরলে নিজে নিজে যাবে।",
+    queuedSales: "সারিতে থাকা বিক্রয়",
+    queuedShow: "সারির বিক্রয় দেখান",
+    queuedHide: "সারির বিক্রয় লুকান",
+    queuedReceipt: "রসিদ",
+    queuedReceiptPending: "অফলাইন রসিদ",
+    queuedReceiptNote:
+      "অফলাইনে বানানো হয়েছে — বিক্রয়টি পাঠানো হলে আসল ইনভয়েস পাওয়া যাবে।",
+    printFailed:
+      "প্রিন্ট উইন্ডো খোলা যায়নি — রসিদের স্ক্রিনশট নিন।",
+    queuedPending: "পাঠানোর অপেক্ষায়",
+    queuedSyncing: "পাঠানো হচ্ছে…",
+    queuedFailed: "দেখা দরকার",
+    queuedSynced: "পাঠানো হয়েছে",
+    queuedRetry: "আবার পাঠান",
+    queuedViewInvoice: "ইনভয়েস দেখুন",
+    syncingSales: "সারির বিক্রয় পাঠানো হচ্ছে…",
+    syncNow: "এখন পাঠান",
+    syncDone: "সারির বিক্রয় পাঠানো হয়েছে।",
+    syncFailed:
+      "কিছু সারির বিক্রয় পাঠানো যায়নি — নিচে দেখুন।",
+    offlineCatalogNote:
+      "ক্যাটালগ খুঁজতে ইন্টারনেট লাগে — শুধু আপনার স্টকের ওষুধ দেখাচ্ছে।",
     allSales: "সব বিক্রয়",
     noSellableStockStart:
       "বিক্রয়যোগ্য কোনো ঔষধের স্টক এখনো নেই। আগে ঔষধ ও ব্যাচ যোগ করুন — অথবা কাউন্টার চেষ্টা করতে",
@@ -1847,6 +1904,7 @@ const bn: Dictionary = {
     primaryMedicinesHeading: "প্রাথমিক ওষুধ",
     primaryMedicinesNote:
       "প্রতিটি ফার্মেসিতে প্রথমে যেসব ওষুধ থাকে — Add to stock চাপুন, তারপর নিজের পরিমাণ, ব্যাচ ও দাম লিখুন।",
+    primaryMedicinesAllStocked: "সব প্রাথমিক ওষুধই ইতিমধ্যে স্টকে আছে।",
     outOfStock: "স্টকে নেই",
     showMore: "আরও দেখুন ({n})",
   },
@@ -2097,7 +2155,7 @@ const bn: Dictionary = {
     heroTrial: "ফ্রি ট্রায়াল শুরু করুন",
     heroPricing: "মূল্য দেখুন",
     heroNote:
-      "শুরু করতে কার্ড লাগে না। প্রস্তুত হলে বিকাশ বা নগদে পেমেন্ট করুন — কোনো সুদ নেই, কোনো লুকানো চার্জ নেই।",
+      "শুরু করতে কার্ড লাগে না। প্রস্তুত হলে মোবাইল ব্যাংকিংয়ে নিরাপদে পেমেন্ট করুন — কোনো সুদ নেই, কোনো লুকানো চার্জ নেই।",
     receiptTitle: "POS রসিদ",
     receiptTotal: "মোট",
     receiptFefo: "FEFO — সবচেয়ে পুরনো ব্যাচ আগে বিক্রি হয়",
@@ -2107,11 +2165,11 @@ const bn: Dictionary = {
       "ছোট দোকান থেকে ব্যস্ত ফার্মেসি — একই সহজ অ্যাপ, যাচাই করা যায় এমন আসল সংখ্যাসহ।",
     statMedicines: "DGDA নিবন্ধিত ঔষধ",
     statPrice: "প্ল্যান শুরু",
-    statModules: "আপনার নিয়ন্ত্রণে থাকা মডিউল",
+    statModules: "নিয়ন্ত্রণযোগ্য মডিউল",
     statPlans: "বেছে নেওয়ার প্ল্যান",
     pricingTitle: "সহজ, স্বচ্ছ মূল্য",
     pricingSubtitle:
-      "প্রতিটি প্ল্যান পুরো অ্যাপের ১৪ দিনের ফ্রি ট্রায়াল দিয়ে শুরু হয়। প্রস্তুত হলে বিকাশ বা নগদে পেমেন্ট করুন — কোনো সুদ নেই, কোনো দেরি ফি নেই, কোনো লুকানো চার্জ নেই।",
+      "প্রতিটি প্ল্যান শুরু হয় পুরো অ্যাপের ১৪ দিনের ফ্রি ট্রায়াল দিয়ে। প্রস্তুত হলে মোবাইল ব্যাংকিংয়ে নিরাপদে পেমেন্ট করুন — কোনো সুদ নেই, কোনো দেরি ফি নেই, কোনো লুকানো চার্জ নেই।",
     pricingNote: "আর্লি অ্যাক্সেস মূল্য",
     includedInEveryPlan: "প্রতিটি প্ল্যানে আছে",
     includedInEveryPlanSub:
@@ -2194,19 +2252,16 @@ const bn: Dictionary = {
     pricingFeatureLanguages: "বাংলা ও ইংরেজি ইন্টারফেস",
     pricingFeatureRoles: "কর্মীর ভূমিকা ও অনুমতি",
     trustTitle: "আপনার ডেটা আপনারই থাকে — আলাদা ও নিরাপদ",
-    trustSubtitle: "Flexpharma আপনার ফার্মেসির ডেটা কীভাবে রাখে।",
+    trustSubtitle: "দেখুন, প্রতিটি ধাপে Flexpharma কীভাবে আপনার ফার্মেসির ডেটা নিরাপদ রাখে।",
     trustSeparateTitle: "আপনার ফার্মেসির ডেটা আলাদা থাকে",
     trustSeparateBody:
-      "প্রতিটি ফার্মেসি শুধু নিজের ডেটাই দেখে। আপনার স্টক, বিক্রয় ও কাস্টমার কখনো অন্য ফার্মেসির সঙ্গে মেশে না।",
+      "আপনার স্টক, বিক্রয় ও কাস্টমার শুধু আপনার ফার্মেসিতেই থাকে — অন্য কারো সঙ্গে মেশে না।",
     trustSigninTitle: "নিরাপদ সাইন-ইন",
-    trustSigninBody:
-      "প্রতিটি অ্যাকাউন্ট নিরাপদ সাইন-ইন দিয়ে সুরক্ষিত, আর প্রত্যেক ব্যবহারকারীর নিজের সেশন থাকে।",
+    trustSigninBody: "প্রতিটি অ্যাকাউন্টের নিজের নিরাপদ সাইন-ইন আছে।",
     trustRolesTitle: "ভূমিকাভিত্তিক অ্যাক্সেস",
-    trustRolesBody:
-      "Owner, Manager ও Staff প্রত্যেকে শুধু তাদের ভূমিকা অনুযায়ী যা দেখার, তাই দেখেন, আর Owner নিয়ন্ত্রণ করেন কোন কর্মী কোন মডিউল ব্যবহার করতে পারবে।",
+    trustRolesBody: "প্রত্যেকে শুধু নিজের ভূমিকা অনুযায়ী দেখতে পায়।",
     trustPricingTitle: "স্বচ্ছ মূল্য, কোনো লুকানো চার্জ নেই",
-    trustPricingBody:
-      "প্রস্তুত হলে বিকাশ বা নগদে পেমেন্ট করুন — কোনো সুদ নেই, কোনো দেরি ফি নেই, কোনো লুকানো চার্জ নেই।",
+    trustPricingBody: "প্রস্তুত হলে মোবাইল ব্যাংকিংয়ে পে করুন — কোনো লুকানো চার্জ নেই।",
     midCtaTitle: "আজই আপনার ফ্রি ট্রায়াল শুরু করুন",
     screenshotTitle: "Flexpharma ভেতর থেকে দেখুন",
     screenshotSubtitle: "অ্যাপের আসল স্ক্রিন — ড্যাশবোর্ড, পস, স্টক, মেয়াদ সতর্কতা, রিপোর্ট ও খরচ।",

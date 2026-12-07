@@ -45,14 +45,23 @@ describe("public pages (phase 8)", () => {
     }
   });
 
-  it("contact page offers WhatsApp on the same business number", () => {
+  it("contact page shows icon-only contact buttons (number and email hidden)", () => {
     const text = readFileSync(
       join(__dirname, "../../src/app/(public)/contact/page.tsx"),
       "utf8",
     );
+    // The links still work — the address and the number live only
+    // in them now (user, 2026-12-06: hide the numbers, icons only).
+    expect(text).toContain("mailto:Flexpharmabd@gmail.com");
+    expect(text).toContain("tel:+8801862685903");
     expect(text).toContain("https://wa.me/8801862685903");
-    expect(text).toContain("WhatsApp");
-    expect(text).toContain("01862685903");
+    expect(text).toContain("WhatsappIcon");
+    expect(text).toContain('aria-label="Email"');
+    expect(text).toContain('aria-label="Phone"');
+    expect(text).toContain('aria-label="WhatsApp"');
+    // No visible number or email text, and no generic chat bubble.
+    expect(text).not.toContain(">01862685903<");
+    expect(text).not.toContain("MessageCircle");
   });
 
   it("claims no DGDA approval or Shariah certification anywhere", () => {

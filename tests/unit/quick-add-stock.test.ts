@@ -266,7 +266,7 @@ describe("quick add to stock wiring (static checks only)", () => {
     // Every search shows the out-of-stock rows, not only searches
     // with no direct match: the hook takes the stocked list, not a
     // direct-match count.
-    expect(pos).toContain("useCatalogMatchesForStock(query, sellable)");
+    expect(pos).toContain("useCatalogMatchesForStock(query, sellable, online)");
     expect(pos).toContain("useCatalogMatchesForStock(\n    browseQuery,");
     expect(pos).toContain("stockSection(\n                  quickStockMatches,");
     expect(pos).toContain("stockSection(\n                          browseStockMatches,");
@@ -396,8 +396,10 @@ describe("saved stock stops reading as out of stock, and a blocked save says so"
 describe("POS search: one letter works, generic searches rank big brands first, rest load gradually", () => {
   it("the catalog lookup runs from a single letter, and the alternatives derive from its rows", () => {
     const pos = read("src/components/sales/pos-screen.tsx");
-    // The catalog lookup still gates on one letter in its effect.
-    expect(pos).toContain("if (trimmed.length < 1) return;");
+    // The catalog lookup still gates on one letter in its effect
+    // (and skips entirely while offline — the counter shows only
+    // its stocked medicines then).
+    expect(pos).toContain("if (trimmed.length < 1 || !online) return;");
     expect(pos).toContain("term.trim().length >= 1");
     // The alternatives no longer run their own lookup (and its own
     // gate) — they derive from the catalog rows, gated the same way

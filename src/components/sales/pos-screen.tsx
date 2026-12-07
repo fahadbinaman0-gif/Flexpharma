@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CircleAlert, Minus, PackagePlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, CircleAlert, Minus, PackagePlus, Pencil, Pill, Plus, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { PosMedicineEditDialog } from "@/components/sales/pos-medicine-edit-dialog";
+import { QueuedSaleReceipt } from "@/components/sales/queued-sale-receipt";
 import { AddStockDialog } from "@/components/medicines/add-stock-button";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
@@ -33,6 +36,18 @@ import {
 import { createSaleAction } from "@/lib/server/sale-actions";
 import { searchCatalogForStockAction } from "@/lib/server/catalog-actions";
 import { searchCustomersAction } from "@/lib/server/customer-actions";
+import {
+  enqueueSale,
+  listQueuedSales,
+  updateQueuedSale,
+  type QueuedSale,
+} from "@/lib/offline/db";
+import {
+  refreshCustomersCache,
+  searchCustomersOffline,
+  syncQueuedSales,
+  useOnlineStatus,
+} from "@/lib/offline/sync";
 import type {
   BranchRow,
   MedicineCatalogRow,
@@ -104,19 +119,23 @@ function useSameGenericAlternatives(
 function useCatalogMatchesForStock(
   term: string,
   sellable: SellableMedicine[],
+  online: boolean,
 ): MedicineCatalogRow[] {
   const [rows, setRows] = useState<MedicineCatalogRow[]>([]);
   const requestId = useRef(0);
   useEffect(() => {
     const trimmed = term.trim();
-    if (trimmed.length < 1) return;
+    // Offline the catalog lookup cannot run: the counter still sees
+    // its stocked medicines (in-memory search), just no "not in
+    // stock" rows. The caller shows the offline note instead.
+    if (trimmed.length < 1 || !online) return;
     const id = ++requestId.current;
     const handle = setTimeout(async () => {
       const found = await searchCatalogForStockAction(trimmed);
       if (requestId.current === id) setRows(found);
     }, 250);
     return () => clearTimeout(handle);
-  }, [term, sellable]);
+  }, [term, sellable, online]);
   return term.trim().length >= 1
     ? rows.filter((entry) => !catalogRowIsStocked(entry, sellable))
     : [];
@@ -180,12 +199,43 @@ export function PosScreen({
 }) {
   const { t } = useLanguage();
   const router = useRouter();
+  // Offline counter (Phases 2–3): the same hook the banner uses, so
+  // the screen and the banner never disagree about the connection.
+  const online = useOnlineStatus();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    crypto.randomUUID(),
+  );
+  // The queued sale whose offline receipt is open (a sale queued
+  // offline has no server invoice yet, so the receipt is what the
+  // customer sees — it opens right after queueing, like the online
+  // sale opening its invoice).
+  const [receiptSale, setReceiptSale] = useState<QueuedSale | null>(null);
+  // Sales queued while offline, newest first — loaded from IndexedDB
+  // on mount and refreshed after every queue or sync run.
+  const [queued, setQueued] = useState<QueuedSale[]>([]);
+  // The queued list folds away behind the arrow in its corner
+  // (user, 2026-12-06): the counter stays short once the sales
+  // have synced. The header with the count always stays visible.
+  const [queuedCollapsed, setQueuedCollapsed] = useState(false);
+  // One-line sync status under the counter ("Sale queued…",
+  // "Queued sales synced.", or the failure note). Cleared on the
+  // next submit.
+  const [syncNote, setSyncNote] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  // Guards the sync run: the online effect fires on mount and on
+  // every reconnect, and Retry taps it again — two runs at once
+  // would send the same queued sale twice (the RPC's idempotency
+  // key would still record it once, but the second run is wasted).
+  const syncRunning = useRef(false);
   const [query, setQuery] = useState("");
   const [browseOpen, setBrowseOpen] = useState(false);
   const [browseQuery, setBrowseQuery] = useState("");
+  // The Primary medicines dialog: the 40 essentials live behind a
+  // button, not a long inline list — the user (2026-12-06) asked
+  // for it up top, next to Add medicine, so the POS stays short.
+  const [primaryOpen, setPrimaryOpen] = useState(false);
   // How many out-of-stock catalog rows each search box shows: 8 at
   // first, +10 per "Show more" tap. Reset in the input's onChange
   // so a new term starts folded again.
@@ -234,6 +284,7 @@ export function PosScreen({
     control,
     handleSubmit,
     setValue,
+    reset,
     formState: { errors },
   } = useForm<SaleFormValues>({
     resolver: zodResolver(saleSchema),
@@ -356,10 +407,11 @@ export function PosScreen({
 
   // Catalog rows for the one-tap add to stock, for both search boxes:
   // every search shows the medicines the counter does not stock.
-  const quickStockMatches = useCatalogMatchesForStock(query, sellable);
+  const quickStockMatches = useCatalogMatchesForStock(query, sellable, online);
   const browseStockMatches = useCatalogMatchesForStock(
     browseQuery,
     sellable,
+    online,
   );
 
   // Same-medicine alternatives for both search boxes: only when the
@@ -698,10 +750,75 @@ export function PosScreen({
     const term = customerQuery.trim();
     if (term.length < 2) return;
     const handle = setTimeout(async () => {
-      setCustomerResults(await searchCustomersAction(term));
+      // Offline the picker reads the customer snapshot cached while
+      // online; manual name/phone entry always works too.
+      setCustomerResults(
+        online
+          ? await searchCustomersAction(term)
+          : await searchCustomersOffline(term),
+      );
     }, 300);
     return () => clearTimeout(handle);
-  }, [customerQuery]);
+  }, [customerQuery, online]);
+
+  // One sync run: send every pending/failed queued sale, oldest
+  // first, then refresh the list and the counter's server data.
+  const runSync = useCallback(async () => {
+    if (!navigator.onLine || syncRunning.current) return;
+    syncRunning.current = true;
+    setSyncing(true);
+    try {
+      const summary = await syncQueuedSales();
+      setQueued(await listQueuedSales());
+      if (summary.attempted === 0) return;
+      if (summary.failed > 0) {
+        setSyncNote(t.pos.syncFailed);
+        toast.error(t.pos.syncFailed);
+      } else if (summary.synced > 0) {
+        setSyncNote(t.pos.syncDone);
+        toast.success(t.pos.syncDone);
+        router.refresh();
+      }
+    } finally {
+      syncRunning.current = false;
+      setSyncing(false);
+    }
+  }, [router, t]);
+
+  // Load the queue on mount; while online, refresh the customer
+  // snapshot and sync anything the counter queued offline. Runs
+  // again on every reconnect (the `online` flip).
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setQueued(await listQueuedSales());
+      if (cancelled || !navigator.onLine) return;
+      await refreshCustomersCache();
+      if (!cancelled) await runSync();
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [online, runSync]);
+
+  // The 'online' event sometimes never fires for an installed PWA
+  // that was opened offline, so a queued sale can sit "Waiting to
+  // sync" forever even with the network back (seen live 2026-12-06:
+  // two sales queued at 11:11, still waiting at 11:12 with signal
+  // showing). While anything is pending or failed, re-check every
+  // 20 seconds — the sync itself is idempotent, so a re-check costs
+  // nothing when there is nothing to send.
+  useEffect(() => {
+    const hasPending = queued.some(
+      (row) => row.status === "pending" || row.status === "failed",
+    );
+    if (!hasPending) return;
+    const handle = setInterval(() => {
+      if (navigator.onLine) void runSync();
+    }, 20000);
+    return () => clearInterval(handle);
+  }, [queued, runSync]);
 
   function pickCustomer(customer: PickedCustomer) {
     setPickedCustomer(customer);
@@ -711,6 +828,17 @@ export function PosScreen({
     setCustomerQuery("");
     setCustomerResults([]);
   }
+
+  // Retry one failed queued sale: back to pending, then run the
+  // sync at once (the effect only fires on reconnect).
+  const retryQueuedSale = useCallback(
+    async (key: string) => {
+      await updateQueuedSale(key, { status: "pending", error: null });
+      setQueued(await listQueuedSales());
+      await runSync();
+    },
+    [runSync],
+  );
 
   function clearCustomer() {
     setPickedCustomer(null);
@@ -765,6 +893,61 @@ export function PosScreen({
 
   const onSubmit = (values: SaleFormValues) => {
     setError(null);
+    setSyncNote(null);
+    // Offline the sale cannot reach the server, so it queues in
+    // IndexedDB instead of failing: the counter keeps selling, the
+    // cart clears for the next customer, and the sync run sends it
+    // when the network is back. The idempotency key is the queue
+    // key, so the sale is recorded exactly once however often the
+    // sync retries. The cart totals here are display only — the
+    // server recomputes every price and total at the sync.
+    if (!online) {
+      startTransition(async () => {
+        const queuedSale = await enqueueSale({
+          idempotencyKey,
+          branchId: values.branchId,
+          items: values.items.map((item) => {
+            const entry = priceByMedicine.get(item.medicineId);
+            return {
+              medicineId: item.medicineId,
+              quantity: Number(item.quantity),
+              brandName: entry
+                ? medicineDisplayName(
+                    entry.medicine.brand_name,
+                    entry.medicine.strength,
+                  )
+                : "",
+              unitPrice: entry ? entry.unitPrice : 0,
+            };
+          }),
+          discount: Number(values.discount),
+          paymentMethod: values.paymentMethod,
+          paidAmount: paid,
+          customerName: values.customerName ?? "",
+          customerPhone: values.customerPhone ?? "",
+          customerId: values.customerId ?? null,
+          total,
+          queuedAt: Date.now(),
+        });
+        setQueued((prev) => [queuedSale, ...prev]);
+        setSyncNote(t.pos.saleQueued);
+        // Loud confirmation: the note under the form is easy to
+        // miss at the counter — the sale must read as done.
+        toast.success(t.pos.saleQueued);
+        // Open the offline receipt at once, like the online sale
+        // opens its invoice — the customer gets their bill now,
+        // not after the sync.
+        setReceiptSale(queuedSale);
+        // Fresh key and an empty cart for the next customer.
+        setIdempotencyKey(crypto.randomUUID());
+        reset();
+        setPickedCustomer(null);
+        setCustomerQuery("");
+        setCustomerResults([]);
+        setReceivedStr("");
+      });
+      return;
+    }
     startTransition(async () => {
       const formData = new FormData();
       formData.set("branchId", values.branchId);
@@ -830,6 +1013,16 @@ export function PosScreen({
                     </Link>
                   </Button>
                 ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+                  onClick={() => setPrimaryOpen(true)}
+                >
+                  <Pill aria-hidden="true" />
+                  {t.pos.primaryMedicinesHeading}
+                </Button>
               </span>
             </div>
             <div className="relative">
@@ -923,24 +1116,13 @@ export function PosScreen({
                   quickVisible,
                   () => setQuickVisible((v) => v + 10),
                 )}
+                {!online && query.trim().length >= 1 ? (
+                  <p className="px-2 pt-2 text-xs text-muted-foreground">
+                    {t.pos.offlineCatalogNote}
+                  </p>
+                ) : null}
               </>
             )}
-            {/* Primary medicines, only with no search typed: the
-              fast-moving essentials this pharmacy does not sell
-              yet, in front of the counter from the start. It sits
-              outside the no-match block above on purpose — a new
-              pharmacy with nothing stocked shows "no match" there,
-              and this is exactly the list it needs. */}
-            {query.trim() === ""
-              ? stockSection(
-                  primaryNotStocked,
-                  false,
-                  primaryVisible,
-                  () => setPrimaryVisible((v) => v + 10),
-                  t.pos.primaryMedicinesHeading,
-                  t.pos.primaryMedicinesNote,
-                )
-              : null}
             {browseOpen ? (
               <div
                 className="fixed inset-0 z-50"
@@ -1061,7 +1243,58 @@ export function PosScreen({
                           browseVisible,
                           () => setBrowseVisible((v) => v + 10),
                         )}
+                        {!online && browseQuery.trim().length >= 1 ? (
+                          <p className="px-2 pt-2 text-xs text-muted-foreground">
+                            {t.pos.offlineCatalogNote}
+                          </p>
+                        ) : null}
                       </>
+                    )}
+                  </ul>
+                </div>
+              </div>
+            ) : null}
+            {primaryOpen ? (
+              <div
+                className="fixed inset-0 z-50"
+                role="dialog"
+                aria-modal="true"
+                aria-label={t.pos.primaryMedicinesHeading}
+              >
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setPrimaryOpen(false)}
+                  className="absolute inset-0 cursor-default bg-black/40"
+                />
+                <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[80vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
+                  <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+                    <h2 className="text-base font-semibold">
+                      {t.pos.primaryMedicinesHeading}
+                    </h2>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setPrimaryOpen(false)}
+                    >
+                      {t.pos.browseMedicineDone}
+                    </Button>
+                  </div>
+                  <ul className="flex-1 divide-y overflow-y-auto px-4">
+                    {primaryNotStocked.length === 0 ? (
+                      <li className="py-4 text-sm text-muted-foreground">
+                        {t.pos.primaryMedicinesAllStocked}
+                      </li>
+                    ) : (
+                      stockSection(
+                        primaryNotStocked,
+                        true,
+                        primaryVisible,
+                        () => setPrimaryVisible((v) => v + 10),
+                        t.pos.primaryMedicinesHeading,
+                        t.pos.primaryMedicinesNote,
+                      )
                     )}
                   </ul>
                 </div>
@@ -1333,7 +1566,9 @@ export function PosScreen({
               className="w-full"
               disabled={isPending || !canComplete}
             >
-              {isPending ? t.pos.completingSale : `${t.pos.completeSale} · ${formatBDT(total)}`}
+              {isPending
+                ? t.pos.completingSale
+                : `${online ? t.pos.completeSale : t.pos.queueSale} · ${formatBDT(total)}`}
             </Button>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {t.pos.fullPaymentNote}
@@ -1342,6 +1577,154 @@ export function PosScreen({
         </Card>
       </div>
       </form>
+      {receiptSale ? (
+        <QueuedSaleReceipt
+          sale={receiptSale}
+          branchName={
+            branches.find((b) => b.id === receiptSale.branchId)?.name ?? ""
+          }
+          onClose={() => setReceiptSale(null)}
+        />
+      ) : null}
+      {!online ? (
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-900">
+          {t.pos.offlineSaleNote}
+        </p>
+      ) : null}
+      {syncing ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          {t.pos.syncingSales}
+        </p>
+      ) : syncNote ? (
+        <p className="mt-4 text-sm text-muted-foreground">{syncNote}</p>
+      ) : null}
+      {queued.length > 0 ? (
+        <Card className="mt-4">
+          <CardContent className="space-y-3 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">
+                {t.pos.queuedSales}
+                {queued.filter(
+                  (row) => row.status === "pending" || row.status === "failed",
+                ).length > 0
+                  ? ` · ${queued.filter((row) => row.status === "pending" || row.status === "failed").length}`
+                  : ""}
+              </p>
+              {queued.some(
+                (row) => row.status === "pending" || row.status === "failed",
+              ) ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={syncing}
+                  onClick={() => void runSync()}
+                >
+                  {syncing ? t.pos.syncingSales : t.pos.syncNow}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-label={
+                  queuedCollapsed ? t.pos.queuedShow : t.pos.queuedHide
+                }
+                onClick={() => setQueuedCollapsed((v) => !v)}
+              >
+                {queuedCollapsed ? (
+                  <ChevronDown aria-hidden="true" />
+                ) : (
+                  <ChevronUp aria-hidden="true" />
+                )}
+              </Button>
+            </div>
+            {queuedCollapsed ? null : (
+            <ul className="divide-y">
+              {queued.map((row) => (
+                <li key={row.idempotencyKey} className="space-y-1 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium">
+                      {row.items
+                        .slice(0, 2)
+                        .map((item) => item.brandName)
+                        .join(", ")}
+                      {row.items.length > 2
+                        ? ` +${row.items.length - 2}`
+                        : ""}
+                    </span>
+                    <span className="text-sm font-semibold">
+                      {formatBDT(row.total)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(row.queuedAt).toLocaleString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                    <Badge
+                      variant={
+                        row.status === "failed"
+                          ? "destructive"
+                          : row.status === "synced"
+                            ? "default"
+                            : "secondary"
+                      }
+                    >
+                      {row.status === "pending"
+                        ? t.pos.queuedPending
+                        : row.status === "syncing"
+                          ? t.pos.queuedSyncing
+                          : row.status === "failed"
+                            ? t.pos.queuedFailed
+                            : t.pos.queuedSynced}
+                    </Badge>
+                  </div>
+                  {row.status === "failed" && row.error ? (
+                    <p className="text-xs leading-relaxed text-destructive">
+                      {row.error}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    {row.status === "failed" || row.status === "syncing" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void retryQueuedSale(row.idempotencyKey)}
+                      >
+                        {t.pos.queuedRetry}
+                      </Button>
+                    ) : null}
+                    {row.status === "pending" || row.status === "failed" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setReceiptSale(row)}
+                      >
+                        {t.pos.queuedReceipt}
+                      </Button>
+                    ) : null}
+                    {row.status === "synced" && row.syncedSaleId ? (
+                      <Button type="button" variant="secondary" size="sm" asChild>
+                        <Link href={`/sales/${row.syncedSaleId}/invoice`}>
+                          {t.pos.queuedViewInvoice}
+                        </Link>
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
       {editingMedicine ? (
         <PosMedicineEditDialog
           key={editingMedicine.medicine.id}

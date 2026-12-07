@@ -162,6 +162,7 @@ export type StockMovementRow = {
   medicine_id: string;
   type: StockMovementType;
   qty_change: number;
+  allow_negative: boolean;
   reference_type: string | null;
   reference_id: string | null;
   note: string | null;
@@ -598,7 +599,7 @@ export type Database = {
           Partial<
             Pick<
               StockMovementRow,
-              "reference_type" | "reference_id" | "note" | "created_by"
+              "reference_type" | "reference_id" | "note" | "created_by" | "allow_negative"
             >
           >;
         Update: never;
@@ -979,6 +980,7 @@ export type Database = {
           p_customer_phone?: string | null;
           p_idempotency_key?: string | null;
           p_customer_id?: string | null;
+          p_allow_negative?: boolean;
         };
         Returns: string;
       };

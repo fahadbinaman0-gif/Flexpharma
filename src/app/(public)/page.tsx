@@ -21,6 +21,7 @@ import {
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Carousel } from "@/components/landing/carousel";
+import { TrustSteps } from "@/components/landing/trust-steps";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { getPublicCatalogCount } from "@/lib/server/catalog";
 import { formatBDTNumber } from "@/lib/money";
@@ -299,24 +300,24 @@ export default async function LandingPage() {
 
   const trustItems = [
     {
-      icon: ShieldCheck,
       title: t.landing.trustSeparateTitle,
       body: t.landing.trustSeparateBody,
+      icon: <ShieldCheck className="size-7" aria-hidden="true" />,
     },
     {
-      icon: Lock,
       title: t.landing.trustSigninTitle,
       body: t.landing.trustSigninBody,
+      icon: <Lock className="size-7" aria-hidden="true" />,
     },
     {
-      icon: Users,
       title: t.landing.trustRolesTitle,
       body: t.landing.trustRolesBody,
+      icon: <Users className="size-7" aria-hidden="true" />,
     },
     {
-      icon: Wallet,
       title: t.landing.trustPricingTitle,
       body: t.landing.trustPricingBody,
+      icon: <Wallet className="size-7" aria-hidden="true" />,
     },
   ];
 
@@ -477,19 +478,19 @@ export default async function LandingPage() {
         <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
           {t.landing.includedInEveryPlanSub}
         </p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-3">
           {includedFeatures.map((label) => (
             <li
               key={label}
-              className="flex items-center gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+              className="flex items-center gap-2.5 rounded-xl border border-brand-100 bg-white p-3 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] sm:gap-3 sm:p-4 dark:bg-brand-950"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 sm:size-8">
                 <Check
-                  className="size-4 shrink-0"
+                  className="size-3.5 shrink-0 sm:size-4"
                   aria-hidden="true"
                 />
               </span>
-              <span className="text-sm font-medium">{label}</span>
+              <span className="text-[13px] font-medium sm:text-sm">{label}</span>
             </li>
           ))}
         </ul>
@@ -508,7 +509,7 @@ export default async function LandingPage() {
       <section className="mt-6 rounded-[2rem] bg-brand-50/70 px-6 py-12 sm:px-10">
         <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:items-center">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">
+            <h2 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">
               {t.landing.statsTitle}
             </h2>
             <p className="mt-3 text-muted-foreground">
@@ -815,36 +816,20 @@ export default async function LandingPage() {
       </section>
 
       {/* Trust & security — only verified facts: separate data, secure
-          sign-in, role-based access, clear pricing. */}
-      <section className="mt-16">
-        <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
-          {t.landing.trustTitle}
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-          {t.landing.trustSubtitle}
-        </p>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {trustItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="flex items-start gap-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{item.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {item.body}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+          sign-in, role-based access, clear pricing. Styled like the
+          TechTwist infographic the user sent (2026-12-06), rendered
+          by <TrustSteps />: a rich brand-gradient panel with flowing
+          white wave ribbons, a winding dotted S-path, and white pill
+          cards alternating left/right, each with a glossy brand icon
+          circle, a pointer triangle toward the path, and a big STEP
+          01–04 label. Scroll animation (user, 2026-12-06 21:02):
+          steps reveal one by one as you scroll down, the dotted line
+          grows to join them, and scrolling back up reverses it. */}
+      <TrustSteps
+        title={t.landing.trustTitle}
+        subtitle={t.landing.trustSubtitle}
+        items={trustItems}
+      />
 
       {/* How the trial works. */}
       <section className="mt-16">
