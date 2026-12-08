@@ -229,6 +229,49 @@ export async function addBatchAction(
 }
 
 /**
+ * Last selling price of a medicine (user, 2026-12-08): when the
+ * catalog has no price, the Add stock dialog pre-fills the selling
+ * price from the pharmacy's own latest batch of the same medicine,
+ * so the shopkeeper only changes it when the market price moved.
+ * Returns null when the medicine was never stocked. Read-only, but
+ * still behind the inventory permission — the dialog only opens
+ * for people who may add stock.
+ */
+export async function getLastSellingPriceAction({
+  medicineId,
+  catalogId,
+}: {
+  medicineId?: string;
+  catalogId?: string;
+}): Promise<number | null> {
+  if (!isSupabaseConfigured()) return null;
+  const ctx = await requirePermission("inventory.manage");
+  let resolvedId: string | null = null;
+  if (typeof medicineId === "string" && medicineId !== "") {
+    const medicine = await getMedicine(medicineId);
+    if (!medicine) return null;
+    resolvedId = medicine.id;
+  } else if (typeof catalogId === "string" && catalogId !== "") {
+    const entry = await getCatalogEntry(catalogId);
+    if (!entry) return null;
+    const keys = await listMedicineKeys();
+    resolvedId = findCatalogMedicineId(entry, keys);
+  }
+  if (!resolvedId) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("inventory_batches")
+    .select("selling_price")
+    .eq("organization_id", ctx.organization.id)
+    .eq("medicine_id", resolvedId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data.selling_price;
+}
+
+/**
  * Quick add to stock (2026-12-03): one tap on a catalog row — POS,
  * catalog or Directory — and the medicine lands in stock with the
  * batch from this form. When the catalog row is not in the pharmacy

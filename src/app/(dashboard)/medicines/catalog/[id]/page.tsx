@@ -9,9 +9,11 @@ import { AddStockButton } from "@/components/medicines/add-stock-button";
 import { addCatalogMedicineFormAction } from "@/lib/server/catalog-actions";
 import {
   catalogAlreadyAdded,
+  findCatalogMedicineId,
   getCatalogEntry,
   listMedicineKeys,
 } from "@/lib/server/catalog";
+import { getMedicine } from "@/lib/server/inventory";
 import { listDirectoryBrandVariants } from "@/lib/server/directory";
 import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
 import { canPerformForOrg } from "@/lib/server/module-access";
@@ -34,6 +36,14 @@ export default async function CatalogDetailPage({
   if (!entry) notFound();
   const keys = await listMedicineKeys();
   const added = catalogAlreadyAdded(entry, keys);
+  // Pack size lives only on the pharmacy's own medicine row (the
+  // owner types it when adding the medicine) — the shared catalog
+  // has no pack-size column, and BDMedData ships none. Show it when
+  // this catalog row is already in the pharmacy, "—" otherwise.
+  const ownMedicineId = findCatalogMedicineId(entry, keys);
+  const ownMedicine = ownMedicineId
+    ? await getMedicine(ownMedicineId)
+    : null;
   // Other strengths and forms of the same brand (directory
   // migration 0035) — the "also available as" list on a MedEx
   // brand page. The current row is left out.
@@ -87,6 +97,10 @@ export default async function CatalogDetailPage({
       value:
         entry.retail_price === null ? "—" : formatBDT(entry.retail_price),
     },
+    // Pack size & per-piece price (Patient Aid video, 2026-12-08):
+    // the unit price above is one single unit; the pack size card
+    // next to it says how many units the pack holds, when known.
+    { label: t.inventory.packSize, value: ownMedicine?.pack_size ?? "—" },
     { label: t.catalog.sourceRef, value: entry.source_ref ?? "—" },
   ];
 
@@ -107,6 +121,15 @@ export default async function CatalogDetailPage({
               </form>
             ) : null}
             <AddStockButton entry={entry} canAddStock={canAddStock} />
+            {entry.generic_name ? (
+              <Button variant="secondary" asChild>
+                <Link
+                  href={`/directory/generics/${encodeURIComponent(entry.generic_name)}`}
+                >
+                  {t.catalog.otherBrands}
+                </Link>
+              </Button>
+            ) : null}
             <Button variant="secondary" asChild>
               <Link href="/medicines/catalog">{t.catalog.backToCatalog}</Link>
             </Button>

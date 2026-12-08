@@ -16,7 +16,10 @@ import {
   quickAddStockSchema,
   type QuickAddStockValues,
 } from "@/lib/validation/inventory";
-import { quickAddStockAction } from "@/lib/server/inventory-actions";
+import {
+  getLastSellingPriceAction,
+  quickAddStockAction,
+} from "@/lib/server/inventory-actions";
 
 /**
  * The medicine a stock dialog works on: a catalog row (POS search,
@@ -75,6 +78,8 @@ export function AddStockDialog({
     handleSubmit,
     reset,
     control,
+    setValue,
+    getValues,
     formState: { errors, isSubmitted },
   } = useForm<QuickAddStockValues>({
     resolver: zodResolver(quickAddStockSchema),
@@ -100,6 +105,24 @@ export function AddStockDialog({
         entry.retail_price === null ? "" : String(entry.retail_price),
       quantity: "",
     });
+    // No catalog price: pre-fill the selling price from the
+    // pharmacy's own latest batch (user, 2026-12-08) — only while
+    // the field is still empty, so a typed price is never
+    // overwritten, and only while this dialog is still open.
+    if (entry.retail_price === null) {
+      let cancelled = false;
+      getLastSellingPriceAction({
+        medicineId,
+        catalogId: entry.id,
+      }).then((price) => {
+        if (cancelled || price === null) return;
+        if (String(getValues("sellingPrice") ?? "") !== "") return;
+        setValue("sellingPrice", String(price));
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 

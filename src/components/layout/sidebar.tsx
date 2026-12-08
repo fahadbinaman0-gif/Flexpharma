@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/navigation";
+import { LogoutButton } from "@/components/layout/logout-button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 
@@ -143,6 +144,24 @@ export function Sidebar({
           collapsed={collapsed}
         />
       </div>
+      {/*
+        Log out lives here for Manager and Staff (user, 2026-12-08)
+        — they cannot open Settings, where the Owner signs out, so
+        without this they would have no way out at all. Owners never
+        see it here; their sign-out is in Settings. No permission list
+        means show it: logging out must always be reachable.
+      */}
+      {!allowedPermissions?.includes("settings.manage") ? (
+        <div className={collapsed ? "flex justify-center px-2" : "px-3"}>
+          <LogoutButton
+            showLabel={!collapsed}
+            className={cn(
+              "gap-3 rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              collapsed ? "p-2.5" : "w-full px-3 py-2.5",
+            )}
+          />
+        </div>
+      ) : null}
       {collapsed ? null : (
         <p className="px-6 text-xs leading-relaxed text-muted-foreground">
           Flexpharma · v0.2.0

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -7,7 +8,9 @@ import { cn } from "@/lib/utils";
  * KPI card — one headline figure with an icon, an optional
  * month-over-month trend badge, and a muted sub-line. The trend is
  * null when there is no previous value to compare against (a new
- * pharmacy's first sale is not "+infinity %").
+ * pharmacy's first sale is not "+infinity %"). With href, the whole
+ * card is a link (user, 2026-12-08: the dashboard low-stock card
+ * opens the low-stock list).
  */
 export function KpiCard({
   icon: Icon,
@@ -17,6 +20,7 @@ export function KpiCard({
   trendLabel,
   subtext,
   danger = false,
+  href,
 }: {
   icon: LucideIcon;
   label: string;
@@ -25,9 +29,10 @@ export function KpiCard({
   trendLabel?: string;
   subtext: string;
   danger?: boolean;
+  href?: string;
 }) {
-  return (
-    <Card>
+  const card = (
+    <Card className={href ? "h-full transition-shadow hover:shadow-md" : undefined}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <span className="text-sm font-medium text-muted-foreground">
           {label}
@@ -74,5 +79,15 @@ export function KpiCard({
         </p>
       </CardContent>
     </Card>
+  );
+  if (!href) return card;
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+    >
+      {card}
+    </Link>
   );
 }

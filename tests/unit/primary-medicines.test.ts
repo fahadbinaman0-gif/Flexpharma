@@ -174,6 +174,16 @@ describe("primary medicines wiring (static)", () => {
     expect(posScreen).toContain("t.pos.primaryMedicinesNote");
   });
 
+  it("the dialog heading appears once, not repeated in the body", () => {
+    const posScreen = read("src/components/sales/pos-screen.tsx");
+    // The heading is used three times, all outside the list body:
+    // the button that opens the dialog, the dialog's aria-label and
+    // its <h2>. The body must not repeat it a fourth time (user,
+    // 2026-12-08).
+    const hits = posScreen.split("t.pos.primaryMedicinesHeading").length - 1;
+    expect(hits).toBe(3);
+  });
+
   it("the dictionary carries the heading, note and all-stocked line in both languages", () => {
     const dictionary = read("src/lib/i18n/dictionary.ts");
     expect(dictionary).toContain("primaryMedicinesHeading");

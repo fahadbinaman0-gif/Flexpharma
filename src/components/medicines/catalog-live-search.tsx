@@ -14,6 +14,11 @@ import {
   addCatalogMedicineFormAction,
   searchCatalogAction,
 } from "@/lib/server/catalog-actions";
+import {
+  getCachedSearch,
+  searchCacheKey,
+  setCachedSearch,
+} from "@/lib/search-cache";
 import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
 
 type CatalogSystem = MedicineCatalogRow["system"];
@@ -68,6 +73,19 @@ export function CatalogLiveSearch({
     const key = `${query.trim()}|${system ?? ""}`;
     if (key === lastSearched.current) return;
     if (query.trim() === "") return;
+    // A repeated search answers at once from the client cache —
+    // no debounce wait, no server round trip.
+    const cacheKey = searchCacheKey("catalog", key);
+    const cached = getCachedSearch<CatalogResult[]>(cacheKey);
+    if (cached) {
+      // requestAnimationFrame: the repo lint forbids setState
+      // synchronously inside an effect; one frame is invisible.
+      const frame = requestAnimationFrame(() => {
+        lastSearched.current = key;
+        setResults(cached);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
     const handle = setTimeout(() => {
       const id = ++requestId.current;
       setIsSearching(true);
@@ -76,6 +94,7 @@ export function CatalogLiveSearch({
           // A slower earlier request must not overwrite newer results.
           if (id !== requestId.current) return;
           lastSearched.current = key;
+          setCachedSearch(cacheKey, rows);
           setResults(rows);
         })
         .finally(() => {

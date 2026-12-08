@@ -249,6 +249,7 @@ export default async function DashboardPage() {
               value={String(lowStockCount)}
               trend={null}
               danger={lowStockCount > 0}
+              href="/inventory?status=attention"
               subtext={
                 stockSummary
                   ? t.dashboard.lowStockSub

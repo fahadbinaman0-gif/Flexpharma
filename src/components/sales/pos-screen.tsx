@@ -35,6 +35,11 @@ import {
 } from "@/lib/validation/sales";
 import { createSaleAction } from "@/lib/server/sale-actions";
 import { searchCatalogForStockAction } from "@/lib/server/catalog-actions";
+import {
+  getCachedSearch,
+  searchCacheKey,
+  setCachedSearch,
+} from "@/lib/search-cache";
 import { searchCustomersAction } from "@/lib/server/customer-actions";
 import {
   enqueueSale,
@@ -129,10 +134,23 @@ function useCatalogMatchesForStock(
     // its stocked medicines (in-memory search), just no "not in
     // stock" rows. The caller shows the offline note instead.
     if (trimmed.length < 1 || !online) return;
+    // A repeated search answers at once from the client cache —
+    // no debounce wait, no server round trip.
+    const cacheKey = searchCacheKey("pos-stock", trimmed);
+    const cached = getCachedSearch<MedicineCatalogRow[]>(cacheKey);
+    if (cached) {
+      // requestAnimationFrame: the repo lint forbids setState
+      // synchronously inside an effect; one frame is invisible.
+      const frame = requestAnimationFrame(() => setRows(cached));
+      return () => cancelAnimationFrame(frame);
+    }
     const id = ++requestId.current;
     const handle = setTimeout(async () => {
       const found = await searchCatalogForStockAction(trimmed);
-      if (requestId.current === id) setRows(found);
+      if (requestId.current === id) {
+        setCachedSearch(cacheKey, found);
+        setRows(found);
+      }
     }, 250);
     return () => clearTimeout(handle);
   }, [term, sellable, online]);
@@ -647,15 +665,20 @@ export function PosScreen({
     inBrowse: boolean,
     visible: number,
     onShowMore: () => void,
-    headingText?: string,
+    // null hides the heading line: the Primary dialog already shows
+    // the heading in its own header (user, 2026-12-08), so passing
+    // the same text here repeated it inside the body.
+    headingText?: string | null,
     noteText?: string,
   ) {
     if (rows.length === 0) return null;
     const heading = (
       <>
-        <p className="text-xs font-medium">
-          {headingText ?? t.pos.notInStockHeading}
-        </p>
+        {headingText !== null ? (
+          <p className="text-xs font-medium">
+            {headingText ?? t.pos.notInStockHeading}
+          </p>
+        ) : null}
         <p className="text-xs text-muted-foreground">
           {noteText ?? t.pos.notInStockNote}
         </p>
@@ -1292,7 +1315,7 @@ export function PosScreen({
                         true,
                         primaryVisible,
                         () => setPrimaryVisible((v) => v + 10),
-                        t.pos.primaryMedicinesHeading,
+                        null, // no heading line — the dialog header already says it
                         t.pos.primaryMedicinesNote,
                       )
                     )}

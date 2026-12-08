@@ -38,3 +38,27 @@ describe("Inventory summary cards", () => {
     expect(dictionary).toContain("reorderMany:");
   });
 });
+
+describe("Inventory status filter", () => {
+  it("the list filters by ?status=, including the dashboard attention set", () => {
+    expect(inventoryPage).toContain(
+      "searchParams?: Promise<{ status?: string }>",
+    );
+    expect(inventoryPage).toContain('rawStatus === "attention"');
+    expect(inventoryPage).toContain(
+      '"low_stock",\n    "out_of_stock",\n    "expired",',
+    );
+    // The attention label is the dashboard card's own label, so the
+    // click lands on a list that says what the card said.
+    expect(inventoryPage).toContain("t.dashboard.lowStockItems");
+    expect(inventoryPage).toContain("visibleBatches");
+    expect(inventoryPage).toContain("t.inventory.showingFilter");
+    expect(inventoryPage).toContain("t.inventory.showAllBatches");
+    expect(inventoryPage).toContain("t.inventory.noFilteredBatches");
+    // The summary cards are the same filter, one status each.
+    expect(inventoryPage).toContain("href={`/inventory?status=${status}`}");
+    expect(dictionary).toContain("showingFilter:");
+    expect(dictionary).toContain("showAllBatches:");
+    expect(dictionary).toContain("noFilteredBatches:");
+  });
+});

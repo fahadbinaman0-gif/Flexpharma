@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages } from "lucide-react";
+import { LanguageMark } from "@/components/layout/language-mark";
 import { useRouter } from "next/navigation";
 import { LOCALES } from "@/lib/i18n/dictionary";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -22,7 +22,7 @@ export function LanguageToggle() {
       role="group"
       aria-label={t.common.language}
     >
-      <Languages
+      <LanguageMark
         className="ml-1 hidden size-4 text-muted-foreground sm:block"
         aria-hidden="true"
       />

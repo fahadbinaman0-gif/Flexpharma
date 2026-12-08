@@ -345,7 +345,7 @@ describe("Settings — actions and page", () => {
     expect(settingsServer).toContain("address, avatar_url");
   });
 
-  it("the top-bar photo links to the pharmacy profile; log out is a separate button", () => {
+  it("the top-bar photo links to the pharmacy profile; log out left the top bar", () => {
     const accountMenu = readFileSync(
       path.resolve(
         __dirname,
@@ -356,11 +356,20 @@ describe("Settings — actions and page", () => {
     // The photo sits inside a link to the pharmacy profile…
     expect(accountMenu).toContain('profileHref = "/settings/profile"');
     expect(accountMenu).toContain("href={profileHref}");
-    // …and the sign-out call sits on its own <button>, not on the link.
-    expect(accountMenu).toContain("signOutAction");
-    expect(accountMenu).toContain("<button");
-    expect(accountMenu).not.toContain("LogoutButton");
-    // The old one-button chip is gone.
+    // …and the freed space is the connection badge, not a sign-out
+    // button (user, 2026-12-08).
+    expect(accountMenu).toContain("ConnectionBadge");
+    expect(accountMenu).not.toContain("signOutAction");
+    expect(accountMenu).not.toContain("<button");
+    // The pharmacy name hides below md so the badge still fits the
+    // user's ~640px phone top bar (2026-12-08).
+    expect(accountMenu).toContain("truncate md:inline");
+  });
+
+  it("log out lives in Settings, the sidebar and the Developer Panel header", () => {
+    // One shared button: the sidebar (Manager and Staff) and the
+    // Developer Panel header use it; the Settings hub signs out
+    // through a form with the same server action.
     expect(
       existsSync(
         path.resolve(
@@ -368,7 +377,80 @@ describe("Settings — actions and page", () => {
           "../../src/components/layout/logout-button.tsx",
         ),
       ),
-    ).toBe(false);
+    ).toBe(true);
+    const logoutButton = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/logout-button.tsx",
+      ),
+      "utf8",
+    );
+    expect(logoutButton).toContain("signOutAction");
+    const sidebar = readFileSync(
+      path.resolve(__dirname, "../../src/components/layout/sidebar.tsx"),
+      "utf8",
+    );
+    expect(sidebar).toContain("LogoutButton");
+    // Owners never see it in the sidebar — their sign-out is in
+    // Settings; everyone else does.
+    expect(sidebar).toContain(
+      '!allowedPermissions?.includes("settings.manage")',
+    );
+    expect(settingsPage).toContain("signOutAction");
+    expect(settingsPage).toContain("<form");
+    expect(settingsPage).toContain("logoutDescription");
+    const adminLayout = readFileSync(
+      path.resolve(__dirname, "../../src/app/(admin)/layout.tsx"),
+      "utf8",
+    );
+    expect(adminLayout).toContain("LogoutButton");
+  });
+
+  it("the top bar shows an online/offline badge like the sample", () => {
+    const badge = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/connection-badge.tsx",
+      ),
+      "utf8",
+    );
+    // The same online store as the offline banner and the POS sync.
+    expect(badge).toContain("useOnlineStatus");
+    expect(badge).toContain("t.common.online");
+    expect(badge).toContain("t.common.offline");
+    expect(badge).toContain("bg-green-600");
+    expect(badge).toContain("bg-red-600");
+    expect(badge).toContain('role="status"');
+  });
+
+  it("the language mark is E over B, in the old icon's style", () => {
+    const mark = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/language-mark.tsx",
+      ),
+      "utf8",
+    );
+    // E for English, B for Bangla, stacked like the old lucide icon
+    // (user correction, 2026-12-08) — not A/অ, and the lucide
+    // icon's 文 (Chinese/Hindi-looking) is gone.
+    expect(mark).toContain("<svg");
+    expect(mark).toContain(">E<");
+    expect(mark).toContain(">B<");
+    expect(mark).not.toContain("অ");
+    expect(mark).not.toContain("lucide-react");
+    // Both places that showed 文 now use it.
+    expect(settingsPage).toContain("LanguageMark");
+    expect(settingsPage).not.toContain("Languages");
+    const toggle = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/language-toggle.tsx",
+      ),
+      "utf8",
+    );
+    expect(toggle).toContain("LanguageMark");
+    expect(toggle).not.toContain("Languages");
   });
 
   it("the settings hub links to a sub-page per section", () => {

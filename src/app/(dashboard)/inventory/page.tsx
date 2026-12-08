@@ -23,7 +23,12 @@ const PILL_CLASS: Record<StockStatus, string> = {
   in_stock: "bg-brand-100 text-brand-800",
 };
 
-export default async function InventoryPage() {
+export default async function InventoryPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ status?: string }>;
+}) {
+  const params = (await searchParams) ?? {};
   const batches = await listBatches();
   const totalStock = batches.reduce((sum, b) => sum + b.quantity_on_hand, 0);
   const t = await getServerDictionary();
@@ -70,6 +75,39 @@ export default async function InventoryPage() {
     low_stock: t.dashboard.lowStock,
     in_stock: t.dashboard.inStock,
   };
+  // Status filter (user, 2026-12-08: the dashboard low-stock card
+  // links here): ?status=attention is the dashboard count — low +
+  // out of stock + expired — or one status on its own. Anything
+  // else shows every batch, as before. The summary counts stay
+  // global; only the table below is filtered.
+  const ATTENTION_STATUSES: StockStatus[] = [
+    "low_stock",
+    "out_of_stock",
+    "expired",
+  ];
+  const rawStatus = params.status;
+  const filter: { statuses: StockStatus[]; label: string } | null =
+    rawStatus === "attention"
+      ? { statuses: ATTENTION_STATUSES, label: t.dashboard.lowStockItems }
+      : rawStatus === "low_stock" ||
+          rawStatus === "out_of_stock" ||
+          rawStatus === "expired" ||
+          rawStatus === "in_stock"
+        ? { statuses: [rawStatus], label: statusLabel[rawStatus] }
+        : null;
+  const visibleBatches =
+    filter === null
+      ? batches
+      : batches.filter((batch) =>
+          filter.statuses.includes(
+            stockStatus(
+              batch.quantity_on_hand,
+              batch.medicines.min_stock ?? 10,
+              batch.expiry_date,
+              today,
+            ),
+          ),
+        );
   const summary: { status: StockStatus; count: number; sub: string }[] = [
     {
       status: "in_stock",
@@ -115,9 +153,15 @@ export default async function InventoryPage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {summary.map(({ status, count, sub }) => (
-          <Card key={status}>
-            <CardContent className="pt-4">
-              <p className="text-2xl font-bold">{count}</p>
+          <Link
+            key={status}
+            href={`/inventory?status=${status}`}
+            aria-label={statusLabel[status]}
+            className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          >
+            <Card className="h-full transition-shadow hover:shadow-md">
+              <CardContent className="pt-4">
+                <p className="text-2xl font-bold">{count}</p>
               <p>
                 <span
                   className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${PILL_CLASS[status]}`}
@@ -126,15 +170,29 @@ export default async function InventoryPage() {
                 </span>
               </p>
               <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 
-      {batches.length === 0 ? (
+      {filter ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {t.inventory.showingFilter.replace("{status}", filter.label)}
+          {" · "}
+          <Link
+            href="/inventory"
+            className="font-medium text-brand-700 hover:underline"
+          >
+            {t.inventory.showAllBatches}
+          </Link>
+        </p>
+      ) : null}
+
+      {visibleBatches.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            {t.inventory.noBatches}
+            {filter ? t.inventory.noFilteredBatches : t.inventory.noBatches}
           </CardContent>
         </Card>
       ) : (
@@ -164,7 +222,7 @@ export default async function InventoryPage() {
                 </tr>
               </thead>
               <tbody>
-                {batches.map((batch) => {
+                {visibleBatches.map((batch) => {
                   const status = stockStatus(
                     batch.quantity_on_hand,
                     batch.medicines.min_stock ?? 10,

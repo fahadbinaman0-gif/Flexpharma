@@ -356,7 +356,9 @@ describe("saved stock stops reading as out of stock, and a blocked save says so"
     // sellable list arrives at once, so the just-stocked row leaves
     // the out-of-stock section immediately — filtering in the
     // effect would keep the stale rows until the next slow lookup.
-    expect(pos).toContain("if (requestId.current === id) setRows(found);");
+    expect(pos).toContain("if (requestId.current === id) {");
+    expect(pos).toContain("setCachedSearch(cacheKey, found);");
+    expect(pos).toContain("setRows(found);");
     expect(pos).toContain(
       "rows.filter((entry) => !catalogRowIsStocked(entry, sellable))",
     );

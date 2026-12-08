@@ -3,11 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Pill, Search } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { searchDirectorySuggestionsAction } from "@/lib/server/directory-actions";
+import {
+  getCachedSearch,
+  searchCacheKey,
+  setCachedSearch,
+} from "@/lib/search-cache";
+import {
+  searchDirectoryGenericsAction,
+  searchDirectorySuggestionsAction,
+} from "@/lib/server/directory-actions";
 import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { formatBDT } from "@/lib/money";
 import { medicineDisplayName } from "@/lib/search";
@@ -28,6 +36,10 @@ export function DirectorySearch() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<MedicineCatalogRow[]>([]);
+  // Generics the typed text maps to (Patient Aid video, 2026-12-08):
+  // "cefixime" offers the Cefixime brand list, "napa" the Paracetamol
+  // one — a generic name no longer ends at a dead-end brands search.
+  const [generics, setGenerics] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -39,14 +51,38 @@ export function DirectorySearch() {
     if (query.trim() === "") return;
     const key = query.trim();
     if (key === lastSearched.current) return;
+    // A repeated search answers at once from the client cache —
+    // no debounce wait, no server round trip.
+    const cacheKey = searchCacheKey("directory", key);
+    const cached = getCachedSearch<{
+      rows: MedicineCatalogRow[];
+      generics: string[];
+    }>(cacheKey);
+    if (cached) {
+      // requestAnimationFrame: the repo lint forbids setState
+      // synchronously inside an effect; one frame is invisible.
+      const frame = requestAnimationFrame(() => {
+        lastSearched.current = key;
+        setSuggestions(cached.rows);
+        setGenerics(cached.generics);
+        setOpen(true);
+        setActiveIndex(-1);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
     const handle = setTimeout(() => {
       const id = ++requestId.current;
       setIsSearching(true);
-      searchDirectorySuggestionsAction(key)
-        .then((rows) => {
+      Promise.all([
+        searchDirectorySuggestionsAction(key),
+        searchDirectoryGenericsAction(key),
+      ])
+        .then(([rows, foundGenerics]) => {
           if (id !== requestId.current) return;
           lastSearched.current = key;
+          setCachedSearch(cacheKey, { rows, generics: foundGenerics });
           setSuggestions(rows);
+          setGenerics(foundGenerics);
           setOpen(true);
           setActiveIndex(-1);
         })
@@ -76,6 +112,7 @@ export function DirectorySearch() {
       // Clearing the box clears the dropdown at once (from the
       // input handler — never synchronously from the effect above).
       setSuggestions([]);
+      setGenerics([]);
       setOpen(false);
       setActiveIndex(-1);
       lastSearched.current = "";
@@ -88,25 +125,45 @@ export function DirectorySearch() {
     router.push(`/directory/brands?q=${encodeURIComponent(q)}`);
   };
 
+  const goToGeneric = (generic: string) => {
+    router.push(`/directory/generics/${encodeURIComponent(generic)}`);
+  };
+
+  // Arrow keys and Enter walk medicines first, then the generic
+  // rows below them. Enter with no selection opens the generic
+  // page when the typed text is exactly a generic name.
+  const totalOptions = suggestions.length + generics.length;
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown" && suggestions.length > 0) {
+    if (event.key === "ArrowDown" && totalOptions > 0) {
       event.preventDefault();
       setOpen(true);
-      setActiveIndex((i) => (i + 1) % suggestions.length);
-    } else if (event.key === "ArrowUp" && suggestions.length > 0) {
+      setActiveIndex((i) => (i + 1) % totalOptions);
+    } else if (event.key === "ArrowUp" && totalOptions > 0) {
       event.preventDefault();
       setOpen(true);
-      setActiveIndex((i) =>
-        i <= 0 ? suggestions.length - 1 : i - 1,
-      );
+      setActiveIndex((i) => (i <= 0 ? totalOptions - 1 : i - 1));
     } else if (event.key === "Enter") {
       event.preventDefault();
-      if (open && activeIndex >= 0 && suggestions[activeIndex]) {
-        router.push(
-          `/medicines/catalog/${suggestions[activeIndex].id}`,
-        );
+      if (open && activeIndex >= 0) {
+        if (activeIndex < suggestions.length) {
+          router.push(
+            `/medicines/catalog/${suggestions[activeIndex].id}`,
+          );
+        } else {
+          const generic = generics[activeIndex - suggestions.length];
+          if (generic) goToGeneric(generic);
+        }
       } else {
-        goToBrands();
+        const q = query.trim();
+        const exact = generics.find(
+          (g) => g.toLowerCase() === q.toLowerCase(),
+        );
+        if (exact) {
+          goToGeneric(exact);
+        } else {
+          goToBrands();
+        }
       }
     } else if (event.key === "Escape") {
       setOpen(false);
@@ -127,7 +184,8 @@ export function DirectorySearch() {
             onChange={(event) => handleQueryChange(event.target.value)}
             onKeyDown={onKeyDown}
             onFocus={() => {
-              if (suggestions.length > 0) setOpen(true);
+              if (suggestions.length > 0 || generics.length > 0)
+                setOpen(true);
             }}
             placeholder={t.directory.searchPlaceholder}
             aria-label={t.directory.searchPlaceholder}
@@ -145,7 +203,9 @@ export function DirectorySearch() {
 
       {open && query.trim() !== "" ? (
         <Card className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden">
-          {suggestions.length === 0 && !isSearching ? (
+          {suggestions.length === 0 &&
+          generics.length === 0 &&
+          !isSearching ? (
             <p className="px-4 py-3 text-sm text-muted-foreground">
               {t.directory.noSuggestions}
             </p>
@@ -190,6 +250,35 @@ export function DirectorySearch() {
                           {formatBDT(entry.retail_price)}
                         </span>
                       ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
+              {generics.map((generic, gi) => {
+                const index = suggestions.length + gi;
+                return (
+                  <li key={generic}>
+                    <Link
+                      href={`/directory/generics/${encodeURIComponent(generic)}`}
+                      onClick={() => setOpen(false)}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      aria-selected={index === activeIndex}
+                      className={`flex items-center gap-3 px-4 py-2.5 text-sm ${
+                        index === activeIndex ? "bg-muted/70" : ""
+                      }`}
+                    >
+                      <Pill
+                        className="size-5 shrink-0 text-brand-700"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">
+                          {t.directory.genericAllBrands.replace(
+                            "{generic}",
+                            generic,
+                          )}
+                        </span>
+                      </span>
                     </Link>
                   </li>
                 );
