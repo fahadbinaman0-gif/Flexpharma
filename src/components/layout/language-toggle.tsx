@@ -1,16 +1,24 @@
 "use client";
 
-import { LanguageMark } from "@/components/layout/language-mark";
 import { useRouter } from "next/navigation";
 import { LOCALES } from "@/lib/i18n/dictionary";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 
 /**
- * Bangla / English toggle. Switches UI labels only — never medicine names.
- * setLocale updates client components instantly and writes the cookie;
- * router.refresh() re-renders the server parts in the new language too,
- * so the whole page flips at once instead of only the forms.
+ * Bangla / English toggle as a segmented pill, like the sample the
+ * user sent (2026-12-09): both languages always visible — বাংলা
+ * and EN — the active one a dark filled pill, the other plain text.
+ * Switches UI labels only — never medicine names. setLocale updates
+ * client components instantly and writes the cookie;
+ * router.refresh() re-renders the server parts in the new language
+ * too, so the whole page flips at once instead of only the forms.
+ *
+ * Both buttons show on phones too (user, 2026-12-09, sample):
+ * the old one-button-on-phones rule (2026-12-04, brand squeezed
+ * to "FL...") is gone — the pill is compact enough as it is.
+ * The old E-over-B mark now lives only in the Settings hub's
+ * Preferences card, not in this toggle.
  */
 export function LanguageToggle() {
   const { locale, setLocale, t } = useLanguage();
@@ -18,14 +26,10 @@ export function LanguageToggle() {
 
   return (
     <div
-      className="flex items-center gap-1 rounded-md border bg-background p-1"
+      className="flex items-center gap-0.5 rounded-full bg-muted p-1"
       role="group"
       aria-label={t.common.language}
     >
-      <LanguageMark
-        className="ml-1 hidden size-4 text-muted-foreground sm:block"
-        aria-hidden="true"
-      />
       {LOCALES.map((item) => (
         <button
           key={item.code}
@@ -36,15 +40,10 @@ export function LanguageToggle() {
           }}
           aria-pressed={locale === item.code}
           className={cn(
-            "rounded px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5",
-            // On a phone only the language you would switch TO
-            // shows (one button instead of two): the two-button
-            // toggle left too little room for the brand name, which
-            // was cut to "FL..." (user screenshot 2026-12-04).
-            // From sm up both buttons show as before.
+            "rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
             locale === item.code
-              ? "hidden bg-primary text-primary-foreground sm:block"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
           {item.shortLabel}

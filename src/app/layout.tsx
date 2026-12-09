@@ -31,12 +31,12 @@ export const metadata: Metadata = {
     title: "Flexpharma — Pharmacy Management for Bangladesh",
     description:
       "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
-    url: "https://flexpharma.vercel.app",
+    url: "https://flexpharma.bond",
     siteName: "Flexpharma",
     type: "website",
     images: [
       {
-        url: "https://flexpharma.vercel.app/flexpharma-mark.png",
+        url: "https://flexpharma.bond/flexpharma-mark.png",
         width: 512,
         height: 512,
         alt: "Flexpharma",

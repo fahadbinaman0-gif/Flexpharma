@@ -33,7 +33,7 @@ export default async function InvoicePage({
   // on the server so it prints with the invoice — no third-party QR
   // service ever sees the sale.
   const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://flexpharma.vercel.app";
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://flexpharma.bond";
   const qrDataUrl = await QRCode.toDataURL(`${appUrl}/i/${sale.id}`, {
     width: 160,
     margin: 1,

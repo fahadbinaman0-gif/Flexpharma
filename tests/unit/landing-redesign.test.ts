@@ -164,7 +164,7 @@ describe("Landing page redesign (Saasify style)", () => {
     // number-free sales chart, and the POS receipt. The catalog-count
     // tile was removed — the count lives in the stats band only.
     expect(landingPage).toContain("t.landing.heroEyebrow");
-    expect(landingPage).toContain("flexpharma.vercel.app");
+    expect(landingPage).toContain("flexpharma.bond");
     expect(landingPage).toContain("t.nav.dashboard");
     expect(landingPage).toContain("t.nav.pos");
     expect(landingPage).toContain("PLANS.starter.priceMonthly");

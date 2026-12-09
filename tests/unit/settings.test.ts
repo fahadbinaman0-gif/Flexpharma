@@ -361,9 +361,15 @@ describe("Settings — actions and page", () => {
     expect(accountMenu).toContain("ConnectionBadge");
     expect(accountMenu).not.toContain("signOutAction");
     expect(accountMenu).not.toContain("<button");
-    // The pharmacy name hides below md so the badge still fits the
-    // user's ~640px phone top bar (2026-12-08).
-    expect(accountMenu).toContain("truncate md:inline");
+    // The profile is just a circle like the sample (user,
+    // 2026-12-09): the photo in a round button when one is set,
+    // otherwise a dark circle with a user icon — no name.
+    expect(accountMenu).toContain(
+      'className="flex size-9 shrink-0 items-center justify-center rounded-full"',
+    );
+    expect(accountMenu).toContain("bg-foreground text-background");
+    expect(accountMenu).not.toContain("displayName");
+    expect(accountMenu).not.toContain("truncate md:inline");
   });
 
   it("log out lives in Settings, the sidebar and the Developer Panel header", () => {
@@ -423,6 +429,31 @@ describe("Settings — actions and page", () => {
     expect(badge).toContain('role="status"');
   });
 
+  it("the badge is a smaller pill on PC and a tappable dot on phones (user, 2026-12-08)", () => {
+    const badge = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/connection-badge.tsx",
+      ),
+      "utf8",
+    );
+    // PC keeps the pill, only slightly smaller than the original
+    // (text-sm, size-6 knob): text-xs with a size-5 knob, md and up.
+    expect(badge).toContain("hidden items-center");
+    expect(badge).toContain("md:flex");
+    expect(badge).toContain("text-xs font-medium");
+    expect(badge).toContain("size-5 shrink-0 rounded-full bg-white");
+    expect(badge).not.toContain("text-sm font-medium");
+    // Phones get only a medium dot, no text and no knob: the dot
+    // button hides at md and up, the dot itself is size-3.5.
+    expect(badge).toContain("md:hidden");
+    expect(badge).toContain("size-3.5 shrink-0 rounded-full");
+    // Tapping the dot shows a tooltip with the word Online/Offline.
+    expect(badge).toContain('role="tooltip"');
+    expect(badge).toContain("aria-expanded");
+    expect(badge).toContain("useState");
+  });
+
   it("the language mark is E over B, in the old icon's style", () => {
     const mark = readFileSync(
       path.resolve(
@@ -439,9 +470,12 @@ describe("Settings — actions and page", () => {
     expect(mark).toContain(">B<");
     expect(mark).not.toContain("অ");
     expect(mark).not.toContain("lucide-react");
-    // Both places that showed 文 now use it.
+    // The Settings hub's Preferences card still uses it…
     expect(settingsPage).toContain("LanguageMark");
     expect(settingsPage).not.toContain("Languages");
+  });
+
+  it("the language toggle is a segmented pill like the sample (user, 2026-12-09)", () => {
     const toggle = readFileSync(
       path.resolve(
         __dirname,
@@ -449,8 +483,19 @@ describe("Settings — actions and page", () => {
       ),
       "utf8",
     );
-    expect(toggle).toContain("LanguageMark");
+    // A rounded pill with both languages always visible — বাংলা
+    // and EN — the active one a dark filled pill. The E-over-B
+    // mark left this toggle (it stays in the Settings hub card).
+    expect(toggle).toContain("rounded-full bg-muted p-1");
+    expect(toggle).toContain("rounded-full px-2.5 py-1");
+    expect(toggle).toContain('"bg-foreground text-background"');
+    expect(toggle).toContain("aria-pressed");
+    expect(toggle).not.toContain("LanguageMark");
     expect(toggle).not.toContain("Languages");
+    // No one-button-on-phones rule any more: both buttons show on
+    // every width, so there is no hidden active button.
+    expect(toggle).not.toContain("sm:block");
+    expect(toggle).not.toContain("bg-primary");
   });
 
   it("the settings hub links to a sub-page per section", () => {

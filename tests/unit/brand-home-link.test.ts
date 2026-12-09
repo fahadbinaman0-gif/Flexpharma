@@ -66,17 +66,18 @@ describe("Brand link home", () => {
     // The mark stays on every screen, a touch smaller on a phone
     // (32px instead of 36px): it was hidden below sm for one deploy
     // and the user said the header looked empty without it
-    // (2026-12-04) — the name alone is not enough. The single-button
-    // language toggle and the tighter spacing make room for both.
+    // (2026-12-04) — the name alone is not enough. The compact
+    // language pill and the tighter spacing make room for both.
     expect(topBar).toContain("size-8 shrink-0 rounded-md sm:size-9");
     expect(topBar).toContain("min-h-16");
   });
 
   it("the phone header leaves room for the brand name", () => {
-    // Tighter spacing below sm, and the language toggle shows only
-    // the language you would switch TO (one button, not two), so
-    // "Flexpharma" fits on a 360px phone. From sm up both toggle
-    // buttons and the wider spacing return.
+    // Tighter spacing below sm, and the language pill plus the
+    // profile circle are compact, so "Flexpharma" fits on a 360px
+    // phone. The pill shows both languages on every width (user,
+    // 2026-12-09, sample) — the old one-button-on-phones rule is
+    // gone, and the profile is a circle, not a name chip.
     expect(topBar).toContain("gap-2 border-b");
     expect(topBar).toContain("px-3 py-2");
     const toggle = readFileSync(
@@ -86,9 +87,8 @@ describe("Brand link home", () => {
       ),
       "utf8",
     );
-    expect(toggle).toContain(
-      '"hidden bg-primary text-primary-foreground sm:block"',
-    );
+    expect(toggle).toContain("rounded-full bg-muted p-1");
+    expect(toggle).not.toContain("sm:block");
     const accountMenu = readFileSync(
       path.resolve(
         __dirname,
@@ -96,11 +96,11 @@ describe("Brand link home", () => {
       ),
       "utf8",
     );
-    expect(accountMenu).toContain("px-2 py-1.5");
-    expect(accountMenu).toContain("sm:px-2.5");
+    expect(accountMenu).toContain("size-9");
+    expect(accountMenu).not.toContain("px-2 py-1.5");
   });
 
-  it("the account button shows the pharmacy name, not the email", () => {
+  it("the account button is just the profile circle, no name (user, 2026-12-09)", () => {
     const accountMenu = readFileSync(
       path.resolve(
         __dirname,
@@ -112,9 +112,15 @@ describe("Brand link home", () => {
       path.resolve(__dirname, "../../src/app/(dashboard)/layout.tsx"),
       "utf8",
     );
-    expect(accountMenu).toContain("{displayName ?? email}");
-    expect(topBar).toContain("displayName={pharmacyName}");
-    expect(dashboardLayout).toContain(
+    // The sample shows only a circle: the photo in a round button
+    // when one is set, otherwise a dark circle with a user icon.
+    expect(accountMenu).toContain(
+      'className="flex size-9 shrink-0 items-center justify-center rounded-full"',
+    );
+    expect(accountMenu).not.toContain("displayName");
+    expect(accountMenu).not.toContain("{displayName ?? email}");
+    expect(topBar).not.toContain("displayName={pharmacyName}");
+    expect(dashboardLayout).not.toContain(
       "pharmacyName={profile?.name ?? null}",
     );
   });

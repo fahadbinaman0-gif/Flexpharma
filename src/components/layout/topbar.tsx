@@ -12,7 +12,6 @@ import { useLanguage } from "@/lib/i18n/language-context";
 export function TopBar({
   onMenuClick,
   userEmail,
-  pharmacyName,
   avatarUrl,
   isFullscreen,
   onFullscreenToggle,
@@ -20,8 +19,6 @@ export function TopBar({
   onMenuClick: () => void;
   /** Signed-in user's email (from the server layout guard). Null = guest preview. */
   userEmail?: string | null;
-  /** Pharmacy name shown in the account button instead of the email. */
-  pharmacyName?: string | null;
   /** Signed-in user's profile photo, shown in the account button. */
   avatarUrl?: string | null;
   /** True while the browser is in full screen (Esc exits too). */
@@ -80,11 +77,7 @@ export function TopBar({
       <LanguageToggle />
 
       {userEmail ? (
-        <AccountMenu
-          email={userEmail}
-          displayName={pharmacyName}
-          avatarUrl={avatarUrl}
-        />
+        <AccountMenu avatarUrl={avatarUrl} />
       ) : (
         <button
           type="button"

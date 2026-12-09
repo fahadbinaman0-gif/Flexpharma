@@ -16,7 +16,7 @@ import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import { NAV_ITEMS } from "@/lib/navigation";
 import type { Permission } from "@/lib/server/permissions";
 import { getMySubscription } from "@/lib/server/subscriptions";
-import { getMyProfile, getPharmacyProfile } from "@/lib/server/settings";
+import { getMyProfile } from "@/lib/server/settings";
 import { subscriptionEnforcement } from "@/lib/subscriptions/plans";
 import { formatDateBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -71,12 +71,8 @@ export default async function DashboardLayout({
   ]);
   if (!user) redirect("/login");
   if (!membership) redirect("/create-pharmacy");
-  // The pharmacy name for the top bar comes from the same membership,
-  // and the signed-in user's photo (if they set one in My account).
-  const [profile, myProfile] = await Promise.all([
-    getPharmacyProfile(),
-    getMyProfile(),
-  ]);
+  // The signed-in user's photo (if they set one in My account).
+  const myProfile = await getMyProfile();
   // Subscription + module access are independent reads (both need only
   // the membership above), so they run in parallel instead of one
   // after the other — one less sequential round trip per navigation.
@@ -123,7 +119,6 @@ export default async function DashboardLayout({
     return (
       <AppShell
         userEmail={user.email}
-        pharmacyName={profile?.name ?? null}
         avatarUrl={myProfile?.avatar_url ?? null}
         allowedPermissions={allowedPermissions}
       >
@@ -156,7 +151,6 @@ export default async function DashboardLayout({
   return (
     <AppShell
       userEmail={user.email}
-      pharmacyName={profile?.name ?? null}
       avatarUrl={myProfile?.avatar_url ?? null}
       allowedPermissions={allowedPermissions}
     >

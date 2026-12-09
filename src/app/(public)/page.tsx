@@ -398,7 +398,7 @@ export default async function LandingPage() {
                   className="size-2.5 shrink-0 rounded-full bg-emerald-400"
                 />
                 <span className="min-w-0 flex-1 truncate rounded-full bg-brand-50 px-3 py-1 text-center text-xs text-muted-foreground">
-                  flexpharma.vercel.app
+                  flexpharma.bond
                 </span>
               </div>
               <div className="flex flex-col gap-4 p-4 sm:flex-row">

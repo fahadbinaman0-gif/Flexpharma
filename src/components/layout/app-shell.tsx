@@ -16,13 +16,11 @@ import type { Permission } from "@/lib/server/permissions";
 export function AppShell({
   children,
   userEmail,
-  pharmacyName,
   avatarUrl,
   allowedPermissions,
 }: {
   children: ReactNode;
   userEmail?: string | null;
-  pharmacyName?: string | null;
   /** Signed-in user's profile photo (My account), shown in the top bar. */
   avatarUrl?: string | null;
   allowedPermissions?: Permission[];
@@ -108,7 +106,6 @@ export function AppShell({
           <TopBar
             onMenuClick={() => setMobileOpen(true)}
             userEmail={userEmail}
-            pharmacyName={pharmacyName}
             avatarUrl={avatarUrl}
             isFullscreen={isFullscreen}
             onFullscreenToggle={toggleFullscreen}

@@ -65,7 +65,7 @@ export default async function AdminLayout({
           </Link>
           {email ? (
             <div className="flex items-center gap-1.5">
-              <AccountMenu email={email} profileHref="/admin" />
+              <AccountMenu profileHref="/admin" />
               <LogoutButton className="rounded-md border px-2 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground sm:px-2.5" />
             </div>
           ) : null}

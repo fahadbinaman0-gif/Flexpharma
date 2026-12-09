@@ -66,10 +66,10 @@ describe("Flexpharma brand rename", () => {
     expect(rootLayout).toContain(
       "Flexpharma — Pharmacy Management for Bangladesh",
     );
-    expect(rootLayout).toContain("https://flexpharma.vercel.app");
+    expect(rootLayout).toContain("https://flexpharma.bond");
     expect(rootLayout).toContain('siteName: "Flexpharma"');
     expect(rootLayout).toContain(
-      "https://flexpharma.vercel.app/flexpharma-mark.png",
+      "https://flexpharma.bond/flexpharma-mark.png",
     );
     expect(rootLayout).toContain('card: "summary"');
   });
