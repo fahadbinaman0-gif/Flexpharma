@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import Image from "next/image";
+import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, UserRound } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,35 +19,26 @@ import { updateMyAccountAction } from "@/lib/server/settings-actions";
 
 /**
  * My account form (Settings) — the signed-in user edits their own
- * personal details: profile photo, display name, phone, date of
- * birth (Day / Month / Year), gender and address. Only the name is
- * required. Email and role are shown read-only: email is the login
- * identity and role is set by the Owner.
+ * personal details: display name, phone, date of birth (Day /
+ * Month / Year), gender and address. Only the name is required.
+ * Email and role are shown read-only: email is the login
+ * identity and role is set by the Owner. The profile photo moved
+ * to the Pharmacy Profile page as the pharmacy logo (user,
+ * 2026-12-09) — it no longer lives here.
  */
 export function AccountForm({
   defaultValues,
   email,
   role,
-  avatarUrl,
 }: {
   defaultValues: AccountProfileFormValues;
   email: string;
   role: string;
-  avatarUrl: string | null;
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-
-  useEffect(
-    () => () => {
-      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
-    },
-    [avatarPreview],
-  );
 
   const {
     register,
@@ -60,14 +50,6 @@ export function AccountForm({
     defaultValues,
   });
 
-  const onAvatarChange = (file: File | null) => {
-    setAvatarFile(file);
-    setAvatarPreview((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return file ? URL.createObjectURL(file) : null;
-    });
-  };
-
   const onSubmit = (values: AccountProfileValues) => {
     setError(null);
     setSaved(false);
@@ -76,51 +58,18 @@ export function AccountForm({
       for (const [key, value] of Object.entries(values)) {
         formData.set(key, value ?? "");
       }
-      if (avatarFile) formData.set("avatar", avatarFile);
       const result = await updateMyAccountAction(formData);
       if (!result.ok) setError(result.error);
       else {
         setSaved(true);
         toast.success(t.common.saved);
-        setAvatarFile(null);
-        setAvatarPreview((prev) => {
-          if (prev) URL.revokeObjectURL(prev);
-          return null;
-        });
       }
     });
   };
 
   const settings = t.pages.settings;
-  const shownPhoto = avatarPreview ?? avatarUrl;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
-        {shownPhoto ? (
-          <Image
-            src={shownPhoto}
-            alt=""
-            width={64}
-            height={64}
-            className="size-16 shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted">
-            <UserRound className="size-7 text-muted-foreground" aria-hidden="true" />
-          </span>
-        )}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="avatar">{settings.profilePhoto}</Label>
-          <input
-            id="avatar"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="text-sm"
-            onChange={(e) => onAvatarChange(e.target.files?.[0] ?? null)}
-          />
-          <p className="text-xs text-muted-foreground">{settings.photoHint}</p>
-        </div>
-      </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="fullName">{settings.fullName}</Label>
         <Input id="fullName" {...register("fullName")} />

@@ -45,7 +45,6 @@ export default async function SettingsAccountPage() {
             }}
             email={user.email ?? "—"}
             role={role ?? "—"}
-            avatarUrl={profile?.avatar_url ?? null}
           />
         </CardContent>
       </Card>

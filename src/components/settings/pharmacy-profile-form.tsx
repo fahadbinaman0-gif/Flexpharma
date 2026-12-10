@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import Image from "next/image";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,17 +20,32 @@ import { updatePharmacyProfileAction } from "@/lib/server/settings-actions";
 /**
  * Pharmacy profile form (Settings) — the Owner edits the pharmacy's
  * name, phone, address, drug license, proprietor, email and opening
- * hours. Stays on the page after saving.
+ * hours, plus the pharmacy logo (the photo shown in the top bar).
+ * The logo option moved here from My account (user, 2026-12-09):
+ * the top-bar circle links to this page, so this is where the
+ * owner looks for it. Stays on the page after saving.
  */
 export function PharmacyProfileForm({
   defaultValues,
+  avatarUrl,
 }: {
   defaultValues: PharmacyProfileFormValues;
+  /** Current pharmacy logo (the owner's photo), shown in the top bar. */
+  avatarUrl: string | null;
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    },
+    [avatarPreview],
+  );
 
   const {
     register,
@@ -41,6 +57,14 @@ export function PharmacyProfileForm({
     defaultValues,
   });
 
+  const onAvatarChange = (file: File | null) => {
+    setAvatarFile(file);
+    setAvatarPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
+    });
+  };
+
   const onSubmit = (values: PharmacyProfileFormValues) => {
     setError(null);
     setSaved(false);
@@ -49,11 +73,17 @@ export function PharmacyProfileForm({
       for (const [key, value] of Object.entries(values)) {
         formData.set(key, value ?? "");
       }
+      if (avatarFile) formData.set("avatar", avatarFile);
       const result = await updatePharmacyProfileAction(formData);
       if (!result.ok) setError(result.error);
       else {
         setSaved(true);
         toast.success(t.common.saved);
+        setAvatarFile(null);
+        setAvatarPreview((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return null;
+        });
       }
     });
   };
@@ -74,8 +104,37 @@ export function PharmacyProfileForm({
     </div>
   );
 
+  const shownPhoto = avatarPreview ?? avatarUrl;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <div className="flex items-center gap-4">
+        {shownPhoto ? (
+          <Image
+            src={shownPhoto}
+            alt=""
+            width={64}
+            height={64}
+            className="size-16 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted">
+            <UserRound className="size-7 text-muted-foreground" aria-hidden="true" />
+          </span>
+        )}
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="avatar">{t.pages.settings.pharmacyLogo}</Label>
+          <input
+            id="avatar"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="text-sm"
+            onChange={(e) => onAvatarChange(e.target.files?.[0] ?? null)}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t.pages.settings.logoHint}
+          </p>
+        </div>
+      </div>
       {field(
         "pharmacyName",
         t.pages.settings.pharmacyName,

@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { PharmacyProfileForm } from "@/components/settings/pharmacy-profile-form";
 import { BackToSettingsLink } from "@/components/settings/back-to-settings-link";
-import { getPharmacyProfile } from "@/lib/server/settings";
+import { getMyProfile, getPharmacyProfile } from "@/lib/server/settings";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -12,7 +12,10 @@ import { getServerDictionary } from "@/lib/i18n/server";
  */
 export default async function SettingsProfilePage() {
   const t = await getServerDictionary();
-  const profile = await getPharmacyProfile();
+  const [profile, myProfile] = await Promise.all([
+    getPharmacyProfile(),
+    getMyProfile(),
+  ]);
   if (!profile) redirect("/dashboard");
 
   return (
@@ -25,6 +28,7 @@ export default async function SettingsProfilePage() {
       <Card>
         <CardContent className="pt-6">
           <PharmacyProfileForm
+            avatarUrl={myProfile?.avatar_url ?? null}
             defaultValues={{
               pharmacyName: profile.name,
               phone: profile.phone,

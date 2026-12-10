@@ -960,8 +960,8 @@ const en = {
       gender: "Gender",
       male: "Male",
       female: "Female",
-      profilePhoto: "Profile photo",
-      photoHint: "JPG, PNG or WebP, up to 2 MB.",
+      pharmacyLogo: "Pharmacy logo",
+      logoHint: "JPG, PNG or WebP, up to 2 MB. Shown in the top bar.",
       changePasswordTitle: "Change password",
       changePasswordDescription:
         "Set a new password for your own account. You stay signed in.",
@@ -2116,8 +2116,8 @@ const bn: Dictionary = {
       gender: "লিঙ্গ",
       male: "পুরুষ",
       female: "মহিলা",
-      profilePhoto: "প্রোফাইল ছবি",
-      photoHint: "JPG, PNG বা WebP, সর্বোচ্চ 2 MB।",
+      pharmacyLogo: "ফার্মেসির লোগো",
+      logoHint: "JPG, PNG বা WebP, সর্বোচ্চ 2 MB। উপরের বারে দেখাবে।",
       changePasswordTitle: "পাসওয়ার্ড বদলান",
       changePasswordDescription:
         "নিজের অ্যাকাউন্টের নতুন পাসওয়ার্ড দিন। আপনি লগইন থাকবেন।",

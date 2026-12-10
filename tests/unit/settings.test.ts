@@ -299,10 +299,11 @@ describe("Settings — actions and page", () => {
     expect(field).toContain("settings.closes");
   });
 
-  it("the account action validates and uploads the photo before saving", () => {
+  it("the pharmacy profile action validates and uploads the logo before saving", () => {
     // JPG/PNG/WebP only, max 2 MB, one file per user at
     // <user-id>/avatar.<ext> in the avatars bucket; a failed upload
-    // saves nothing.
+    // saves nothing. The logo upload moved here from My account
+    // (user, 2026-12-09).
     expect(settingsActions).toContain('from("avatars")');
     expect(settingsActions).toContain('"image/jpeg"');
     expect(settingsActions).toContain('"image/png"');
@@ -311,7 +312,30 @@ describe("Settings — actions and page", () => {
     expect(settingsActions).toContain("avatar_url: avatarUrl");
   });
 
-  it("the account form picks birth dates day/month/year and has photo + address", () => {
+  it("the pharmacy profile form has the pharmacy logo upload, not My account", () => {
+    const profileForm = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/settings/pharmacy-profile-form.tsx",
+      ),
+      "utf8",
+    );
+    expect(profileForm).toContain('type="file"');
+    expect(profileForm).toContain('id="avatar"');
+    expect(profileForm).toContain("settings.pharmacyLogo");
+    expect(profileForm).toContain("settings.logoHint");
+    const accountForm = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/settings/account-form.tsx",
+      ),
+      "utf8",
+    );
+    expect(accountForm).not.toContain('type="file"');
+    expect(accountForm).not.toContain("avatar");
+  });
+
+  it("the account form picks birth dates day/month/year and has address", () => {
     const form = readFileSync(
       path.resolve(
         __dirname,
@@ -320,7 +344,6 @@ describe("Settings — actions and page", () => {
       "utf8",
     );
     expect(form).toContain("DateOfBirthField");
-    expect(form).toContain('type="file"');
     expect(form).toContain('register("address")');
     // No native date input anywhere on the form: the US mm/dd/yyyy
     // order is exactly what the user asked to be rid of.
