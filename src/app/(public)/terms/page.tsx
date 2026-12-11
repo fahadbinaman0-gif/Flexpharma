@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
+
 /**
  * Terms of service — DRAFT. This page describes the service as it works
  * today. It must be reviewed by a qualified professional before launch,
  * and the draft notice below must stay until that review happens.
  */
+export const metadata: Metadata = {
+  title: "Terms of Service — Flexpharma",
+  description: "Read Flexpharma's terms of service.",
+  alternates: { canonical: "/terms" },
+};
+
 export default function TermsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">

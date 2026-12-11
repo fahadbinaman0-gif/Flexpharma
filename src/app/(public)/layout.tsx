@@ -128,7 +128,7 @@ export default async function PublicLayout({
           inside its wrapper; the document itself never scrolls
           sideways (overflow-x-clip on the root above). */}
       <main className="min-w-0 flex-1 pt-6">{children}</main>
-      <footer className="border-t bg-brand-50/70 px-4 py-10 sm:px-6 dark:bg-white/[0.04]">
+      <footer className="border-t border-brand-200/60 bg-brand-100/70 px-4 py-10 sm:px-6 dark:bg-white/[0.04]">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center text-sm text-muted-foreground">
           {/* The FA Group line sits on top now (user, 2026-12-06):
               it replaces the "Pharmacy management for Bangladesh"
@@ -147,8 +147,12 @@ export default async function PublicLayout({
             </Link>
           </p>
           {/* Centred small-caps link stack, like the reference footer
-              the user sent (user, 2026-12-06). */}
-          <nav className="flex flex-col items-center gap-2.5 text-xs font-medium uppercase tracking-[0.2em]">
+              the user sent (user, 2026-12-06). On a laptop the links
+              sit in ONE row now (user, 2026-12-11 — the vertical
+              stack looked empty and washed out on his laptop screen);
+              on phones they stay stacked. The band is a touch deeper
+              than before for the same reason. */}
+          <nav className="flex flex-col items-center gap-2.5 text-xs font-medium uppercase tracking-[0.2em] sm:flex-row sm:gap-8">
             <Link href="/pricing" className="hover:text-brand-700">
               {t.landing.navPricing}
             </Link>

@@ -487,8 +487,12 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(publicLayout).not.toContain("footerCall} +8801862685903");
     expect(publicLayout).not.toContain("MessageCircle");
     // Reference-style footer (user, 2026-12-06): pale tinted band,
-    // centred column, small-caps link stack, square icon buttons.
-    expect(publicLayout).toContain("bg-brand-50/70");
+    // centred column, small-caps links, square icon buttons. The
+    // band was deepened and the links put in one row on desktop on
+    // 2026-12-11 — the pale band + vertical stack looked empty and
+    // washed out on his laptop; phones keep the stacked links.
+    expect(publicLayout).toContain("bg-brand-100/70");
+    expect(publicLayout).toContain("sm:flex-row sm:gap-8");
     expect(publicLayout).toContain("tracking-[0.2em]");
     expect(publicLayout).toContain("items-center gap-6 text-center");
     // Facebook and Instagram icons are present but NOT linked yet —

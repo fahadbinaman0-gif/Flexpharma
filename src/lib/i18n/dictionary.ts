@@ -1114,7 +1114,7 @@ const en = {
     pricingFeatureReports: "Clear sales & stock reports",
     pricingFeatureLanguages: "Bangla & English interface",
     pricingFeatureRoles: "Staff roles & permissions",
-    trustTitle: "Your data stays yours — separate and secure",
+    trustTitle: "Your data, protected at every step",
     trustSubtitle: "See how Flexpharma keeps your pharmacy's data safe at every step.",
     trustSeparateTitle: "Your pharmacy's data stays separate",
     trustSeparateBody:
@@ -2267,7 +2267,7 @@ const bn: Dictionary = {
     pricingFeatureReports: "স্পষ্ট বিক্রয় ও স্টক রিপোর্ট",
     pricingFeatureLanguages: "বাংলা ও ইংরেজি ইন্টারফেস",
     pricingFeatureRoles: "কর্মীর ভূমিকা ও অনুমতি",
-    trustTitle: "আপনার ডেটা আপনারই থাকে — আলাদা ও নিরাপদ",
+    trustTitle: "আপনার ডেটা, প্রতিটি ধাপে সুরক্ষিত",
     trustSubtitle: "দেখুন, প্রতিটি ধাপে Flexpharma কীভাবে আপনার ফার্মেসির ডেটা নিরাপদ রাখে।",
     trustSeparateTitle: "আপনার ফার্মেসির ডেটা আলাদা থাকে",
     trustSeparateBody:

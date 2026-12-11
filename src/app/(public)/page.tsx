@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -27,6 +28,10 @@ import { getPublicCatalogCount } from "@/lib/server/catalog";
 import { formatBDTNumber } from "@/lib/money";
 import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import { PLANS, PLAN_ORDER } from "@/lib/subscriptions/plans";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 /**
  * Landing page (public), rebuilt in the Saasify style the user picked:
@@ -336,6 +341,36 @@ export default async function LandingPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      {/* Structured data (SEO, user 2026-12-10): what Flexpharma is,
+          in Google's own format. The offer price comes from PLANS,
+          never hardcoded (the landing test forbids literal prices):
+          it is the cheapest plan's monthly price. No social links —
+          the Facebook/Instagram pages are not opened yet, so there
+          is nothing true to list. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: "Flexpharma",
+            url: "https://flexpharma.bond",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            description:
+              "Pharmacy management software for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
+            offers: {
+              "@type": "Offer",
+              price: String(
+                Math.min(
+                  ...PLAN_ORDER.map((code) => PLANS[code].priceMonthly),
+                ),
+              ),
+              priceCurrency: "BDT",
+            },
+          }),
+        }}
+      />
       {/* Hero — dark panel, headline left, dashboard preview right. */}
       <section className="relative overflow-hidden rounded-[2rem] bg-brand-950 px-6 py-12 text-white sm:px-10 sm:py-16">
         <div

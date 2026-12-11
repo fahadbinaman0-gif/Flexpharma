@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,12 @@ import {
  * of truth in src/lib/subscriptions/plans.ts. Prices are PROPOSALS —
  * not market-validated — and the page says so plainly.
  */
+export const metadata: Metadata = {
+  title: "Pricing — Flexpharma",
+  description: `Flexpharma plans for independent retail pharmacies in Bangladesh — Starter ৳${PLANS.starter.priceMonthly} to Business ৳${PLANS.business.priceMonthly}+ per month. Every plan starts with a 14-day free trial.`,
+  alternates: { canonical: "/pricing" },
+};
+
 export default function PricingPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">

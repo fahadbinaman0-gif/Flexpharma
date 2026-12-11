@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import { Toaster } from "sonner";
 import { LanguageProvider } from "@/lib/i18n/language-context";
@@ -24,6 +25,7 @@ const notoBengali = Noto_Sans_Bengali({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://flexpharma.bond"),
   title: "Flexpharma — Pharmacy Management for Bangladesh",
   description:
     "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
@@ -93,6 +95,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <ToastListener />
             </Suspense>
             {children}
+            {/* Web Analytics (user, 2026-12-10): Vercel Analytics
+              counts page views — visitors, top pages, referrers,
+              countries, devices — shown in the Vercel dashboard
+              (project → Analytics). Production only: preview
+              deployments would burn the free 50,000 events/month
+              for nothing, and local dev has no real visitors. */}
+            {process.env.VERCEL_ENV === "production" ? (
+              <Analytics />
+            ) : null}
           </SerwistProvider>
         </LanguageProvider>
       </body>

@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
+
 /**
  * Privacy policy — DRAFT. This page describes what the app actually
  * does today. It must be reviewed by a qualified professional before
  * launch, and the draft notice below must stay until that review
  * happens.
  */
+export const metadata: Metadata = {
+  title: "Privacy Policy — Flexpharma",
+  description: "Read Flexpharma's privacy policy.",
+  alternates: { canonical: "/privacy" },
+};
+
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">

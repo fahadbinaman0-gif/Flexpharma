@@ -49,6 +49,10 @@ const PUBLIC_PATHS = [
   "/serwist",
   "/manifest.webmanifest",
   "/offline",
+  // SEO (user, 2026-12-10): robots.txt and sitemap.xml must load
+  // with NO session — search engines fetch them without logging in.
+  "/robots.txt",
+  "/sitemap.xml",
   // Public invoice PDF: a scanned QR opens the receipt's PDF with no
   // login. The sale's random UUID in the URL is the only key; the
   // route itself returns one sale only, never a list.

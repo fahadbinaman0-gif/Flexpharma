@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
@@ -16,6 +17,13 @@ import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
  * visible text. Do not replace them with invented details; if they
  * change, the user says so.
  */
+export const metadata: Metadata = {
+  title: "Contact — Flexpharma",
+  description:
+    "Contact Flexpharma — email, phone or WhatsApp — for questions about pharmacy management software in Bangladesh.",
+  alternates: { canonical: "/contact" },
+};
+
 export default function ContactPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">

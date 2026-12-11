@@ -1,3 +1,12 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "FAQ — Flexpharma",
+  description:
+    "Answers to common questions about Flexpharma — plans, the free trial, data safety, and getting started.",
+  alternates: { canonical: "/faq" },
+};
+
 const FAQS = [
   {
     q: "How does the 14-day free trial work?",
