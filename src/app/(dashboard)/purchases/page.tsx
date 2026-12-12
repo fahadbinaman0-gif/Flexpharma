@@ -9,6 +9,7 @@ import { listPurchaseReturnTotals } from "@/lib/server/returns";
 import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
+import { compareInvoiceTotal, toPaisa } from "@/lib/purchase-invoice-check";
 import { formatDateBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -33,11 +34,18 @@ export default async function PurchasesPage() {
         description={t.pages.purchases.description}
         actions={
           canManage ? (
-            <Button asChild>
-              <Link href="/purchases/new">
-                <Plus className="size-4" aria-hidden="true" /> {t.purchases.addPurchase}
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" asChild>
+                <Link href="/purchases/restock">
+                  {t.purchases.restockPlanner}
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href="/purchases/new">
+                  <Plus className="size-4" aria-hidden="true" /> {t.purchases.addPurchase}
+                </Link>
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -82,6 +90,14 @@ export default async function PurchasesPage() {
                     Number(purchase.total) -
                     (returnTotals.get(purchase.id) ?? 0) -
                     Number(purchase.paid_amount);
+                  // Receive check: flag a purchase whose stored invoice
+                  // total differs from its lines by more than ৳1.00.
+                  const invoiceMismatch = compareInvoiceTotal(
+                    toPaisa(Number(purchase.total)),
+                    purchase.invoice_total === null
+                      ? null
+                      : Number(purchase.invoice_total),
+                  ).mismatch;
                   return (
                   <tr key={purchase.id} className="border-b last:border-0">
                     <td className="px-4 py-3">
@@ -115,6 +131,11 @@ export default async function PurchasesPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       {formatBDT(purchase.total)}
+                      {invoiceMismatch ? (
+                        <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                          {t.purchases.invoiceDiffers}
+                        </p>
+                      ) : null}
                     </td>
                     <td
                       className={`px-4 py-3 text-right ${due > 0 ? "font-medium text-red-700 dark:text-red-400" : "text-muted-foreground"}`}

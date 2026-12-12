@@ -7,6 +7,10 @@ import { BatchPriceForm } from "@/components/inventory/batch-price-form";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
 import { medicineDisplayName } from "@/lib/search";
+import {
+  movementReasonLabel,
+  type AdjustmentReasonLabels,
+} from "@/lib/inventory/adjustment-reasons";
 import { getServerDictionary } from "@/lib/i18n/server";
 import {
   getBatch,
@@ -45,6 +49,20 @@ export default async function BatchDetailPage({
   const movements = await listMovementsForBatch(id);
   const role = await getCurrentRole();
   const canManage = canPerform(role, "inventory.manage");
+  // Cost visibility (Feature 8): the purchase price row below is
+  // Owner-only; everyone else sees selling price and stock only.
+  const canViewCost = canPerform(role, "cost.view");
+  // Reason labels for the movement history (migration 0043): the
+  // reason is shown next to each adjustment, so the owner sees WHY
+  // stock changed. Adjustments made before reasons existed have no
+  // reason stored and show as "Not recorded".
+  const reasonLabels: AdjustmentReasonLabels = {
+    damage: t.inventory.adjustmentReasonDamage,
+    theft: t.inventory.adjustmentReasonTheft,
+    expiry: t.inventory.adjustmentReasonExpiry,
+    count_correction: t.inventory.adjustmentReasonCountCorrection,
+    other: t.inventory.adjustmentReasonOther,
+  };
 
   return (
     <div>
@@ -60,8 +78,12 @@ export default async function BatchDetailPage({
           </CardHeader>
           <CardContent className="text-sm leading-relaxed">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-              <dt className="text-muted-foreground">Purchase price</dt>
-              <dd>{formatBDT(batch.purchase_price)}</dd>
+              {canViewCost ? (
+                <>
+                  <dt className="text-muted-foreground">Purchase price</dt>
+                  <dd>{formatBDT(batch.purchase_price)}</dd>
+                </>
+              ) : null}
               <dt className="text-muted-foreground">Selling price</dt>
               <dd>{formatBDT(batch.selling_price)}</dd>
               <dt className="text-muted-foreground">Stock on hand</dt>
@@ -109,6 +131,9 @@ export default async function BatchDetailPage({
                     Type
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
+                    {t.inventory.adjustmentReason}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
                     Change
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
@@ -124,6 +149,13 @@ export default async function BatchDetailPage({
                     </td>
                     <td className="px-4 py-3">
                       {MOVEMENT_LABEL[movement.type] ?? movement.type}
+                    </td>
+                    <td className="px-4 py-3">
+                      {movementReasonLabel(
+                        movement,
+                        reasonLabels,
+                        t.inventory.reasonNotRecorded,
+                      )}
                     </td>
                     <td
                       className={`px-4 py-3 font-medium ${

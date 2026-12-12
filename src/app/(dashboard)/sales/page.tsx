@@ -3,7 +3,9 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { SalesLiveSearch } from "@/components/sales/sales-live-search";
-import { listSales } from "@/lib/server/sales";
+import { findBelowCostSaleIds, listSales } from "@/lib/server/sales";
+import { getCurrentRole } from "@/lib/server/membership";
+import { canPerform } from "@/lib/server/permissions";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -20,6 +22,16 @@ export default async function SalesPage({
   const params = (await searchParams) ?? {};
   const q = params.q ?? "";
   const sales = await listSales();
+  // Read-time below-cost flag (no new column): the sale's items
+  // against their batches' purchase prices, in two queries total.
+  // Cost visibility (Feature 8): computed only for the Owner —
+  // for everyone else no flag is ever sent to the list, so no
+  // below-cost badge can appear (or leak through page data).
+  const role = await getCurrentRole();
+  const canViewCost = canPerform(role, "cost.view");
+  const belowCostSaleIds = canViewCost
+    ? await findBelowCostSaleIds(sales)
+    : new Set<string>();
   const t = await getServerDictionary();
 
   return (
@@ -36,7 +48,11 @@ export default async function SalesPage({
         }
       />
 
-      <SalesLiveSearch initialSales={sales} initialQuery={q} />
+      <SalesLiveSearch
+        initialSales={sales}
+        initialQuery={q}
+        belowCostSaleIds={[...belowCostSaleIds]}
+      />
     </div>
   );
 }

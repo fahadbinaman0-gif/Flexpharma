@@ -75,16 +75,36 @@ export async function listPurchaseReturns(
 export async function getReturnsTotalForSaleIds(
   saleIds: string[],
 ): Promise<number> {
-  if (saleIds.length === 0) return 0;
+  const bySaleId = await getReturnsTotalsBySaleId(saleIds);
+  return [...bySaleId.values()].reduce((sum, amount) => sum + amount, 0);
+}
+
+/**
+ * Refunded total per sale id (sale-date basis), for callers that
+ * need each sale's own refund — the staff dashboard buckets the
+ * last 7 days itself because the report RPC is owner/manager only.
+ * Sales with no returns are absent from the map.
+ */
+export async function getReturnsTotalsBySaleId(
+  saleIds: string[],
+): Promise<Map<string, number>> {
+  const totals = new Map<string, number>();
+  if (saleIds.length === 0) return totals;
   const { organization } = await requireMembership();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("sale_returns")
-    .select("refund_amount")
+    .select("sale_id, refund_amount")
     .in("sale_id", saleIds)
     .eq("organization_id", organization.id);
-  if (error || !data) return 0;
-  return data.reduce((sum, row) => sum + Number(row.refund_amount), 0);
+  if (error || !data) return totals;
+  for (const row of data as { sale_id: string; refund_amount: number }[]) {
+    totals.set(
+      row.sale_id,
+      (totals.get(row.sale_id) ?? 0) + Number(row.refund_amount),
+    );
+  }
+  return totals;
 }
 
 /**

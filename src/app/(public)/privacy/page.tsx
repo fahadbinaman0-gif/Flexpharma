@@ -26,9 +26,11 @@ export default function PrivacyPage() {
         To run your pharmacy account we store: your name, email address and
         phone number; your pharmacy&apos;s name, phone number and address;
         and the business records you enter — medicines, batches, purchases,
-        sales, expenses and reports. We do not collect medical records,
-        prescriptions or patient health information, and the app is not
-        designed to store them.
+        sales, expenses and reports. If your pharmacy uses the
+        Prescriptions module, we also store the prescription photos and
+        patient name and phone number you enter, so you can find a
+        patient&apos;s prescription again and remind them when a refill is
+        due. Prescription photos are kept in private storage.
       </p>
 
       <h2 className="mt-8 text-xl font-medium">Where your data is stored</h2>
@@ -43,8 +45,10 @@ export default function PrivacyPage() {
       <p className="mt-2 text-muted-foreground">
         Only the members of your own pharmacy can see your business records.
         The platform team can see account and subscription information when
-        verifying a payment or helping with support. We do not sell your
-        data, and we do not share it with advertisers.
+        verifying a payment or helping with support. Prescriptions are
+        visible only to the people the pharmacy Owner allows with the
+        module switch. We do not sell your data, and we do not share it
+        with advertisers.
       </p>
 
       <h2 className="mt-8 text-xl font-medium">Cookies and login</h2>

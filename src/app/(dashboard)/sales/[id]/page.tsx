@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Printer } from "lucide-react";
+import { CircleAlert, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { SaleReturnForm } from "@/components/returns/sale-return-form";
 import { DuePaymentForm } from "@/components/customers/due-payment-form";
-import { getSale, listPaymentsForSale } from "@/lib/server/sales";
+import { getSale, getSaleBelowCostItems, listPaymentsForSale } from "@/lib/server/sales";
 import { getSaleDue } from "@/lib/server/customers";
 import { listSaleReturns } from "@/lib/server/returns";
 import { medicineDisplayName } from "@/lib/search";
@@ -33,13 +33,21 @@ export default async function SaleDetailPage({
   const { id } = await params;
   const sale = await getSale(id);
   if (!sale) notFound();
-  const [payments, returns, due] = await Promise.all([
+  const t = await getServerDictionary();
+  const role = await getCurrentRole();
+  // Cost visibility (Feature 8): the below-cost flag is computed
+  // from batch purchase prices, so it is fetched only for the
+  // Owner — for everyone else the alert, the per-item badge and
+  // the "Cost ৳X per unit" line below simply never exist.
+  const canViewCost = canPerform(role, "cost.view");
+  const [payments, returns, due, belowCostItems] = await Promise.all([
     listPaymentsForSale(id),
     listSaleReturns(id),
     getSaleDue(id),
+    // Read-time flag: each recorded item against its batch's
+    // purchase price — no new column, no migration.
+    canViewCost ? getSaleBelowCostItems(sale) : Promise.resolve([]),
   ]);
-  const t = await getServerDictionary();
-  const role = await getCurrentRole();
   const canSell = canPerform(role, "pos.sell");
   const totalRefunded = returns.reduce(
     (sum, r) => sum + Number(r.refund_amount),
@@ -48,6 +56,12 @@ export default async function SaleDetailPage({
   const hasReturnable = sale.sale_items.some(
     (item) => item.quantity - (item.quantity_returned ?? 0) > 0,
   );
+  const belowCostByItem = new Map(
+    belowCostItems.map((item) => [item.itemId, item]),
+  );
+  const belowCostLoss =
+    Math.round(belowCostItems.reduce((sum, item) => sum + item.loss, 0) * 100) /
+    100;
 
   return (
     <div>
@@ -72,6 +86,25 @@ export default async function SaleDetailPage({
           </>
         }
       />
+
+      {belowCostItems.length > 0 ? (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm leading-relaxed text-red-800 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
+        >
+          <p className="flex items-start gap-2 font-semibold">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {t.sales.belowCost}
+          </p>
+          <p className="mt-1">{t.sales.belowCostNote}</p>
+          <p className="mt-1 font-semibold">
+            {t.pos.belowCostTotalLoss.replace(
+              "{amount}",
+              formatBDT(belowCostLoss),
+            )}
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
@@ -176,6 +209,21 @@ export default async function SaleDetailPage({
                     {item.medicines.generic_name ? (
                       <span className="block text-xs text-muted-foreground">
                         {item.medicines.generic_name}
+                      </span>
+                    ) : null}
+                    {belowCostByItem.get(item.id) ? (
+                      <span className="mt-1 flex flex-wrap items-center gap-1">
+                        <Badge variant="destructive">
+                          {t.sales.belowCost}
+                        </Badge>
+                        <span className="text-xs font-medium text-red-700 dark:text-red-400">
+                          {t.sales.belowCostDetail.replace(
+                            "{cost}",
+                            formatBDT(
+                              belowCostByItem.get(item.id)?.purchasePrice ?? 0,
+                            ),
+                          )}
+                        </span>
                       </span>
                     ) : null}
                   </td>

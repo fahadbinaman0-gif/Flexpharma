@@ -4,6 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { getExpiry } from "@/lib/server/reports";
 import { listBranches } from "@/lib/server/inventory";
+import { getCurrentRole } from "@/lib/server/membership";
+import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
 import { medicineDisplayName } from "@/lib/search";
 import { formatDateBD, todayDhakaISO } from "@/lib/dates";
@@ -37,6 +39,12 @@ export default async function ExpiryReportPage({
     getExpiry(branchId, "all"),
   ]);
   const t = await getServerDictionary();
+  // Cost visibility (Feature 8): every "value at cost" on this
+  // page — the per-bucket card values, the proportional bar, and
+  // the table's Value column — is Owner-only. Other roles see the
+  // batch counts and the expiry detail, nothing cost-derived.
+  const role = await getCurrentRole();
+  const canViewCost = canPerform(role, "cost.view");
   const today = todayDhakaISO();
   const buckets = [
     { key: "all", label: t.reports.bucketAll },
@@ -84,10 +92,12 @@ export default async function ExpiryReportPage({
     return {
       ...def,
       count: inBucket.length,
-      value: inBucket.reduce(
-        (sum, row) => sum + row.quantity_on_hand * Number(row.purchase_price),
-        0,
-      ),
+      value: canViewCost
+        ? inBucket.reduce(
+            (sum, row) => sum + row.quantity_on_hand * Number(row.purchase_price),
+            0,
+          )
+        : 0,
     };
   });
   const totalAtRisk = cards.reduce((sum, card) => sum + card.value, 0);
@@ -114,14 +124,16 @@ export default async function ExpiryReportPage({
                 {card.label}
               </span>
               <p className="text-2xl font-bold">{card.count}</p>
-              <p className="text-sm text-muted-foreground">
-                {t.reports.expiryValue}: {formatBDT(card.value)}
-              </p>
+              {canViewCost ? (
+                <p className="text-sm text-muted-foreground">
+                  {t.reports.expiryValue}: {formatBDT(card.value)}
+                </p>
+              ) : null}
             </CardContent>
           </Link>
         ))}
       </div>
-      {totalAtRisk > 0 ? (
+      {canViewCost && totalAtRisk > 0 ? (
         <div
           className="mb-4 flex h-2 overflow-hidden rounded-full bg-muted"
           aria-hidden="true"
@@ -203,9 +215,11 @@ export default async function ExpiryReportPage({
                   <th className="px-4 py-3 text-right font-medium">
                     {t.reports.leftHeader}
                   </th>
-                  <th className="px-4 py-3 text-right font-medium">
-                    {t.reports.valueHeader}
-                  </th>
+                  {canViewCost ? (
+                    <th className="px-4 py-3 text-right font-medium">
+                      {t.reports.valueHeader}
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -248,11 +262,13 @@ export default async function ExpiryReportPage({
                       <td className="px-4 py-3 text-right">
                         {row.quantity_on_hand}
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        {formatBDT(
-                          row.quantity_on_hand * Number(row.purchase_price),
-                        )}
-                      </td>
+                      {canViewCost ? (
+                        <td className="px-4 py-3 text-right">
+                          {formatBDT(
+                            row.quantity_on_hand * Number(row.purchase_price),
+                          )}
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}

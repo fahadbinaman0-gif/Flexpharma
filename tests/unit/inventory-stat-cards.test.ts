@@ -23,7 +23,7 @@ describe("Inventory summary cards", () => {
   it("each status card shows a sub-line, not just a count and pill", () => {
     expect(inventoryPage).toContain("units[status] += batch.quantity_on_hand");
     expect(inventoryPage).toContain(
-      "value[status] +=\n      batch.quantity_on_hand * Number(batch.purchase_price)",
+      "value[status] +=\n        batch.quantity_on_hand * Number(batch.purchase_price)",
     );
     expect(inventoryPage).toContain("outMedicineIds.add(batch.medicine_id)");
     expect(inventoryPage).toContain("t.inventory.unitsOnHand");
@@ -36,6 +36,12 @@ describe("Inventory summary cards", () => {
     );
     expect(dictionary).toContain("reorderOne:");
     expect(dictionary).toContain("reorderMany:");
+  });
+
+  it("the expired card's cost value is owner-only — others see units (Feature 8)", () => {
+    expect(inventoryPage).toContain('canPerform(role, "cost.view")');
+    expect(inventoryPage).toContain("if (canViewCost) {");
+    expect(inventoryPage).toContain("`${units.expired} ${t.inventory.unitsOnHand}`");
   });
 });
 

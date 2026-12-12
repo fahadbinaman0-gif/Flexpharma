@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
+  Banknote,
   BarChart3,
   Boxes,
   Check,
+  ClipboardList,
   Clock,
+  FileImage,
   Layers,
   LayoutDashboard,
   LayoutGrid,
@@ -19,8 +23,9 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { Carousel } from "@/components/landing/carousel";
 import { TrustSteps } from "@/components/landing/trust-steps";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -162,7 +167,7 @@ export default async function LandingPage() {
   ];
 
   const features: {
-    icon: typeof Boxes;
+    icon: ComponentType<{ className?: string }>;
     title: string;
     body: string;
     preview: ReactNode;
@@ -266,6 +271,114 @@ export default async function LandingPage() {
         />
       ),
     },
+    {
+      icon: WhatsappIcon,
+      title: t.landing.featureWhatsappTitle,
+      body: t.landing.featureWhatsappBody,
+      // CSS mock of the invoice page's share button (the four
+      // cards added 2026-12-11 have no photos, so their previews
+      // are small mocks of the real UI — qualitative only, no
+      // invented numbers, same h-32 as the photo previews).
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="space-y-2">
+            <span className="block h-2 w-3/4 rounded bg-brand-100" />
+            <span className="block h-2 w-1/2 rounded bg-brand-100" />
+            <span className="block h-2 w-2/3 rounded bg-brand-100" />
+          </div>
+          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#25D366] px-4 py-2 text-sm font-medium text-white">
+            <WhatsappIcon className="size-4" />
+            {t.sales.shareWhatsApp}
+          </span>
+        </div>
+      ),
+    },
+    {
+      icon: ClipboardList,
+      title: t.landing.featureRestockTitle,
+      body: t.landing.featureRestockBody,
+      // CSS mock of the restock planner's order rows.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-2.5 rounded-lg bg-white p-4 dark:bg-brand-950">
+          {["w-2/3", "w-1/2", "w-3/5"].map((width) => (
+            <div key={width} className="flex items-center gap-3">
+              <span className="size-2 shrink-0 rounded-full bg-brand-500" />
+              <span className={`h-2 ${width} rounded bg-brand-100`} />
+              <span className="ml-auto h-6 w-10 shrink-0 rounded-md border border-brand-200" />
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      icon: Banknote,
+      title: t.landing.featureShiftTitle,
+      body: t.landing.featureShiftBody,
+      // CSS mock of the POS shift panel's open-shift row.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="flex items-center gap-2">
+            <span className="h-9 flex-1 rounded-lg border border-brand-200" />
+            <span className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-3 text-sm font-medium text-white">
+              {t.shifts.openShift}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-brand-700">
+            <Check className="size-4 shrink-0" aria-hidden="true" />
+            <span className="h-2 w-1/2 rounded bg-brand-100" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      icon: AlertTriangle,
+      title: t.landing.featureBelowCostTitle,
+      body: t.landing.featureBelowCostBody,
+      // CSS mock of the below-cost warning banner at the POS.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+            <AlertTriangle
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-sm font-medium">
+              {t.pos.belowCostConfirmTitle}
+            </span>
+          </div>
+          <div className="space-y-2">
+            <span className="block h-2 w-3/5 rounded bg-brand-100" />
+            <span className="block h-2 w-2/5 rounded bg-brand-100" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      icon: FileImage,
+      title: t.landing.featurePrescriptionTitle,
+      body: t.landing.featurePrescriptionBody,
+      // CSS mock of a saved prescription photo with its WhatsApp
+      // refill-reminder button — qualitative only, no invented
+      // patient names, phone numbers or figures.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="flex items-center gap-3 rounded-lg border border-brand-200 p-3 dark:border-brand-800">
+            <FileImage
+              className="size-6 shrink-0 text-brand-600"
+              aria-hidden="true"
+            />
+            <div className="flex-1 space-y-2">
+              <span className="block h-2 w-3/4 rounded bg-brand-100" />
+              <span className="block h-2 w-1/2 rounded bg-brand-100" />
+            </div>
+          </div>
+          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#25D366] px-4 py-2 text-sm font-medium text-white">
+            <WhatsappIcon className="size-4" />
+            {t.prescriptions.whatsappReminder}
+          </span>
+        </div>
+      ),
+    },
   ];
 
   const stats = [
@@ -337,6 +450,14 @@ export default async function LandingPage() {
     t.landing.pricingFeatureReports,
     t.landing.pricingFeatureLanguages,
     t.landing.pricingFeatureRoles,
+    t.landing.pricingFeatureWhatsapp,
+    t.landing.pricingFeatureRestock,
+    t.landing.pricingFeatureShift,
+    t.landing.pricingFeatureBelowCost,
+    t.landing.pricingFeatureChecklist,
+    t.landing.pricingFeatureAdjustment,
+    t.landing.pricingFeatureInvoiceCheck,
+    t.landing.pricingFeaturePrescription,
   ];
 
   return (
@@ -501,7 +622,7 @@ export default async function LandingPage() {
         />
       </figure>
 
-      {/* What you get — the 9 features in every plan (user, 2026-12-05:
+      {/* What you get — the features in every plan (user, 2026-12-05:
           moved up from under the pricing cards so visitors see first
           what the platform includes). A tinted band with a 3-column
           grid of white cards, so the list reads evenly instead of a
@@ -580,8 +701,9 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Features — one card per feature, each with a photo preview
-          (user, 2026-12-05/06, his own photos). */}
+      {/* Features — one card per feature: the first six carry photo
+          previews (user, 2026-12-05/06, his own photos); the five
+          added 2026-12-11 carry small CSS mocks of the real UI. */}
       <section className="mt-16">
         <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
           {t.landing.featuresTitle}
@@ -729,7 +851,7 @@ export default async function LandingPage() {
       {/* Pricing — plan cards at every width (user, 2026-12-05: the
           comparison table looked cramped on his phone, and his
           browser is in Desktop mode, so the table showed even on
-          the phone). The 9 features are the same in every plan, so
+          the phone). The features are the same in every plan, so
           they are listed once in the "what you get" section near
           the top instead of a check-mark row per plan. Prices and
           limits from PLANS, Professional featured. */}

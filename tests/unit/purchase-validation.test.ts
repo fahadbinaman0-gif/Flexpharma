@@ -112,4 +112,45 @@ describe("Phase 4 validation", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("accepts an optional invoice total, blank meaning not entered", () => {
+    const item = {
+      medicineId: "11111111-1111-4111-8111-111111111111",
+      batchNo: "B-201",
+      expiryDate: "2027-12-31",
+      quantity: 10,
+      purchasePrice: "100.50",
+      sellingPrice: 120,
+    };
+    const base = {
+      supplierId: "22222222-2222-4222-8222-222222222222",
+      branchId: "33333333-3333-4333-8333-333333333333",
+      invoiceNo: "INV-001",
+      items: [item],
+    };
+    // Old purchases had no invoice total; new ones may leave it blank.
+    expect(purchaseSchema.safeParse(base).success).toBe(true);
+    const blank = purchaseSchema.safeParse({
+      ...base,
+      invoiceTotal: "",
+    });
+    expect(blank.success).toBe(true);
+    if (blank.success) {
+      expect(blank.data.invoiceTotal).toBe(null);
+    }
+    const filled = purchaseSchema.safeParse({
+      ...base,
+      invoiceTotal: "1005.00",
+    });
+    expect(filled.success).toBe(true);
+    if (filled.success) {
+      expect(filled.data.invoiceTotal).toBe(1005);
+    }
+    expect(
+      purchaseSchema.safeParse({ ...base, invoiceTotal: -50 }).success,
+    ).toBe(false);
+    expect(
+      purchaseSchema.safeParse({ ...base, invoiceTotal: "10.999" }).success,
+    ).toBe(false);
+  });
 });

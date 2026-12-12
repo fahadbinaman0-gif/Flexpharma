@@ -155,6 +155,7 @@ export async function createPurchaseAction(
     supplierId: formData.get("supplierId"),
     branchId: formData.get("branchId"),
     invoiceNo: formData.get("invoiceNo"),
+    invoiceTotal: formData.get("invoiceTotal"),
     items: itemsRaw,
   });
   if (!parsed.success) {
@@ -176,6 +177,7 @@ export async function createPurchaseAction(
     p_invoice_no: parsed.data.invoiceNo,
     p_items: purchaseItemsToRpc(parsed.data.items),
     p_idempotency_key: idempotencyKey,
+    p_invoice_total: parsed.data.invoiceTotal ?? null,
   });
   if (error || !data) {
     return {

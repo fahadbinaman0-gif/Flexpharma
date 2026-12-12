@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CircleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +17,7 @@ import { listMedicines } from "@/lib/server/inventory";
 import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
+import { compareInvoiceTotal, toPaisa } from "@/lib/purchase-invoice-check";
 import { formatDateBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
 import {
@@ -51,6 +53,13 @@ export default async function PurchaseDetailPage({
   );
   const role = await getCurrentRole();
   const canManage = canPerform(role, "purchases.manage");
+  // Cost visibility (Feature 8): the per-line purchase price and
+  // its line total are hidden from Manager and Staff — the line
+  // total divided by the quantity would give the unit cost away.
+  // The summary cards above (total / paid / due) stay: they are
+  // the aggregate amounts the purchase workflow needs to record
+  // payments, and no per-unit cost or margin follows from them.
+  const canViewCost = canPerform(role, "cost.view");
   const totalReturned = returns.reduce(
     (sum, r) => sum + Number(r.refund_amount),
     0,
@@ -59,6 +68,20 @@ export default async function PurchaseDetailPage({
   const hasReturnable = items.some(
     (item) => item.quantity - (item.quantity_returned ?? 0) > 0,
   );
+  // Receive check, shown again here: the stored invoice total
+  // against the sum of the lines (purchase.total). A difference of
+  // ৳1.00 or less is rounding, not a mismatch.
+  const invoiceComparison = compareInvoiceTotal(
+    toPaisa(Number(purchase.total)),
+    purchase.invoice_total === null
+      ? null
+      : Number(purchase.invoice_total),
+  );
+  const signedDifference =
+    invoiceComparison.differencePaisa === null
+      ? null
+      : (invoiceComparison.differencePaisa > 0 ? "+" : "") +
+        formatBDT(invoiceComparison.differencePaisa / 100);
 
   return (
     <div>
@@ -120,6 +143,51 @@ export default async function PurchaseDetailPage({
         </Card>
       </div>
 
+      <h2 className="mb-3 text-base font-semibold">
+        {t.purchases.invoiceSection}
+      </h2>
+      <Card className="mb-6">
+        <CardContent className="pt-6">
+          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                {t.purchases.invoiceNo}
+              </dt>
+              <dd className="mt-1 font-medium">{purchase.invoice_no}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                {t.purchases.invoiceTotal}
+              </dt>
+              <dd className="mt-1 font-medium">
+                {purchase.invoice_total !== null
+                  ? formatBDT(purchase.invoice_total)
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                {t.purchases.invoiceDifference}
+              </dt>
+              <dd className="mt-1 font-medium">{signedDifference ?? "—"}</dd>
+              <p
+                className={`mt-0.5 text-xs ${
+                  invoiceComparison.mismatch
+                    ? "font-medium text-amber-700 dark:text-amber-300"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {invoiceComparison.invoiceTotalPaisa === null
+                  ? t.purchases.invoiceNotRecorded
+                  : invoiceComparison.mismatch
+                    ? t.purchases.invoiceDiffers
+                    : t.purchases.invoiceMatches}
+              </p>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+
       <h2 className="mb-3 text-base font-semibold">{t.purchases.items}</h2>
       <Card>
         <div className="overflow-x-auto">
@@ -141,12 +209,16 @@ export default async function PurchaseDetailPage({
                 <th scope="col" className="px-4 py-3 font-medium text-right">
                   {t.returns.returned}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium text-right">
-                  {t.inventory.purchasePrice}
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium text-right">
-                  {t.sales.lineTotal}
-                </th>
+                {canViewCost ? (
+                  <>
+                    <th scope="col" className="px-4 py-3 font-medium text-right">
+                      {t.inventory.purchasePrice}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium text-right">
+                      {t.sales.lineTotal}
+                    </th>
+                  </>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -161,12 +233,16 @@ export default async function PurchaseDetailPage({
                   <td className="px-4 py-3 text-right">
                     {item.quantity_returned ?? 0}
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    {formatBDT(item.purchase_price)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {formatBDT(item.line_total)}
-                  </td>
+                  {canViewCost ? (
+                    <>
+                      <td className="px-4 py-3 text-right">
+                        {formatBDT(item.purchase_price)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {formatBDT(item.line_total)}
+                      </td>
+                    </>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -184,7 +260,13 @@ export default async function PurchaseDetailPage({
               {hasReturnable ? (
                 <PurchaseReturnForm
                   purchaseId={purchase.id}
-                  items={items}
+                  items={items.map((item) => ({
+                    id: item.id,
+                    medicine_id: item.medicine_id,
+                    batch_no: item.batch_no,
+                    quantity: item.quantity,
+                    quantity_returned: item.quantity_returned,
+                  }))}
                   medicineNames={medicineNames}
                 />
               ) : (
@@ -247,6 +329,18 @@ export default async function PurchaseDetailPage({
       {canManage && purchase.status === "draft" ? (
         <div className="mt-6 rounded-2xl border border-brand-100 bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
           <p>{t.purchases.confirmNote}</p>
+          {invoiceComparison.mismatch && signedDifference !== null ? (
+            <p
+              role="alert"
+              className="mt-2 flex gap-2 font-medium text-amber-700 dark:text-amber-300"
+            >
+              <CircleAlert
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              {t.purchases.confirmMismatchNote} {signedDifference}.
+            </p>
+          ) : null}
           <form
             className="mt-3"
             action={confirmPurchaseFormAction.bind(null, purchase.id)}

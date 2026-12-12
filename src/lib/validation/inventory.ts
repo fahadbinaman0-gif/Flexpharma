@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ADJUSTMENT_REASONS } from "@/lib/inventory/adjustment-reasons";
 
 /**
  * Medicine, batch and stock-adjustment validation (Phase 3).
@@ -111,6 +112,12 @@ export const adjustmentSchema = z.object({
   batchId: z.string().uuid("Choose a batch"),
   type: z.enum(["ADJUSTMENT_IN", "ADJUSTMENT_OUT", "DAMAGE", "EXPIRED"]),
   quantity: wholeUnits,
+  // Reason-coded adjustments (migration 0043): every manual
+  // adjustment must carry one reason from the fixed list. Required
+  // here AND in the adjust_stock() RPC — client validation is never
+  // trusted as security. An "other" adjustment may still carry a
+  // short optional note (the note field below).
+  reason: z.enum(ADJUSTMENT_REASONS, { message: "Choose a reason" }),
   note: optionalText(500),
 });
 
@@ -133,6 +140,18 @@ export const batchPricesSchema = z.object({
   batchId: z.string().uuid("Choose a batch"),
   sellingPrice: positiveMoney,
   purchasePrice: moneyAmount,
+});
+
+/**
+ * Same pair, for the update action: roles without cost.view
+ * (Feature 8) never send a purchase price, and the server keeps
+ * the recorded one — so the field is optional here, while the
+ * dialog's own schema above still requires it when shown.
+ */
+export const batchPricesUpdateSchema = z.object({
+  batchId: z.string().uuid("Choose a batch"),
+  sellingPrice: positiveMoney,
+  purchasePrice: moneyAmount.optional(),
 });
 
 /**

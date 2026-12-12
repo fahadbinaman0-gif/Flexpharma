@@ -5,6 +5,7 @@ import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { findBelowCostLines } from "@/lib/below-cost";
 import { saleItemsToRpc, saleSchema } from "@/lib/validation/sales";
 import { getSale, listSellableMedicines } from "@/lib/server/sales";
 import {
@@ -119,6 +120,60 @@ export async function getSellablePricesAction(): Promise<
     medicineId: entry.medicine.id,
     unitPrice: entry.unitPrice,
   }));
+}
+
+/**
+ * Below-cost check for roles without cost.view (Feature 8): the POS
+ * screen cannot judge a cart itself when the purchase prices were
+ * stripped from its payload, so it asks the server before
+ * completing the sale. The answer is a single boolean — no price,
+ * no loss, no per-line detail ever leaves the server — and the
+ * counter shows a generic "selling below cost" warning without
+ * amounts. Any failure answers "unknown" and the caller sells
+ * anyway: the warning is advisory, the sale is the business.
+ */
+export async function checkBelowCostAction(
+  formData: FormData,
+): Promise<{ ok: boolean; belowCost?: boolean }> {
+  if (!isSupabaseConfigured()) return { ok: false };
+  try {
+    await requirePermission("pos.sell");
+  } catch {
+    return { ok: false };
+  }
+  let itemsRaw: unknown = null;
+  try {
+    itemsRaw = JSON.parse(String(formData.get("items") ?? "null"));
+  } catch {
+    return { ok: false };
+  }
+  if (!Array.isArray(itemsRaw)) return { ok: false };
+  const discount = Number(formData.get("discount") ?? 0);
+  const sellable = await listSellableMedicines({ includeCost: true });
+  const byId = new Map(sellable.map((entry) => [entry.medicine.id, entry]));
+  const lines = itemsRaw.flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const { medicineId, quantity } = raw as {
+      medicineId?: unknown;
+      quantity?: unknown;
+    };
+    if (typeof medicineId !== "string") return [];
+    const entry = byId.get(medicineId);
+    if (!entry || !entry.fefoBatch) return [];
+    return [
+      {
+        id: medicineId,
+        quantity: Number(quantity) || 0,
+        unitPrice: entry.unitPrice,
+        purchasePrice: entry.fefoBatch.purchasePrice,
+      },
+    ];
+  });
+  const flagged = findBelowCostLines(
+    lines,
+    Number.isFinite(discount) ? Math.max(0, discount) : 0,
+  );
+  return { ok: true, belowCost: flagged.length > 0 };
 }
 
 /**

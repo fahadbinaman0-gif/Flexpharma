@@ -26,21 +26,30 @@ describe("dark theme", () => {
     expect(css).toContain("--color-brand-800: #3d9bd1;");
   });
 
-  it("the header toggle flips the .dark class and remembers the choice", () => {
+  it("the header menu flips the .dark class and remembers the choice", () => {
     const theme = read("src/lib/theme.ts");
     expect(theme).toContain('localStorage.setItem(THEME_STORAGE_KEY');
     expect(theme).toContain(
-      'document.documentElement.classList.toggle("dark", theme === "dark")',
+      'document.documentElement.classList.toggle("dark", resolved === "dark")',
     );
     expect(theme).toContain('"flexpharma-theme"');
     expect(theme).toContain("useSyncExternalStore");
+    // System follows the OS live: a matchMedia change listener that
+    // only acts while the preference is System.
+    expect(theme).toContain('matchMedia("(prefers-color-scheme: dark)")');
+    expect(theme).toContain('addEventListener("change"');
+    expect(theme).toContain('currentState.preference === "system"');
     const toggle = read("src/components/layout/theme-toggle.tsx");
     expect(toggle).toContain("useSyncExternalStore");
-    expect(toggle).toContain("toggleTheme");
+    expect(toggle).toContain("applyThemePreference");
     expect(toggle).toContain("Moon");
     expect(toggle).toContain("Sun");
+    expect(toggle).toContain("Monitor");
     expect(toggle).toContain("t.common.darkTheme");
     expect(toggle).toContain("t.common.lightTheme");
+    expect(toggle).toContain("t.common.systemTheme");
+    expect(toggle).toContain('role="menuitemradio"');
+    expect(toggle).toContain("aria-checked={selected}");
     expect(read("src/components/layout/topbar.tsx")).toContain(
       "<ThemeToggle />",
     );
@@ -51,15 +60,25 @@ describe("dark theme", () => {
     const layout = read("src/app/layout.tsx");
     expect(layout).toContain('localStorage.getItem("flexpharma-theme")');
     expect(layout).toContain('classList.add("dark")');
+    // System + dark OS must also be dark before first paint: the
+    // pre-paint script checks matchMedia itself.
+    expect(layout).toContain('t==="system"');
+    expect(layout).toContain(
+      'window.matchMedia("(prefers-color-scheme: dark)")',
+    );
     expect(layout).toContain("dangerouslySetInnerHTML");
   });
 
-  it("the dictionary names both themes in English and Bengali", () => {
+  it("the dictionary names all three themes in English and Bengali", () => {
     const dict = read("src/lib/i18n/dictionary.ts");
+    expect(dict).toContain('theme: "Theme",');
     expect(dict).toContain('darkTheme: "Dark theme",');
     expect(dict).toContain('lightTheme: "Light theme",');
+    expect(dict).toContain('systemTheme: "System theme",');
+    expect(dict).toContain('theme: "থিম",');
     expect(dict).toContain('darkTheme: "ডার্ক থিম",');
     expect(dict).toContain('lightTheme: "লাইট থিম",');
+    expect(dict).toContain('systemTheme: "সিস্টেম থিম",');
   });
 
   it("the light buttons keep white text in dark mode", () => {

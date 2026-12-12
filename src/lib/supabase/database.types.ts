@@ -41,6 +41,9 @@ export type OrganizationRow = {
   opening_hours: string | null;
   /** Invoice settings (Settings → Invoice, migration 0040). */
   invoice_settings: Record<string, unknown> | null;
+  /** Welcome setup dismissal (migration 0047); null = never dismissed.
+   * Read with a separate query so the app works before 0047 is applied. */
+  welcome_setup_dismissed_at: string | null;
   status: OrganizationStatus;
   created_at: string;
   updated_at: string;
@@ -163,6 +166,7 @@ export type StockMovementRow = {
   type: StockMovementType;
   qty_change: number;
   allow_negative: boolean;
+  adjustment_reason: string | null;
   reference_type: string | null;
   reference_id: string | null;
   note: string | null;
@@ -198,6 +202,72 @@ export type CustomerRow = {
   updated_at: string;
 };
 
+export type PrescriptionRow = {
+  id: string;
+  organization_id: string;
+  branch_id: string | null;
+  patient_name: string;
+  patient_phone: string | null;
+  doctor_name: string | null;
+  note: string | null;
+  photo_path: string | null;
+  prescription_date: string;
+  refill_days: number | null;
+  /** Generated in the DB: prescription_date + refill_days. */
+  refill_due_date: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AppointmentRow = {
+  id: string;
+  organization_id: string;
+  branch_id: string | null;
+  patient_name: string;
+  patient_phone: string | null;
+  doctor_name: string | null;
+  note: string | null;
+  /** Stored instant (timestamptz); entered/shown in Asia/Dhaka. */
+  appointment_at: string;
+  status: "scheduled" | "done" | "cancelled" | "no_show";
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StockTakeRow = {
+  id: string;
+  organization_id: string;
+  branch_id: string | null;
+  name: string | null;
+  note: string | null;
+  status: "draft" | "completed";
+  apply_note: string | null;
+  created_by: string | null;
+  completed_by: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StockTakeItemRow = {
+  id: string;
+  stock_take_id: string;
+  organization_id: string;
+  medicine_id: string | null;
+  batch_id: string | null;
+  medicine_label: string;
+  batch_no: string;
+  expiry_date: string | null;
+  /** quantity_on_hand snapshot when the batch joined the count. */
+  system_qty: number;
+  counted_qty: number | null;
+  applied_delta: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type OrganizationModuleAccessRow = {
   id: string;
   organization_id: string;
@@ -214,6 +284,7 @@ export type PurchaseRow = {
   branch_id: string;
   supplier_id: string;
   invoice_no: string;
+  invoice_total: number | null;
   status: PurchaseStatus;
   subtotal: number;
   total: number;
@@ -329,6 +400,24 @@ export type ExpenseRow = {
   expense_date: string;
   note: string | null;
   created_by: string | null;
+  created_at: string;
+};
+
+export type ShiftRow = {
+  id: string;
+  organization_id: string;
+  branch_id: string;
+  opened_by: string | null;
+  opened_by_name: string | null;
+  status: "open" | "closed";
+  opened_at: string;
+  closed_at: string | null;
+  opening_float: number;
+  cash_sales_total: number | null;
+  cash_sales_count: number | null;
+  counted_cash: number | null;
+  expected_cash: number | null;
+  variance: number | null;
   created_at: string;
 };
 
@@ -599,7 +688,12 @@ export type Database = {
           Partial<
             Pick<
               StockMovementRow,
-              "reference_type" | "reference_id" | "note" | "created_by" | "allow_negative"
+              | "reference_type"
+              | "reference_id"
+              | "note"
+              | "created_by"
+              | "allow_negative"
+              | "adjustment_reason"
             >
           >;
         Update: never;
@@ -651,6 +745,146 @@ export type Database = {
           },
         ];
       };
+      prescriptions: {
+        Row: PrescriptionRow;
+        Insert: Pick<PrescriptionRow, "organization_id" | "patient_name"> &
+          Partial<
+            Pick<
+              PrescriptionRow,
+              | "id"
+              | "branch_id"
+              | "patient_phone"
+              | "doctor_name"
+              | "note"
+              | "photo_path"
+              | "prescription_date"
+              | "refill_days"
+              | "created_by"
+            >
+          >;
+        Update: Partial<
+          Pick<
+            PrescriptionRow,
+            | "patient_name"
+            | "patient_phone"
+            | "doctor_name"
+            | "note"
+            | "photo_path"
+            | "refill_days"
+          >
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "prescriptions_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      appointments: {
+        Row: AppointmentRow;
+        Insert: Pick<
+          AppointmentRow,
+          "organization_id" | "patient_name" | "appointment_at"
+        > &
+          Partial<
+            Pick<
+              AppointmentRow,
+              | "id"
+              | "branch_id"
+              | "patient_phone"
+              | "doctor_name"
+              | "note"
+              | "status"
+              | "created_by"
+            >
+          >;
+        Update: Partial<
+          Pick<
+            AppointmentRow,
+            | "patient_name"
+            | "patient_phone"
+            | "doctor_name"
+            | "note"
+            | "appointment_at"
+            | "status"
+          >
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "appointments_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stock_takes: {
+        Row: StockTakeRow;
+        Insert: Pick<StockTakeRow, "organization_id"> &
+          Partial<
+            Pick<
+              StockTakeRow,
+              "id" | "branch_id" | "name" | "note" | "created_by"
+            >
+          >;
+        Update: Partial<
+          Pick<
+            StockTakeRow,
+            | "name"
+            | "note"
+            | "status"
+            | "apply_note"
+            | "completed_by"
+            | "completed_at"
+          >
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "stock_takes_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stock_take_items: {
+        Row: StockTakeItemRow;
+        Insert: Pick<
+          StockTakeItemRow,
+          | "stock_take_id"
+          | "organization_id"
+          | "medicine_label"
+          | "system_qty"
+        > &
+          Partial<
+            Pick<
+              StockTakeItemRow,
+              | "id"
+              | "medicine_id"
+              | "batch_id"
+              | "batch_no"
+              | "expiry_date"
+              | "counted_qty"
+            >
+          >;
+        Update: Partial<
+          Pick<StockTakeItemRow, "counted_qty" | "applied_delta">
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "stock_take_items_stock_take_id_fkey";
+            columns: ["stock_take_id"];
+            isOneToOne: false;
+            referencedRelation: "stock_takes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       organization_module_access: {
         Row: OrganizationModuleAccessRow;
         Insert: Pick<
@@ -678,7 +912,13 @@ export type Database = {
           Partial<
             Pick<
               PurchaseRow,
-              "status" | "subtotal" | "total" | "paid_amount" | "idempotency_key" | "created_by"
+              | "status"
+              | "subtotal"
+              | "total"
+              | "paid_amount"
+              | "idempotency_key"
+              | "created_by"
+              | "invoice_total"
             >
           >;
         Update: Partial<Pick<PurchaseRow, "status" | "paid_amount">>;
@@ -732,6 +972,12 @@ export type Database = {
           | "amount"
         > &
           Partial<Pick<PaymentRow, "note" | "idempotency_key" | "created_by">>;
+        Update: never;
+        Relationships: [];
+      };
+      shifts: {
+        Row: ShiftRow;
+        Insert: never;
         Update: never;
         Relationships: [];
       };
@@ -918,8 +1164,20 @@ export type Database = {
           p_type: string;
           p_quantity: number;
           p_note?: string | null;
+          p_reason?: string | null;
         };
         Returns: string;
+      };
+      record_stock_take_applied: {
+        Args: {
+          p_item_id: string;
+          p_delta: number;
+        };
+        Returns: undefined;
+      };
+      dismiss_welcome_setup: {
+        Args: { p_organization_id: string };
+        Returns: undefined;
       };
       fefo_batches: {
         Args: {
@@ -947,6 +1205,7 @@ export type Database = {
           p_invoice_no: string;
           p_items: unknown;
           p_idempotency_key: string;
+          p_invoice_total?: number | null;
         };
         Returns: string;
       };
@@ -987,6 +1246,14 @@ export type Database = {
       reverse_sale: {
         Args: { p_sale_id: string };
         Returns: string;
+      };
+      open_shift: {
+        Args: { p_branch_id: string; p_opening_float?: number | null };
+        Returns: string;
+      };
+      close_shift: {
+        Args: { p_shift_id: string; p_counted_cash: number };
+        Returns: unknown;
       };
       create_sale_return: {
         Args: {

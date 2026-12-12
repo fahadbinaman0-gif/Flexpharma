@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { FileSpreadsheet, LayoutGrid, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { MedicineLiveSearch } from "@/components/medicines/medicine-live-search";
@@ -41,6 +41,16 @@ export default async function MedicinesPage({
         "medicines.manage",
       )
     : false;
+  const canImport =
+    membership !== null &&
+    role !== null &&
+    role !== "staff" &&
+    canManage &&
+    (await canPerformForOrg(
+      membership.organization_id,
+      role,
+      "inventory.manage",
+    ));
   const t = await getServerDictionary();
 
   return (
@@ -49,10 +59,26 @@ export default async function MedicinesPage({
         title={t.pages.medicines.title}
         description={t.pages.medicines.description}
         actions={
-          <span className="flex gap-2">
+          <span className="flex flex-wrap gap-2">
             <Button asChild variant="secondary">
               <Link href="/medicines/catalog">{t.catalog.browseCatalog}</Link>
             </Button>
+            {canImport ? (
+              <Button asChild variant="secondary">
+                <Link href="/setup">
+                  <LayoutGrid className="size-4" aria-hidden="true" />{" "}
+                  {t.welcomeSetup.setupButton}
+                </Link>
+              </Button>
+            ) : null}
+            {canImport ? (
+              <Button asChild variant="secondary">
+                <Link href="/medicines/import">
+                  <FileSpreadsheet className="size-4" aria-hidden="true" />{" "}
+                  {t.medicineImport.importButton}
+                </Link>
+              </Button>
+            ) : null}
             {canManage ? (
               <Button asChild>
                 <Link href="/medicines/new">

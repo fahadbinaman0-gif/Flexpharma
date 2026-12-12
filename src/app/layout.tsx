@@ -65,12 +65,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${notoBengali.variable} h-full antialiased`}
     >
       {/* Applies the saved theme before first paint so the page never
-          flashes light when the user chose dark. Runs before React
-          hydrates; it only adds a class, so it cannot mismatch the
-          server render. */}
+          flashes light when the user chose dark — including System
+          with a dark OS, which only the browser can know (matchMedia
+          runs here, pre-paint, so there is no flash either way).
+          No stored choice stays light, as before System existed.
+          Runs before React hydrates; it only adds a class, so it
+          cannot mismatch the server render. */}
       <script
         dangerouslySetInnerHTML={{
-          __html: `try{var t=localStorage.getItem("flexpharma-theme");if(t==="dark"){document.documentElement.classList.add("dark")}}catch(e){}`,
+          __html: `try{var t=localStorage.getItem("flexpharma-theme");var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark")}document.documentElement.style.colorScheme=d?"dark":"light"}catch(e){}`,
         }}
       />
       <body className="min-h-full">

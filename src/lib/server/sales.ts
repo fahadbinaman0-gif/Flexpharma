@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
 import { todayDhakaISO } from "@/lib/dates";
+import { findBelowCostLines } from "@/lib/below-cost";
 import {
   listBatches,
   listMedicines,
@@ -18,6 +19,14 @@ export type FefoBatchInfo = {
   batchNo: string;
   expiryDate: string;
   qty: number;
+  /**
+   * What the pharmacy paid per unit for this batch. Null means no
+   * purchase price was recorded (the database default) — the POS
+   * never warns on an unknown cost — OR the price was stripped for
+   * a role without cost.view (Feature 8): the client must treat
+   * null as "unknown", never as 0, and never render it.
+   */
+  purchasePrice: number | null;
 };
 
 /** A medicine that can be sold right now, with its FEFO price. */
@@ -64,6 +73,7 @@ export function summarizeSellable(
         batchNo: batch.batch_no,
         expiryDate: batch.expiry_date,
         qty: batch.quantity_on_hand,
+        purchasePrice: Number(batch.purchase_price),
       };
     }
     entry.availableQty += batch.quantity_on_hand;
@@ -72,17 +82,48 @@ export function summarizeSellable(
 }
 
 /**
+ * Strip the purchase price out of a sellable list (Feature 8).
+ * Pure, so the rule is unit-testable: every FEFO batch keeps its
+ * number, expiry, quantity and selling price — only the cost
+ * becomes null, which the POS treats as "unknown cost" and never
+ * renders. The server is the only place this runs: a payload built
+ * from the stripped list can never leak a cost to the browser,
+ * however the client is inspected.
+ */
+export function stripCostFromSellable(
+  sellable: SellableMedicine[],
+): SellableMedicine[] {
+  return sellable.map((entry) =>
+    entry.fefoBatch === null
+      ? entry
+      : {
+          ...entry,
+          fefoBatch: { ...entry.fefoBatch, purchasePrice: null },
+        },
+  );
+}
+
+/**
  * Medicines with sellable stock, cheapest by expiry first. The unit
  * price shown at the counter is the FEFO batch's selling price — the
  * database RPC re-derives it at the sale, so a changed price between
  * display and submit can never be charged.
+ *
+ * Cost is hidden by default: pass { includeCost: true } only when
+ * the caller runs server-side (the below-cost check action) or the
+ * signed-in role has cost.view (the POS page decides). Anything
+ * else gets the stripped list, so no purchase price ever reaches a
+ * staff or manager browser.
  */
-export async function listSellableMedicines(): Promise<SellableMedicine[]> {
+export async function listSellableMedicines(
+  options: { includeCost?: boolean } = {},
+): Promise<SellableMedicine[]> {
   const [medicines, batches] = await Promise.all([
     listMedicines(),
     listBatches(),
   ]);
-  return summarizeSellable(medicines, batches, todayDhakaISO());
+  const sellable = summarizeSellable(medicines, batches, todayDhakaISO());
+  return options.includeCost === true ? sellable : stripCostFromSellable(sellable);
 }
 
 /**
@@ -162,4 +203,121 @@ export async function listTodaySales(): Promise<SaleRow[]> {
     .order("created_at", { ascending: false });
   if (error || !data) return [];
   return data as SaleRow[];
+}
+
+/**
+ * Below-cost flag, computed at read time — no new column, no
+ * migration. A sale's items already snapshot the batch each unit
+ * came from (batch_id) and the price charged (unit_price), so the
+ * flag is the recorded batch's purchase price against the price
+ * actually kept after the sale discount's share. A returned sale
+ * keeps its flag: it was still sold below cost.
+ */
+
+export type BelowCostSaleItem = {
+  itemId: string;
+  batchNo: string;
+  purchasePrice: number;
+  effectiveUnitPrice: number;
+  loss: number;
+};
+
+/** Purchase prices for a set of batch ids in this pharmacy. */
+async function purchasePricesByBatch(
+  batchIds: string[],
+): Promise<Map<string, number>> {
+  const prices = new Map<string, number>();
+  if (batchIds.length === 0) return prices;
+  const { organization } = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("inventory_batches")
+    .select("id, purchase_price")
+    .eq("organization_id", organization.id)
+    .in("id", batchIds);
+  if (error || !data) return prices;
+  for (const row of data as { id: string; purchase_price: number }[]) {
+    prices.set(row.id, Number(row.purchase_price));
+  }
+  return prices;
+}
+
+/** The below-cost lines of one loaded sale, with their loss. */
+export async function getSaleBelowCostItems(
+  sale: SaleWithItems,
+): Promise<BelowCostSaleItem[]> {
+  const prices = await purchasePricesByBatch(
+    [...new Set(sale.sale_items.map((item) => item.batch_id))],
+  );
+  const flagged = findBelowCostLines(
+    sale.sale_items.map((item) => ({
+      id: item.id,
+      quantity: item.quantity,
+      unitPrice: Number(item.unit_price),
+      purchasePrice: prices.get(item.batch_id) ?? null,
+    })),
+    Number(sale.discount),
+  );
+  const batchNoByItem = new Map(
+    sale.sale_items.map((item) => [item.id, item.batch_no]),
+  );
+  return flagged.map((line) => ({
+    itemId: line.id,
+    batchNo: batchNoByItem.get(line.id) ?? "",
+    purchasePrice: line.purchasePrice ?? 0,
+    effectiveUnitPrice: line.effectiveUnitPrice,
+    loss: line.loss,
+  }));
+}
+
+/**
+ * Which of the given sales has at least one below-cost line, in two
+ * queries total (the items, then their batches' purchase prices) —
+ * the sales list shows the flag without loading every sale's items
+ * into the page. Returned sales are included: the flag describes
+ * what was sold, not what still stands.
+ */
+export async function findBelowCostSaleIds(
+  sales: SaleRow[],
+): Promise<Set<string>> {
+  const flagged = new Set<string>();
+  if (sales.length === 0) return flagged;
+  const saleById = new Map(sales.map((sale) => [sale.id, sale]));
+  const supabase = await createClient();
+  const { data: items, error: itemsError } = await supabase
+    .from("sale_items")
+    .select("sale_id, batch_id, quantity, unit_price")
+    .in(
+      "sale_id",
+      sales.map((sale) => sale.id),
+    );
+  if (itemsError || !items) return flagged;
+  const rows = items as Pick<
+    SaleItemRow,
+    "sale_id" | "batch_id" | "quantity" | "unit_price"
+  >[];
+  const prices = await purchasePricesByBatch([
+    ...new Set(rows.map((row) => row.batch_id)),
+  ]);
+  const itemsBySale = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = itemsBySale.get(row.sale_id) ?? [];
+    list.push(row);
+    itemsBySale.set(row.sale_id, list);
+  }
+  for (const [saleId, saleItems] of itemsBySale) {
+    const sale = saleById.get(saleId);
+    if (!sale) continue;
+    const belowCost = findBelowCostLines(
+      saleItems.map((item, index) => ({
+        id: `${saleId}:${index}`,
+        quantity: item.quantity,
+        unitPrice: Number(item.unit_price),
+        purchasePrice: prices.get(item.batch_id) ?? null,
+      })),
+      Number(sale.discount),
+    );
+    if (belowCost.length > 0) flagged.add(saleId);
+  }
+  return flagged;
 }

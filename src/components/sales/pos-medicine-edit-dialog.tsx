@@ -35,12 +35,17 @@ export function PosMedicineEditDialog({
   medicine,
   canEditMedicine,
   canEditPrices,
+  canViewCost,
   onClose,
   onSaved,
 }: {
   medicine: MedicineRow;
   canEditMedicine?: boolean;
   canEditPrices?: boolean;
+  /** Cost visibility (Feature 8, owner only): without it the batch
+  purchase prices are hidden — the dialog edits selling prices
+  only, and the server keeps the recorded purchase price. */
+  canViewCost?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -85,7 +90,10 @@ export function PosMedicineEditDialog({
             row.id,
             {
               sellingPrice: row.sellingPrice,
-              purchasePrice: row.purchasePrice,
+              // Hidden cost arrives as null: seed 0 so the form
+              // still validates, and never send it back — the
+              // server keeps the recorded price (see the action).
+              purchasePrice: row.purchasePrice ?? 0,
             },
           ]),
         ),
@@ -119,7 +127,12 @@ export function PosMedicineEditDialog({
       if (canEditPrices) {
         for (const [batchId, prices] of Object.entries(values.batches ?? {})) {
           formData.set(`batch-${batchId}-sellingPrice`, String(prices.sellingPrice));
-          formData.set(`batch-${batchId}-purchasePrice`, String(prices.purchasePrice));
+          // Cost is sent only when this role may see it: without
+          // cost.view the server keeps the recorded purchase price
+          // and ignores any submitted value.
+          if (canViewCost) {
+            formData.set(`batch-${batchId}-purchasePrice`, String(prices.purchasePrice));
+          }
         }
       }
       const result = await updatePosMedicineAction(formData);
@@ -240,28 +253,36 @@ export function PosMedicineEditDialog({
                           )}{" "}
                           · {t.pos.inStock.replace("{n}", String(batch.quantityOnHand))}
                         </p>
-                        <div className="mt-3 grid grid-cols-2 gap-3">
-                          <div className="flex flex-col gap-2">
-                            <Label htmlFor={`pos-edit-batch-${batch.id}-purchasePrice`}>
-                              {inv.purchasePrice}
-                            </Label>
-                            <Input
-                              id={`pos-edit-batch-${batch.id}-purchasePrice`}
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              inputMode="decimal"
-                              aria-invalid={Boolean(
-                                errors.batches?.[batch.id]?.purchasePrice,
-                              )}
-                              {...register(`batches.${batch.id}.purchasePrice`)}
-                            />
-                            {errors.batches?.[batch.id]?.purchasePrice ? (
-                              <p role="alert" className="text-xs text-destructive">
-                                {errors.batches?.[batch.id]?.purchasePrice?.message}
-                              </p>
-                            ) : null}
-                          </div>
+                        <div
+                          className={
+                            canViewCost
+                              ? "mt-3 grid grid-cols-2 gap-3"
+                              : "mt-3"
+                          }
+                        >
+                          {canViewCost ? (
+                            <div className="flex flex-col gap-2">
+                              <Label htmlFor={`pos-edit-batch-${batch.id}-purchasePrice`}>
+                                {inv.purchasePrice}
+                              </Label>
+                              <Input
+                                id={`pos-edit-batch-${batch.id}-purchasePrice`}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                inputMode="decimal"
+                                aria-invalid={Boolean(
+                                  errors.batches?.[batch.id]?.purchasePrice,
+                                )}
+                                {...register(`batches.${batch.id}.purchasePrice`)}
+                              />
+                              {errors.batches?.[batch.id]?.purchasePrice ? (
+                                <p role="alert" className="text-xs text-destructive">
+                                  {errors.batches?.[batch.id]?.purchasePrice?.message}
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
                           <div className="flex flex-col gap-2">
                             <Label htmlFor={`pos-edit-batch-${batch.id}-sellingPrice`}>
                               {inv.sellingPrice}

@@ -34,7 +34,8 @@ export default async function InvoicePage({
   // service ever sees the sale.
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL ?? "https://flexpharma.bond";
-  const qrDataUrl = await QRCode.toDataURL(`${appUrl}/i/${sale.id}`, {
+  const publicUrl = `${appUrl}/i/${sale.id}`;
+  const qrDataUrl = await QRCode.toDataURL(publicUrl, {
     width: 160,
     margin: 1,
     errorCorrectionLevel: "M",
@@ -63,6 +64,7 @@ export default async function InvoicePage({
         pharmacyEmail={organization.email}
         branchName={branch?.name ?? ""}
         qrDataUrl={qrDataUrl}
+        publicUrl={publicUrl}
         settings={resolveInvoiceSettings(organization.invoice_settings)}
       />
     </div>

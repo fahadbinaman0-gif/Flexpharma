@@ -64,3 +64,39 @@ describe("sales search", () => {
     expect(component).toContain("t.sales.noSearchResults");
   });
 });
+
+describe("below-cost flag in sales history", () => {
+  it("the sales list badges below-cost sales, computed at read time", () => {
+    // No new column or migration: the page asks for the flagged sale
+    // ids and the list component badges them next to the status.
+    const page = readFileSync(
+      path.resolve(__dirname, "../../src/app/(dashboard)/sales/page.tsx"),
+      "utf8",
+    );
+    expect(page).toContain("findBelowCostSaleIds(sales)");
+    expect(page).toContain("belowCostSaleIds");
+    const component = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/sales/sales-live-search.tsx",
+      ),
+      "utf8",
+    );
+    expect(component).toContain("belowCostSaleIds");
+    expect(component).toContain("t.sales.belowCost");
+  });
+
+  it("the sale detail page flags the below-cost lines and their loss", () => {
+    const page = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/app/(dashboard)/sales/[id]/page.tsx",
+      ),
+      "utf8",
+    );
+    expect(page).toContain("getSaleBelowCostItems(sale)");
+    expect(page).toContain("t.sales.belowCostNote");
+    expect(page).toContain("t.sales.belowCostDetail");
+    expect(page).toContain("t.pos.belowCostTotalLoss");
+  });
+});

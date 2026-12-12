@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ShoppingBag,
+  ShoppingBasket,
   ShoppingCart,
   TrendingUp,
   Wallet,
@@ -17,23 +18,33 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 import { PaymentOverview } from "@/components/dashboard/payment-overview";
+import { Revenue7DaysChart } from "@/components/dashboard/revenue-7-days-chart";
 import { SalesChart } from "@/components/dashboard/sales-chart";
 import { StockDonut } from "@/components/dashboard/stock-donut";
+import { evaluateOnboardingChecklist } from "@/lib/onboarding";
+import { shouldShowWelcome } from "@/lib/shelf-setup";
+import { getOnboardingSetupState } from "@/lib/server/onboarding";
 import {
+  averageBasket,
+  bucketNetSalesByDhakaDay,
   fillSalesByDay,
+  last7DaysRange,
   monthRanges,
   previousDay,
+  revenueLast7Days,
   trendPercent,
+  type RevenueDayPoint,
 } from "@/lib/dashboard";
 import { medicineDisplayName } from "@/lib/search";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD, todayDhakaISO } from "@/lib/dates";
-import { getServerDictionary } from "@/lib/i18n/server";
+import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
 import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
 import { listSales, listTodaySales } from "@/lib/server/sales";
-import { getReturnsTotalForSaleIds } from "@/lib/server/returns";
+import { getReturnsTotalsBySaleId } from "@/lib/server/returns";
 import {
   getExpensesSummary,
   getExpiry,
@@ -54,8 +65,9 @@ import { cn } from "@/lib/utils";
  * a stock donut, top sellers, expiry alerts, a payment overview and
  * a business summary strip.
  *
- * Owner/Manager see the full dashboard. Staff see today's sales and
- * recent sales only — stock value, expiry and low-stock detail stay
+ * Owner/Manager see the full dashboard. Staff see today's sales,
+ * the average basket, the last-7-days revenue chart and recent
+ * sales only — stock value, expiry and low-stock detail stay
  * with the roles that manage inventory. When the pharmacy has no
  * data yet, every figure is honestly 0 and the page points at the
  * first step (add a medicine / open the POS).
@@ -65,12 +77,20 @@ export default async function DashboardPage() {
   // so mark this page dynamic first (same pattern as the reports hub).
   await connection();
   const t = await getServerDictionary();
+  const locale = await getServerLocale();
 
   const today = todayDhakaISO();
+  const { from: sevenDaysFrom } = last7DaysRange(today);
   const { monthStart, prevStart, prevEnd } = monthRanges(today);
   const yesterday = previousDay(today);
   const role = await getCurrentRole();
   const canViewReports = canPerform(role, "reports.view");
+  // Cost visibility (Feature 8): profit and margin are Owner-only
+  // — the Manager sees the same reports area, but without the
+  // profit card, the margin subtext, or the gross/net profit rows
+  // in the business summary below. Sales, purchases and stock
+  // figures are unchanged for the Manager.
+  const canViewCost = canPerform(role, "cost.view");
 
   let todayNet = 0;
   let todayCount = 0;
@@ -84,12 +104,17 @@ export default async function DashboardPage() {
   let purchasesTrend: number | null = null;
   let expensesTotal = 0;
   let chartPoints: { date: string; label: string; net: number }[] = [];
+  let revenue7Points: RevenueDayPoint[] = [];
   let topSelling: Awaited<ReturnType<typeof getTopSelling>> = [];
   let stockSummary: Awaited<ReturnType<typeof getStockSummary>> | null = null;
   let paymentSummary: Awaited<ReturnType<typeof getPaymentSummary>> | null =
     null;
   let expiryAlerts: ExpiryRow[] = [];
   let recent: SaleRow[] = [];
+  let saleCount = 0;
+  let onboardingSetup: Awaited<
+    ReturnType<typeof getOnboardingSetupState>
+  > | null = null;
 
   if (canViewReports) {
     const [
@@ -101,12 +126,14 @@ export default async function DashboardPage() {
       purchasesLastMonth,
       expensesMonth,
       salesByDay,
+      salesLast7Days,
       top,
       stock,
       payment,
       expiring,
       expired,
       sales,
+      setup,
     ] = await Promise.all([
       getSalesSummary(null, today, today),
       getSalesSummary(null, yesterday, yesterday),
@@ -116,12 +143,14 @@ export default async function DashboardPage() {
       getPurchasesSummary(null, prevStart, prevEnd),
       getExpensesSummary(null, monthStart, today),
       getSalesByDay(null, monthStart, today),
+      getSalesByDay(null, sevenDaysFrom, today),
       getTopSelling(null, monthStart, today, 5),
       getStockSummary(null),
       getPaymentSummary(null, monthStart, today),
       getExpiry(null, "30"),
       getExpiry(null, "expired"),
       listSales(),
+      getOnboardingSetupState(),
     ]);
     todayNet = todaySummary.net_sales;
     todayCount = todaySummary.sale_count;
@@ -138,6 +167,7 @@ export default async function DashboardPage() {
     );
     expensesTotal = expensesMonth.total;
     chartPoints = fillSalesByDay(salesByDay, monthStart, today);
+    revenue7Points = revenueLast7Days(salesLast7Days, today, locale);
     topSelling = top;
     stockSummary = stock;
     paymentSummary = payment;
@@ -145,6 +175,11 @@ export default async function DashboardPage() {
       .sort((a, b) => a.expiry_date.localeCompare(b.expiry_date))
       .slice(0, 5);
     recent = sales.slice(0, 5);
+    // Sale statuses are only "completed" and "returned", so any sale
+    // row means the pharmacy has made a sale — a sale that was later
+    // returned still counts as a first sale.
+    saleCount = sales.length;
+    onboardingSetup = setup;
   } else {
     const [todayRows, sales] = await Promise.all([
       listTodaySales(),
@@ -157,16 +192,38 @@ export default async function DashboardPage() {
     );
     // Staff have no reports permission, so the summary RPC is not
     // available here — net today's and this month's sales of item
-    // returns the same way the report does (sale-date basis).
-    const [todayReturns, monthReturns] = await Promise.all([
-      getReturnsTotalForSaleIds(todayRows.map((row) => row.id)),
-      getReturnsTotalForSaleIds(monthRows.map((row) => row.id)),
-    ]);
+    // returns the same way the report does (sale-date basis). One
+    // returns lookup covers today, this month and the last 7 days
+    // (the 7-day chart follows the "Sales today" card's visibility:
+    // every role that sees today's revenue sees the week too).
+    const returnsFrom =
+      sevenDaysFrom < monthStart ? sevenDaysFrom : monthStart;
+    const returnsBySaleId = await getReturnsTotalsBySaleId(
+      sales
+        .filter(
+          (row) =>
+            row.status === "completed" &&
+            row.created_at >= `${returnsFrom}T00:00:00+06:00`,
+        )
+        .map((row) => row.id),
+    );
+    const returnsFor = (rows: SaleRow[]) =>
+      rows.reduce(
+        (sum, row) => sum + (returnsBySaleId.get(row.id) ?? 0),
+        0,
+      );
     todayNet =
-      todayRows.reduce((sum, row) => sum + row.total, 0) - todayReturns;
+      todayRows.reduce((sum, row) => sum + row.total, 0) -
+      returnsFor(todayRows);
     todayCount = todayRows.length;
     monthNet =
-      monthRows.reduce((sum, row) => sum + row.total, 0) - monthReturns;
+      monthRows.reduce((sum, row) => sum + row.total, 0) -
+      returnsFor(monthRows);
+    revenue7Points = revenueLast7Days(
+      bucketNetSalesByDhakaDay(sales, returnsBySaleId, sevenDaysFrom, today),
+      today,
+      locale,
+    );
     recent = sales.slice(0, 5);
   }
 
@@ -176,10 +233,54 @@ export default async function DashboardPage() {
       stockSummary.out_of_stock +
       stockSummary.expired
     : 0;
+  // Onboarding checklist (Owner/Manager only — staff never see it):
+  // sellable stock is the unexpired batches with quantity on hand,
+  // i.e. the in-stock + low-stock buckets of the same summary the
+  // donut shows. The checklist shows only while a step is undone, so
+  // an established pharmacy never sees it.
+  const checklist =
+    canViewReports && onboardingSetup
+      ? evaluateOnboardingChecklist({
+          role,
+          profileComplete: onboardingSetup.profileComplete,
+          medicineCount: onboardingSetup.medicineCount,
+          sellableBatches: stockSummary
+            ? stockSummary.in_stock + stockSummary.low_stock
+            : 0,
+          saleCount,
+        })
+      : null;
+  // Welcome setup banner: a pharmacy with no medicines and no
+  // sellable stock yet, until "I'll look around first" dismisses
+  // it (migration 0047). /setup stays reachable from the checklist
+  // link below and the Medicines page after dismissal.
+  const showWelcome =
+    onboardingSetup !== null &&
+    shouldShowWelcome({
+      role,
+      medicineCount: onboardingSetup.medicineCount,
+      sellableBatches: stockSummary
+        ? stockSummary.in_stock + stockSummary.low_stock
+        : 0,
+      dismissedAt: onboardingSetup.welcomeDismissedAt,
+    });
   const margin =
     monthNet > 0 ? (monthGrossProfit / monthNet) * 100 : null;
   const netProfit = monthGrossProfit - expensesTotal;
   const maxTopRevenue = topSelling[0]?.revenue ?? 0;
+  // Average basket divides the very figures on the "Sales today"
+  // card, so it can never disagree with it. It follows that card's
+  // visibility: every role sees both.
+  const avgBasket = averageBasket(todayNet, todayCount);
+  // KPI cards in the row: sales today, average basket and sales
+  // this month for everyone; purchases and low stock with
+  // reports.view; profit only with cost.view. The xl column count
+  // follows the card count so the row never leaves a hole.
+  const kpiGridCols = !canViewReports
+    ? "xl:grid-cols-3"
+    : canViewCost
+      ? "xl:grid-cols-6"
+      : "xl:grid-cols-5";
 
   return (
     <div>
@@ -191,7 +292,57 @@ export default async function DashboardPage() {
         )}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {showWelcome && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>{t.welcomeSetup.bannerTitle}</CardTitle>
+            <CardDescription>{t.welcomeSetup.bannerBody}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/setup">{t.welcomeSetup.bannerOpen}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {checklist?.show && (
+        <div className="mb-6">
+          <OnboardingChecklist
+            steps={checklist.steps}
+            doneCount={checklist.doneCount}
+            totalCount={checklist.totalCount}
+            labels={{
+              title: t.dashboard.onboarding.title,
+              description: t.dashboard.onboarding.description,
+              stepsDone: t.dashboard.onboarding.stepsDone,
+              minutes: t.dashboard.onboarding.minutes,
+              open: t.dashboard.onboarding.open,
+              done: t.dashboard.onboarding.done,
+              stepTitles: {
+                profile: t.dashboard.onboarding.profileTitle,
+                medicines: t.dashboard.onboarding.medicinesTitle,
+                stock: t.dashboard.onboarding.stockTitle,
+                sale: t.dashboard.onboarding.saleTitle,
+              },
+              stepHints: {
+                profile: t.dashboard.onboarding.profileHint,
+                medicines: t.dashboard.onboarding.medicinesHint,
+                stock: t.dashboard.onboarding.stockHint,
+                sale: t.dashboard.onboarding.saleHint,
+              },
+              setupLink: t.welcomeSetup.checklistLink,
+            }}
+          />
+        </div>
+      )}
+
+      <div
+        className={cn(
+          "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
+          kpiGridCols,
+        )}
+      >
         <KpiCard
           icon={ShoppingCart}
           label={t.dashboard.salesToday}
@@ -202,6 +353,17 @@ export default async function DashboardPage() {
             todayCount === 0
               ? t.dashboard.noSalesToday
               : `${todayCount} ${todayCount === 1 ? t.dashboard.sale : t.dashboard.sales}`
+          }
+        />
+        <KpiCard
+          icon={ShoppingBasket}
+          label={t.dashboard.avgBasket}
+          value={formatBDT(avgBasket)}
+          trend={null}
+          subtext={
+            todayCount === 0
+              ? t.dashboard.noSalesToday
+              : t.dashboard.avgBasketSub
           }
         />
         <KpiCard
@@ -227,22 +389,24 @@ export default async function DashboardPage() {
                 String(purchasesCount),
               )}
             />
-            <KpiCard
-              icon={Wallet}
-              label={t.dashboard.profitThisMonth}
-              value={formatBDT(monthGrossProfit)}
-              trend={null}
-              subtext={
-                margin === null
-                  ? t.dashboard.monthTo
-                      .replace("{from}", formatDateBD(monthStart))
-                      .replace("{to}", formatDateBD(today))
-                  : t.dashboard.marginPct.replace(
-                      "{n}",
-                      margin.toFixed(1),
-                    )
-              }
-            />
+            {canViewCost ? (
+              <KpiCard
+                icon={Wallet}
+                label={t.dashboard.profitThisMonth}
+                value={formatBDT(monthGrossProfit)}
+                trend={null}
+                subtext={
+                  margin === null
+                    ? t.dashboard.monthTo
+                        .replace("{from}", formatDateBD(monthStart))
+                        .replace("{to}", formatDateBD(today))
+                    : t.dashboard.marginPct.replace(
+                        "{n}",
+                        margin.toFixed(1),
+                      )
+                }
+              />
+            ) : null}
             <KpiCard
               icon={AlertTriangle}
               label={t.dashboard.lowStockItems}
@@ -261,6 +425,19 @@ export default async function DashboardPage() {
           </>
         )}
       </div>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>{t.dashboard.revenue7Days}</CardTitle>
+          <CardDescription>{t.dashboard.revenue7DaysDesc}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Revenue7DaysChart
+            data={revenue7Points}
+            netLabel={t.dashboard.revenue}
+          />
+        </CardContent>
+      </Card>
 
       {canViewReports && stockSummary && paymentSummary && (
         <>
@@ -452,15 +629,19 @@ export default async function DashboardPage() {
                     label: t.reports.expensesLabel,
                     value: formatBDT(expensesTotal),
                   },
-                  {
-                    label: t.dashboard.grossProfit,
-                    value: formatBDT(monthGrossProfit),
-                  },
-                  {
-                    label: t.dashboard.netProfit,
-                    value: formatBDT(netProfit),
-                    danger: netProfit < 0,
-                  },
+                  ...(canViewCost
+                    ? [
+                        {
+                          label: t.dashboard.grossProfit,
+                          value: formatBDT(monthGrossProfit),
+                        },
+                        {
+                          label: t.dashboard.netProfit,
+                          value: formatBDT(netProfit),
+                          danger: netProfit < 0,
+                        },
+                      ]
+                    : []),
                   {
                     label: t.dashboard.transactions,
                     value: String(monthCount + purchasesCount),
@@ -551,7 +732,7 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {!hasData && (
+      {!hasData && !checklist?.show && (
         <p className="mt-6 text-sm text-muted-foreground">
           {t.dashboard.setupStart}{" "}
           <Link href="/medicines/new" className="font-medium text-brand-700">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useFieldArray, Controller, useForm } from "react-hook-form";
+import { useFieldArray, Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ExpiryMonthYearField } from "@/components/inventory/expiry-month-year-field";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { formatBDT } from "@/lib/money";
+import {
+  compareInvoiceTotal,
+  purchaseLinesTotalPaisa,
+  type InvoiceTotalComparison,
+} from "@/lib/purchase-invoice-check";
 import {
   purchaseSchema,
   type PurchaseFormValues,
+  type RestockDraftItem,
 } from "@/lib/validation/purchases";
 import { createPurchaseAction } from "@/lib/server/purchase-actions";
 import type {
@@ -27,44 +34,85 @@ import type {
  * as a DRAFT: no stock changes until it is confirmed on its own page.
  * Totals are computed by the database RPC, never here.
  *
+ * Receive check: the form also records the total printed on the
+ * supplier's invoice and compares it live against the sum of the
+ * lines. A difference of more than ৳1.00 warns — it never blocks
+ * saving: the owner confirms the mismatch on this form, and the
+ * invoice total stays on the purchase so the detail page can show
+ * it later. (No invoice-date field: the repo bans native date
+ * inputs in this form — the native picker garbles dates, verified
+ * live 2026-12-03 — and the approved month/year picker is
+ * expiry-specific, future years only. The purchase's recorded date
+ * already answers when it was received.)
+ *
  * The idempotency key is created once per form mount, so a
  * double-submit returns the same draft instead of a duplicate.
+ *
+ * `initialSupplierId` / `initialItems` pre-fill the form from the
+ * restock planner. Batch number and expiry date are never pre-filled
+ * — the owner fills those in when the goods arrive.
  */
 export function PurchaseForm({
   suppliers,
   branches,
   medicines,
+  initialSupplierId,
+  initialItems,
 }: {
   suppliers: SupplierRow[];
   branches: BranchRow[];
   medicines: MedicineRow[];
+  initialSupplierId?: string;
+  initialItems?: RestockDraftItem[];
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
+  /**
+   * The mismatch the owner is being asked to confirm, captured at the
+   * moment they tried to save. Saving anyway is only ever offered
+   * for that exact difference: the Save-anyway handler re-checks the
+   * live values first, so editing the lines afterwards asks again
+   * instead of silently reusing an old confirmation.
+   */
+  const [mismatch, setMismatch] = useState<InvoiceTotalComparison | null>(
+    null,
+  );
 
   const {
     register,
     control,
+    getValues,
     handleSubmit,
     formState: { errors },
   } = useForm<PurchaseFormValues>({
     resolver: zodResolver(purchaseSchema),
     defaultValues: {
-      supplierId: "",
+      supplierId: initialSupplierId ?? "",
       branchId: branches.find((b) => b.is_default)?.id ?? branches[0]?.id ?? "",
       invoiceNo: "",
-      items: [
-        {
-          medicineId: "",
-          batchNo: "",
-          expiryDate: "",
-          quantity: 1,
-          purchasePrice: 0,
-          sellingPrice: 0,
-        },
-      ],
+      invoiceTotal: "",
+      items:
+        initialItems && initialItems.length > 0
+          ? initialItems.map((item) => ({
+              medicineId: item.medicineId,
+              batchNo: "",
+              expiryDate: "",
+              quantity: item.quantity,
+              purchasePrice: item.purchasePrice,
+              sellingPrice: item.sellingPrice,
+            }))
+          : [
+              {
+                medicineId: "",
+                batchNo: "",
+                expiryDate: "",
+                quantity: 1,
+                purchasePrice: 0,
+                sellingPrice: 0,
+              },
+            ],
     },
   });
 
@@ -73,13 +121,94 @@ export function PurchaseForm({
     name: "items",
   });
 
+  // Live receive check, so the owner sees the mismatch while typing
+  // — not only when the save is refused. Watched values are raw
+  // input strings, so they are coerced defensively; anything
+  // unparseable counts as 0 here (the schema still validates on
+  // submit). useWatch (not useForm's watch()) keeps the React
+  // Compiler happy — watch() returns a function it cannot memoize.
+  const watchedItems = useWatch({ control, name: "items" });
+  const watchedInvoiceTotal = useWatch({ control, name: "invoiceTotal" });
+  const liveComparison = compareInvoiceTotal(
+    purchaseLinesTotalPaisa(
+      (watchedItems ?? []).map((item) => ({
+        quantity: Number(item.quantity) || 0,
+        purchasePrice: Number(item.purchasePrice) || 0,
+      })),
+    ),
+    typeof watchedInvoiceTotal === "string"
+      ? watchedInvoiceTotal.trim() === ""
+        ? null
+        : Number(watchedInvoiceTotal)
+      : typeof watchedInvoiceTotal === "number"
+        ? watchedInvoiceTotal
+        : null,
+  );
+
   const onSubmit = (values: PurchaseFormValues) => {
+    // Receive check: the lines must add up to the invoice total.
+    // A mismatch only warns — it never blocks. The owner sees the
+    // expected vs entered total and the difference, and saving
+    // anyway is the acknowledgement.
+    const comparison = compareInvoiceTotal(
+      purchaseLinesTotalPaisa(
+        values.items.map((item) => ({
+          quantity: Number(item.quantity) || 0,
+          purchasePrice: Number(item.purchasePrice) || 0,
+        })),
+      ),
+      values.invoiceTotal == null || values.invoiceTotal === ""
+        ? null
+        : Number(values.invoiceTotal),
+    );
+    if (comparison.mismatch) {
+      setMismatch(comparison);
+      return;
+    }
+    doSubmit(values);
+  };
+
+  /**
+   * "Save anyway" for a shown mismatch. Re-checks the live values
+   * first: if the lines changed since the panel appeared, the
+   * difference is no longer the one the owner is looking at, so the
+   * panel refreshes with the new numbers instead of saving.
+   */
+  const saveAnyway = () => {
+    const values = getValues();
+    const comparison = compareInvoiceTotal(
+      purchaseLinesTotalPaisa(
+        values.items.map((item) => ({
+          quantity: Number(item.quantity) || 0,
+          purchasePrice: Number(item.purchasePrice) || 0,
+        })),
+      ),
+      values.invoiceTotal == null || values.invoiceTotal === ""
+        ? null
+        : Number(values.invoiceTotal),
+    );
+    if (
+      comparison.mismatch &&
+      comparison.differencePaisa !== mismatch?.differencePaisa
+    ) {
+      setMismatch(comparison);
+      return;
+    }
+    void handleSubmit(doSubmit)();
+  };
+
+  const doSubmit = (values: PurchaseFormValues) => {
+    setMismatch(null);
     setError(null);
     startTransition(async () => {
       const formData = new FormData();
       formData.set("supplierId", values.supplierId);
       formData.set("branchId", values.branchId);
       formData.set("invoiceNo", values.invoiceNo);
+      formData.set(
+        "invoiceTotal",
+        values.invoiceTotal == null ? "" : String(values.invoiceTotal),
+      );
       formData.set("idempotencyKey", idempotencyKey);
       formData.set("items", JSON.stringify(values.items));
       const result = await createPurchaseAction(formData);
@@ -156,6 +285,39 @@ export function PurchaseForm({
               {errors.invoiceNo.message}
             </p>
           ) : null}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="invoiceTotal">{p.invoiceTotal}</Label>
+          <Input
+            id="invoiceTotal"
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            aria-invalid={Boolean(errors.invoiceTotal)}
+            {...register("invoiceTotal")}
+          />
+          {errors.invoiceTotal ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.invoiceTotal.message}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {p.invoiceTotalHint}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium leading-none">{p.itemsTotal}</span>
+          <p className="flex h-10 items-center rounded-md border border-input bg-muted/50 px-3 py-2 text-sm font-medium">
+            {formatBDT(liveComparison.linesTotalPaisa / 100, locale)}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {p.invoiceCheckTolerance}
+          </p>
         </div>
       </div>
 
@@ -265,6 +427,30 @@ export function PurchaseForm({
           </div>
         ))}
       </div>
+      {liveComparison.invoiceTotalPaisa !== null &&
+      liveComparison.differencePaisa !== null ? (
+        <div
+          role="status"
+          className={`rounded-xl border p-3 text-sm leading-relaxed ${
+            liveComparison.mismatch
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+              : "border-brand-100 bg-muted/50 text-muted-foreground"
+          }`}
+        >
+          <p>
+            {p.itemsTotal}:{" "}
+            {formatBDT(liveComparison.linesTotalPaisa / 100, locale)} ·{" "}
+            {p.invoiceTotal}:{" "}
+            {formatBDT(liveComparison.invoiceTotalPaisa / 100, locale)} ·{" "}
+            {p.invoiceDifference}:{" "}
+            {(liveComparison.differencePaisa > 0 ? "+" : "") +
+              formatBDT(liveComparison.differencePaisa / 100, locale)}
+          </p>
+          <p className="mt-1 text-xs">
+            {liveComparison.mismatch ? p.invoiceDiffers : p.invoiceMatches}
+          </p>
+        </div>
+      ) : null}
       <div>
         <Button
           type="button"
@@ -284,7 +470,64 @@ export function PurchaseForm({
         </Button>
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      {mismatch && mismatch.differencePaisa !== null ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed"
+        >
+          <p className="flex gap-2 font-medium text-amber-900 dark:text-amber-200">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {p.invoiceCheckTitle}
+          </p>
+          <p className="mt-2">{p.invoiceCheckNote}</p>
+          <dl className="mt-3 grid gap-2 sm:grid-cols-3">
+            <div>
+              <dt className="text-xs text-muted-foreground">{p.itemsTotal}</dt>
+              <dd className="mt-0.5 font-medium">
+                {formatBDT(mismatch.linesTotalPaisa / 100, locale)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">{p.invoiceTotal}</dt>
+              <dd className="mt-0.5 font-medium">
+                {mismatch.invoiceTotalPaisa !== null
+                  ? formatBDT(mismatch.invoiceTotalPaisa / 100, locale)
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                {p.invoiceDifference}
+              </dt>
+              <dd className="mt-0.5 font-medium">
+                {(mismatch.differencePaisa > 0 ? "+" : "") +
+                  formatBDT(mismatch.differencePaisa / 100, locale)}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {p.invoiceCheckTolerance}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" onClick={saveAnyway}>
+              {p.saveAnyway}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setMismatch(null)}
+            >
+              {p.reviewItems}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <Button
+        type="submit"
+        className="w-full sm:w-auto"
+        disabled={isPending || mismatch !== null}
+      >
         {isPending ? "…" : p.addPurchase}
       </Button>
     </form>

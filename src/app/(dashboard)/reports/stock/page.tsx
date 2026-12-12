@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { getLowStock, getStockValue } from "@/lib/server/reports";
+import { getCurrentRole } from "@/lib/server/membership";
+import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
 import { medicineDisplayName } from "@/lib/search";
 import { formatDateBD } from "@/lib/dates";
@@ -18,6 +20,12 @@ export default async function StockReportPage() {
     getLowStock(null, 20),
   ]);
   const t = await getServerDictionary();
+  // Cost visibility (Feature 8): the stock value at purchase price
+  // is Owner-only. The card is dropped entirely for other roles —
+  // no empty card, no "—" where a value is promised — and the
+  // low-stock table below already shows selling prices only.
+  const role = await getCurrentRole();
+  const canViewCost = canPerform(role, "cost.view");
 
   return (
     <div>
@@ -42,16 +50,18 @@ export default async function StockReportPage() {
             <p className="mt-1 text-2xl font-semibold">{value.total_units}</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
-              {t.reports.stockValuePurchase}
-            </p>
-            <p className="mt-1 text-2xl font-semibold">
-              {formatBDT(value.stock_value_purchase)}
-            </p>
-          </CardContent>
-        </Card>
+        {canViewCost ? (
+          <Card>
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">
+                {t.reports.stockValuePurchase}
+              </p>
+              <p className="mt-1 text-2xl font-semibold">
+                {formatBDT(value.stock_value_purchase)}
+              </p>
+            </CardContent>
+          </Card>
+        ) : null}
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-muted-foreground">

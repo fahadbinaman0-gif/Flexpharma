@@ -10,6 +10,8 @@ import { medicineDisplayName } from "@/lib/search";
 import type { InvoiceSettings } from "@/lib/invoice-settings";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { SaleWithItems } from "@/lib/server/sales";
+import { buildWhatsAppShareUrl } from "@/lib/whatsapp";
+import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 
 /**
  * Printable invoice (Phase 5). Two layouts: thermal 80mm for the
@@ -31,6 +33,7 @@ export function InvoiceView({
   pharmacyEmail,
   branchName,
   qrDataUrl,
+  publicUrl,
   settings,
 }: {
   sale: SaleWithItems;
@@ -44,11 +47,29 @@ export function InvoiceView({
   /** QR image (data URL) drawn on the server; omitted when the
    * invoice is rendered without one. */
   qrDataUrl?: string;
+  /** Public invoice URL (/i/[id]) shared over WhatsApp; the button
+   * is hidden when it is absent. */
+  publicUrl?: string;
   settings: InvoiceSettings;
 }) {
   const { t } = useLanguage();
   const [format, setFormat] = useState<"thermal" | "a4">("thermal");
   const isReturned = sale.status === "returned";
+
+  // WhatsApp share (no phone number embedded): wa.me/?text=… opens
+  // the share picker so the user chooses the recipient. The sale's
+  // customer phone is free text and must never be trusted as the
+  // recipient — a mistyped number would send the invoice to a
+  // stranger.
+  const whatsappUrl = publicUrl
+    ? buildWhatsAppShareUrl(
+        t.sales.shareWhatsAppText
+          .replace("{invoice}", sale.invoice_no)
+          .replace("{pharmacy}", pharmacyName)
+          .replace("{total}", formatBDT(sale.total))
+          .replace("{url}", publicUrl),
+      )
+    : null;
 
   return (
     <div>
@@ -80,6 +101,17 @@ export function InvoiceView({
         <Button onClick={() => window.print()}>
           <Printer className="size-4" aria-hidden="true" /> {t.sales.print}
         </Button>
+        {whatsappUrl ? (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t.sales.shareWhatsApp}
+            className="inline-flex h-10 items-center gap-2 rounded-md bg-[#25D366] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
+          >
+            <WhatsappIcon className="size-5" /> {t.sales.shareWhatsApp}
+          </a>
+        ) : null}
       </div>
 
       <Card

@@ -69,6 +69,10 @@ describe("summarizeSellable", () => {
       batchNo: "B-EARLY",
       expiryDate: "2026-12-31",
       qty: 10,
+      // Purchase price rides with the FEFO batch so the POS can
+      // warn when a sale goes below cost (batch helper: cost is
+      // price - 5).
+      purchasePrice: 25,
     });
   });
 

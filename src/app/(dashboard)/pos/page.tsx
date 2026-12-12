@@ -8,7 +8,8 @@ import { PosScreen } from "@/components/sales/pos-screen";
 import { listPrimaryMedicinesAction } from "@/lib/server/catalog-actions";
 import { listBranches, listMedicines } from "@/lib/server/inventory";
 import { listSellableMedicines, listTodaySales } from "@/lib/server/sales";
-import { getActiveMembershipForUser } from "@/lib/server/membership";
+import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
+import { canPerform } from "@/lib/server/permissions";
 import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -20,10 +21,18 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * shown for the counter and recomputed by the database at the sale.
  */
 export default async function PosPage() {
+  // Cost visibility (Feature 8): only the Owner's payload carries
+  // the FEFO batch purchase prices — everyone else gets the list
+  // with the cost stripped server-side, so the below-cost warning
+  // can only be computed on the client for the Owner. Staff and
+  // Manager get the same warning from the server check action
+  // instead (a boolean, no amounts — see PosScreen).
+  const role = await getCurrentRole();
+  const canViewCost = canPerform(role, "cost.view");
   const [branches, sellable, todaySales, medicines, primaryMedicines] =
     await Promise.all([
       listBranches(),
-      listSellableMedicines(),
+      listSellableMedicines({ includeCost: canViewCost }),
       listTodaySales(),
       listMedicines(),
       listPrimaryMedicinesAction(),
@@ -121,6 +130,7 @@ export default async function PosPage() {
         canEditMedicine={canEditMedicine}
         canEditPrices={canEditPrices}
         canAddStock={canAddStock}
+        canViewCost={canViewCost}
       />
     </div>
   );

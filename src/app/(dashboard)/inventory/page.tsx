@@ -5,6 +5,8 @@ import { formatBDT } from "@/lib/money";
 import { formatDateBD, todayDhakaISO } from "@/lib/dates";
 import { stockStatus, type StockStatus } from "@/lib/validation/inventory";
 import { listBatches } from "@/lib/server/inventory";
+import { getCurrentRole } from "@/lib/server/membership";
+import { canPerform } from "@/lib/server/permissions";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -32,6 +34,11 @@ export default async function InventoryPage({
   const batches = await listBatches();
   const totalStock = batches.reduce((sum, b) => sum + b.quantity_on_hand, 0);
   const t = await getServerDictionary();
+  // Cost visibility (Feature 8): the expired card's "value locked
+  // in expired stock" is a purchase-price figure, so only the
+  // Owner sees it — everyone else sees the expired units instead.
+  const role = await getCurrentRole();
+  const canViewCost = canPerform(role, "cost.view");
   const today = todayDhakaISO();
   const counts: Record<StockStatus, number> = {
     expired: 0,
@@ -65,8 +72,12 @@ export default async function InventoryPage({
     );
     counts[status]++;
     units[status] += batch.quantity_on_hand;
-    value[status] +=
-      batch.quantity_on_hand * Number(batch.purchase_price);
+    // Cost value is only computed for roles that may see it
+    // (Feature 8) — the expired card shows it, nothing else does.
+    if (canViewCost) {
+      value[status] +=
+        batch.quantity_on_hand * Number(batch.purchase_price);
+    }
     if (status === "out_of_stock") outMedicineIds.add(batch.medicine_id);
   }
   const statusLabel: Record<StockStatus, string> = {
@@ -133,7 +144,9 @@ export default async function InventoryPage({
     {
       status: "expired",
       count: counts.expired,
-      sub: `${t.reports.expiryValue}: ${formatBDT(value.expired)}`,
+      sub: canViewCost
+        ? `${t.reports.expiryValue}: ${formatBDT(value.expired)}`
+        : `${units.expired} ${t.inventory.unitsOnHand}`,
     },
   ];
 

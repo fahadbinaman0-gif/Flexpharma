@@ -62,4 +62,20 @@ describe("Invoice view", () => {
     expect(invoiceView).toContain("proprietorName?: string | null");
     expect(invoiceView).toContain("pharmacyEmail?: string | null");
   });
+
+  it("shares the invoice on WhatsApp without embedding a phone number", () => {
+    // wa.me/?text=… opens the share picker; the sale's customer
+    // phone is free text and must never be trusted as the recipient.
+    expect(invoiceView).toContain("publicUrl?: string");
+    expect(invoiceView).toContain("buildWhatsAppShareUrl(");
+    expect(invoiceView).toContain("t.sales.shareWhatsAppText");
+    expect(invoiceView).toContain('.replace("{invoice}", sale.invoice_no)');
+    expect(invoiceView).toContain('.replace("{pharmacy}", pharmacyName)');
+    expect(invoiceView).toContain('.replace("{total}", formatBDT(sale.total))');
+    expect(invoiceView).toContain('.replace("{url}", publicUrl)');
+    expect(invoiceView).toContain("WhatsappIcon");
+    expect(invoiceView).toContain('target="_blank"');
+    expect(invoiceView).toContain('rel="noreferrer"');
+    expect(invoiceView).toContain("t.sales.shareWhatsApp");
+  });
 });

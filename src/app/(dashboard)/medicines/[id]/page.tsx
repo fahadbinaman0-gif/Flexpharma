@@ -14,6 +14,7 @@ import {
 } from "@/lib/server/inventory";
 import { deactivateMedicineFormAction } from "@/lib/server/inventory-actions";
 import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
+import { canPerform } from "@/lib/server/permissions";
 import { canPerformForOrg } from "@/lib/server/module-access";
 
 /**
@@ -40,6 +41,10 @@ export default async function MedicineDetailPage({
         "medicines.manage",
       )
     : false;
+  // Cost visibility (Feature 8): the batch Purchase column below
+  // is Owner-only; everyone else sees expiry, selling price and
+  // stock only.
+  const canViewCost = canPerform(role, "cost.view");
   const totalStock = batches.reduce((sum, b) => sum + b.quantity_on_hand, 0);
 
   return (
@@ -119,9 +124,11 @@ export default async function MedicineDetailPage({
                   <th scope="col" className="px-4 py-3 font-medium">
                     Expiry
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Purchase
-                  </th>
+                  {canViewCost ? (
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Purchase
+                    </th>
+                  ) : null}
                   <th scope="col" className="px-4 py-3 font-medium">
                     Selling
                   </th>
@@ -142,7 +149,9 @@ export default async function MedicineDetailPage({
                       </Link>
                     </td>
                     <td className="px-4 py-3">{formatDateBD(batch.expiry_date)}</td>
-                    <td className="px-4 py-3">{formatBDT(batch.purchase_price)}</td>
+                    {canViewCost ? (
+                      <td className="px-4 py-3">{formatBDT(batch.purchase_price)}</td>
+                    ) : null}
                     <td className="px-4 py-3">{formatBDT(batch.selling_price)}</td>
                     <td className="px-4 py-3">{batch.quantity_on_hand}</td>
                   </tr>

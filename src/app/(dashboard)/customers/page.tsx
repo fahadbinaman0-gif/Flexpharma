@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { HandCoins, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
@@ -27,13 +27,20 @@ export default async function CustomersPage() {
         title={t.pages.customers.title}
         description={t.pages.customers.description}
         actions={
-          canManage ? (
-            <Button asChild>
-              <Link href="/customers/new">
-                <Plus className="size-4" aria-hidden="true" /> {t.customers.addCustomer}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" asChild>
+              <Link href="/debtors">
+                <HandCoins className="size-4" aria-hidden="true" /> {t.nav.debtors}
               </Link>
             </Button>
-          ) : undefined
+            {canManage ? (
+              <Button asChild>
+                <Link href="/customers/new">
+                  <Plus className="size-4" aria-hidden="true" /> {t.customers.addCustomer}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

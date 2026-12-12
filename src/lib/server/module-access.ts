@@ -10,7 +10,7 @@ import { isToggleableModule } from "@/lib/modules";
  * Owner-controlled module access (migration 0027).
  *
  * The Owner turns whole modules on or off for the Manager and Staff
- * roles of their own pharmacy. A module is one of the eight
+ * roles of their own pharmacy. A module is one of the ten
  * toggleable permissions below; the Owner-only permissions
  * (staff.manage, settings.manage, subscription.manage, reports.viewAll)
  * are never toggleable, and the Owner always has everything.
@@ -86,12 +86,15 @@ export async function listAllowedPermissions(
       "purchases.manage",
       "suppliers.manage",
       "customers.manage",
+      "prescriptions.manage",
+      "appointments.manage",
       "expenses.manage",
       "reports.view",
       "reports.viewAll",
       "staff.manage",
       "settings.manage",
       "subscription.manage",
+      "cost.view",
     ];
   }
   const overrides = await getModuleAccess(organizationId, role);
@@ -102,6 +105,8 @@ export async function listAllowedPermissions(
     "purchases.manage",
     "suppliers.manage",
     "customers.manage",
+    "prescriptions.manage",
+    "appointments.manage",
     "expenses.manage",
     "reports.view",
   ];

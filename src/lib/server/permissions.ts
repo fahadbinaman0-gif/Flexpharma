@@ -19,12 +19,27 @@ export type Permission =
   | "purchases.manage"
   | "suppliers.manage"
   | "customers.manage"
+  | "prescriptions.manage"
+  | "appointments.manage"
   | "expenses.manage"
   | "reports.view"
   | "reports.viewAll"
   | "staff.manage"
   | "settings.manage"
-  | "subscription.manage";
+  | "subscription.manage"
+  /**
+   * Who may SEE purchase cost and margin anywhere in the app
+   * (Feature 8): per-unit purchase prices, stock value at cost,
+   * below-cost flags and loss figures, and profit/margin figures.
+   * Owner only — Manager and Staff never have it, and it is never
+   * toggleable (see module-access.ts): the Owner's module switches
+   * turn whole modules on or off, they never grant cost visibility.
+   * Aggregate transaction amounts a role needs for its own job
+   * (a purchase's total / paid / due for purchases.manage, a return's
+   * refund total) are NOT cost.view — they stay visible to that
+   * role, but no per-unit price or margin ever reaches them.
+   */
+  | "cost.view";
 
 const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
   owner: [
@@ -34,12 +49,15 @@ const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     "purchases.manage",
     "suppliers.manage",
     "customers.manage",
+    "prescriptions.manage",
+    "appointments.manage",
     "expenses.manage",
     "reports.view",
     "reports.viewAll",
     "staff.manage",
     "settings.manage",
     "subscription.manage",
+    "cost.view",
   ],
   manager: [
     "pos.sell",
@@ -48,6 +66,13 @@ const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     "purchases.manage",
     "suppliers.manage",
     "customers.manage",
+    // Prescriptions default ON for Manager, OFF for Staff (patient
+    // privacy, owner decision 2026-12-11); the Owner's module switch
+    // can change either (migration 0045).
+    "prescriptions.manage",
+    // Appointments follow the same patient-data rule: Manager ON,
+    // Staff OFF by default (migration 0047).
+    "appointments.manage",
     "expenses.manage",
     "reports.view",
   ],
@@ -59,13 +84,19 @@ export function canPerform(role: AppRole | null | undefined, permission: Permiss
   return ROLE_PERMISSIONS[role].includes(permission);
 }
 
+/** May this role see purchase cost and margin (owner only)? */
+export function canViewCost(role: AppRole | null | undefined): boolean {
+  return canPerform(role, "cost.view");
+}
+
 /** Owner-only areas (Settings, staff management, subscription). */
 export function isOwnerOnly(permission: Permission): boolean {
   return (
     permission === "staff.manage" ||
     permission === "settings.manage" ||
     permission === "subscription.manage" ||
-    permission === "reports.viewAll"
+    permission === "reports.viewAll" ||
+    permission === "cost.view"
   );
 }
 

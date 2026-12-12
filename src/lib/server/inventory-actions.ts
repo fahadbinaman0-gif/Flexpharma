@@ -7,7 +7,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   adjustmentSchema,
   batchPriceSchema,
-  batchPricesSchema,
+  batchPricesUpdateSchema,
   batchSchema,
   medicineSchema,
 } from "@/lib/validation/inventory";
@@ -26,8 +26,10 @@ import {
 import { canPerformForOrg } from "@/lib/server/module-access";
 import { checkMedicineLimit } from "@/lib/server/plan-limits";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { canPerform } from "@/lib/server/permissions";
 import {
   AuthError,
+  getCurrentRole,
   requirePermission,
   verifyBranchOwnership,
 } from "@/lib/server/membership";
@@ -401,6 +403,7 @@ export async function adjustStockAction(
     batchId: formData.get("batchId"),
     type: formData.get("type"),
     quantity: formData.get("quantity"),
+    reason: formData.get("reason"),
     note: formData.get("note"),
   });
   if (!parsed.success) {
@@ -416,6 +419,7 @@ export async function adjustStockAction(
     p_type: parsed.data.type,
     p_quantity: parsed.data.quantity,
     p_note: parsed.data.note ?? null,
+    p_reason: parsed.data.reason,
   });
   if (error) {
     return {
@@ -474,7 +478,12 @@ export type PosBatchRow = {
   id: string;
   batchNo: string;
   expiryDate: string;
-  purchasePrice: number;
+  /**
+   * Null when the batch has no recorded purchase price — or when
+   * the caller's role may not see cost (Feature 8): the dialog
+   * then edits selling prices only.
+   */
+  purchasePrice: number | null;
   sellingPrice: number;
   quantityOnHand: number;
 };
@@ -482,7 +491,10 @@ export type PosBatchRow = {
 /**
  * Batches of one medicine for the POS edit dialog. Read-only; the
  * write goes through updatePosMedicineAction. An unknown medicine
- * returns an empty list.
+ * returns an empty list. Cost visibility (Feature 8): the purchase
+ * price is stripped server-side for roles without cost.view, so
+ * the dialog payload can never carry a cost to a staff or manager
+ * browser, however the action is called.
  */
 export async function listBatchesForMedicineAction(
   medicineId: string,
@@ -490,6 +502,8 @@ export async function listBatchesForMedicineAction(
   if (!isSupabaseConfigured()) return [];
   const medicine = await getMedicine(medicineId);
   if (!medicine) return [];
+  const role = await getCurrentRole();
+  const canViewCost = canPerform(role, "cost.view");
   const batches = (await listBatches()).filter(
     (b) => b.medicine_id === medicineId,
   );
@@ -497,7 +511,7 @@ export async function listBatchesForMedicineAction(
     id: b.id,
     batchNo: b.batch_no,
     expiryDate: b.expiry_date,
-    purchasePrice: Number(b.purchase_price),
+    purchasePrice: canViewCost ? Number(b.purchase_price) : null,
     sellingPrice: Number(b.selling_price),
     quantityOnHand: b.quantity_on_hand,
   }));
@@ -511,7 +525,10 @@ export async function listBatchesForMedicineAction(
  * Each section needs its own permission (medicines.manage for the
  * medicine, inventory.manage for the batch prices); a section the
  * caller may not change is refused, the other still saves. Nothing
- * is written until every submitted part validates.
+ * is written until every submitted part validates. Cost visibility
+ * (Feature 8): the purchase price is written only for roles with
+ * cost.view — anyone else changes the selling price alone and the
+ * recorded purchase price stands.
  */
 export async function updatePosMedicineAction(
   formData: FormData,
@@ -570,12 +587,18 @@ export async function updatePosMedicineAction(
   if (parsedMedicine && !parsedMedicine.success) {
     return { ok: false, error: "Check the medicine details — some are missing or invalid." };
   }
-  const parsedBatches: { batchId: string; sellingPrice: number; purchasePrice: number }[] = [];
+  const parsedBatches: {
+    batchId: string;
+    sellingPrice: number;
+    purchasePrice?: number;
+  }[] = [];
   for (const batchId of batchIds) {
-    const parsed = batchPricesSchema.safeParse({
+    const parsed = batchPricesUpdateSchema.safeParse({
       batchId,
       sellingPrice: formData.get(`batch-${batchId}-sellingPrice`),
-      purchasePrice: formData.get(`batch-${batchId}-purchasePrice`),
+      // Absent for roles without cost.view — null must become
+      // undefined or the optional field fails validation.
+      purchasePrice: formData.get(`batch-${batchId}-purchasePrice`) ?? undefined,
     });
     if (!parsed.success) {
       return { ok: false, error: "Check the batch prices — a price is missing or invalid." };
@@ -614,11 +637,22 @@ export async function updatePosMedicineAction(
     if (!inventoryCtx) {
       return { ok: false, error: "You do not have permission to change batch prices." };
     }
+    // Cost visibility (Feature 8): a purchase price sent by a role
+    // without cost.view is ignored, never written — a crafted
+    // request cannot change a cost the role may not see. The
+    // Owner's dialog always sends the price, so a missing value
+    // there is a bad request, not a hidden cost.
+    const canChangeCost = canPerform(inventoryCtx.membership.role, "cost.view");
+    if (canChangeCost && batch.purchasePrice === undefined) {
+      return { ok: false, error: "Check the batch prices — a price is missing or invalid." };
+    }
     const { error } = await supabase
       .from("inventory_batches")
       .update({
         selling_price: batch.sellingPrice,
-        purchase_price: batch.purchasePrice,
+        ...(canChangeCost && batch.purchasePrice !== undefined
+          ? { purchase_price: batch.purchasePrice }
+          : {}),
       })
       .eq("id", batch.batchId)
       .eq("organization_id", inventoryCtx.organization.id);

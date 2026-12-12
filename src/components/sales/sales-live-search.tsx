@@ -23,12 +23,19 @@ import type { SaleRow } from "@/lib/supabase/database.types";
 export function SalesLiveSearch({
   initialSales,
   initialQuery,
+  belowCostSaleIds = [],
 }: {
   initialSales: SaleRow[];
   initialQuery: string;
+  /** Sale ids with at least one line sold below its batch cost. */
+  belowCostSaleIds?: string[];
 }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState(initialQuery);
+  const belowCost = useMemo(
+    () => new Set(belowCostSaleIds),
+    [belowCostSaleIds],
+  );
   const filtered = useMemo(() => {
     const q = query.trim();
     if (q === "") return initialSales;
@@ -110,15 +117,22 @@ export function SalesLiveSearch({
                       }
                     </td>
                     <td className="px-4 py-3">
-                      <Badge
-                        variant={
-                          sale.status === "returned" ? "destructive" : "default"
-                        }
-                      >
-                        {sale.status === "returned"
-                          ? t.sales.returned
-                          : t.sales.completed}
-                      </Badge>
+                      <span className="flex flex-wrap items-center gap-1">
+                        <Badge
+                          variant={
+                            sale.status === "returned" ? "destructive" : "default"
+                          }
+                        >
+                          {sale.status === "returned"
+                            ? t.sales.returned
+                            : t.sales.completed}
+                        </Badge>
+                        {belowCost.has(sale.id) ? (
+                          <Badge variant="destructive">
+                            {t.sales.belowCost}
+                          </Badge>
+                        ) : null}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-right">{formatBDT(sale.total)}</td>
                   </tr>

@@ -1,14 +1,31 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatBDT } from "@/lib/money";
-import type { PurchaseItemRow } from "@/lib/supabase/database.types";
 import { purchaseReturnSchema } from "@/lib/validation/returns";
-import { createPurchaseReturnAction } from "@/lib/server/return-actions";
+import {
+  createPurchaseReturnAction,
+  previewPurchaseRefundAction,
+} from "@/lib/server/return-actions";
+
+/**
+ * One returnable purchase line — deliberately narrow (Feature 8):
+ * the form never receives a purchase price, so no per-unit cost
+ * can reach the browser. The refund total for the picked
+ * quantities comes from previewPurchaseRefundAction instead, as
+ * one aggregate number.
+ */
+export type PurchaseReturnLine = {
+  id: string;
+  medicine_id: string;
+  batch_no: string;
+  quantity: number;
+  quantity_returned: number | null;
+};
 
 /**
  * Purchase return form (Phase 14) — Owner / Manager only. Each line
@@ -24,7 +41,7 @@ export function PurchaseReturnForm({
   medicineNames,
 }: {
   purchaseId: string;
-  items: PurchaseItemRow[];
+  items: PurchaseReturnLine[];
   medicineNames: Map<string, string>;
 }) {
   const { t } = useLanguage();
@@ -52,14 +69,32 @@ export function PurchaseReturnForm({
     [returnable, quantities],
   );
 
-  const refundTotal = useMemo(() => {
-    let total = 0;
-    for (const line of chosen) {
-      const item = returnable.find((i) => i.id === line.purchaseItemId);
-      if (item) total += line.quantity * Number(item.purchase_price);
-    }
-    return Math.round(total * 100) / 100;
-  }, [chosen, returnable]);
+  // Refund preview (Feature 8): the total for the picked
+  // quantities, computed on the server from the recorded purchase
+  // prices — the per-line prices never reach this form. Nothing
+  // picked means no refund (৳0); a failed preview shows "—" and
+  // the return still records with the server-computed refund.
+  const [refundTotal, setRefundTotal] = useState<number | null>(null);
+  useEffect(() => {
+    if (chosen.length === 0) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      startTransition(async () => {
+        const formData = new FormData();
+        formData.set("purchaseId", purchaseId);
+        formData.set("items", JSON.stringify(chosen));
+        const result = await previewPurchaseRefundAction(formData);
+        if (cancelled) return;
+        setRefundTotal(result.ok ? (result.refundTotal ?? null) : null);
+      });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [chosen, purchaseId]);
+  // Nothing picked: the refund is 0 without asking the server.
+  const displayRefund = chosen.length === 0 ? 0 : refundTotal;
 
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -163,7 +198,8 @@ export function PurchaseReturnForm({
           {isPending ? p.returning : p.returnItems}
         </Button>
         <p className="text-sm text-muted-foreground">
-          {p.refund}: {formatBDT(refundTotal)}
+          {p.refund}:{" "}
+          {displayRefund === null ? "—" : formatBDT(displayRefund)}
         </p>
       </div>
     </form>

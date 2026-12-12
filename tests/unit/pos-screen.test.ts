@@ -229,3 +229,36 @@ describe("POS rows: a dosage-form icon on the left of every medicine", () => {
     );
   });
 });
+
+describe("POS screen (below-cost sale warning)", () => {
+  it("warns on a cart line sold below its FEFO batch purchase price", () => {
+    // The warning is a red line on the cart row itself, naming the
+    // batch purchase price — not a tiny grey hint.
+    expect(posScreen).toContain("t.pos.belowCostLine");
+    expect(posScreen).toContain("belowCostByMedicine");
+    expect(posScreen).toContain("fefoBatch.purchasePrice");
+    expect(posScreen).toContain("bg-red-50");
+  });
+
+  it("asks for confirmation before completing a below-cost sale, without blocking it", () => {
+    // The first submit stops at the confirm panel; "Sell below cost
+    // anyway" completes the sale. The confirmation covers only the
+    // exact lines shown — a cart or discount change asks again.
+    expect(posScreen).toContain("t.pos.belowCostConfirmTitle");
+    expect(posScreen).toContain("t.pos.belowCostConfirmNote");
+    expect(posScreen).toContain("t.pos.belowCostSellAnyway");
+    expect(posScreen).toContain("t.pos.belowCostReview");
+    expect(posScreen).toContain("t.pos.belowCostTotalLoss");
+    expect(posScreen).toContain("belowCostSignature");
+    expect(posScreen).toContain("confirmBelowCostSale");
+    // The gate sits in onSubmit, so it covers the button, Ctrl+Enter
+    // and the offline queue alike.
+    expect(posScreen).toContain(
+      "belowCostConfirmed !== belowCostSignature",
+    );
+  });
+
+  it("judges the price after the sale discount, not the shelf price", () => {
+    expect(posScreen).toContain("findBelowCostLines(lines, discount)");
+  });
+});

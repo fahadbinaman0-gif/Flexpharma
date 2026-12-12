@@ -50,10 +50,12 @@ const actions = readFileSync(
 );
 
 describe("Module access — effective rules", () => {
-  it("covers exactly the eight toggleable modules", () => {
-    expect(TOGGLEABLE_MODULES).toHaveLength(8);
+  it("covers exactly the ten toggleable modules", () => {
+    expect(TOGGLEABLE_MODULES).toHaveLength(10);
     expect(TOGGLEABLE_MODULES).toContain("pos.sell");
     expect(TOGGLEABLE_MODULES).toContain("reports.view");
+    expect(TOGGLEABLE_MODULES).toContain("prescriptions.manage");
+    expect(TOGGLEABLE_MODULES).toContain("appointments.manage");
     expect(isToggleableModule("staff.manage")).toBe(false);
     expect(isToggleableModule("settings.manage")).toBe(false);
     expect(isToggleableModule("reports.viewAll")).toBe(false);
@@ -76,6 +78,25 @@ describe("Module access — effective rules", () => {
     expect(resolveModuleAccess("manager", "medicines.manage", {})).toBe(true);
     expect(resolveModuleAccess("manager", "reports.view", {})).toBe(true);
     expect(resolveModuleAccess("manager", "staff.manage", {})).toBe(false);
+    // Prescriptions (migration 0045): Manager ON, Staff OFF by
+    // default — patient privacy; the Owner's switch can change either.
+    expect(resolveModuleAccess("manager", "prescriptions.manage", {})).toBe(true);
+    expect(resolveModuleAccess("staff", "prescriptions.manage", {})).toBe(false);
+    expect(
+      resolveModuleAccess("staff", "prescriptions.manage", {
+        "prescriptions.manage": true,
+      }),
+    ).toBe(true);
+    expect(
+      resolveModuleAccess("manager", "prescriptions.manage", {
+        "prescriptions.manage": false,
+      }),
+    ).toBe(false);
+    expect(
+      resolveModuleAccess("owner", "prescriptions.manage", {
+        "prescriptions.manage": false,
+      }),
+    ).toBe(true);
   });
 
   it("a stored toggle is the authority, on or off", () => {

@@ -109,6 +109,7 @@ export function AppShell({
             avatarUrl={avatarUrl}
             isFullscreen={isFullscreen}
             onFullscreenToggle={toggleFullscreen}
+            allowedPermissions={allowedPermissions}
           />
         </div>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:px-0 print:py-0 sm:px-6">

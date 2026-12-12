@@ -64,6 +64,14 @@ describe("role permissions (Phase 0 matrix)", () => {
     expect(isOwnerOnly("staff.manage")).toBe(true);
     expect(isOwnerOnly("pos.sell")).toBe(false);
   });
+
+  it("cost and margin are owner-only (Feature 8)", () => {
+    expect(canPerform("owner", "cost.view")).toBe(true);
+    expect(canPerform("manager", "cost.view")).toBe(false);
+    expect(canPerform("staff", "cost.view")).toBe(false);
+    expect(canPerform(null, "cost.view")).toBe(false);
+    expect(isOwnerOnly("cost.view")).toBe(true);
+  });
 });
 
 describe("membership resolution (never trust the browser's organization_id)", () => {

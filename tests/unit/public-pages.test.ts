@@ -45,6 +45,21 @@ describe("public pages (phase 8)", () => {
     }
   });
 
+  it("privacy page matches the Prescriptions module (live 2026-12-11)", () => {
+    const text = readFileSync(
+      join(__dirname, "../../src/app/(public)/privacy/page.tsx"),
+      "utf8",
+    );
+    // The module stores prescription photos + patient name/phone
+    // (Owner-switch controlled, private storage), so the page must
+    // say so — and must never again claim the app does not store
+    // prescriptions.
+    expect(text).toContain("Prescriptions module");
+    expect(text).toContain("private storage");
+    expect(text).toContain("module switch");
+    expect(text).not.toMatch(/not\s+designed to store them/);
+  });
+
   it("contact page shows icon-only contact buttons (number and email hidden)", () => {
     const text = readFileSync(
       join(__dirname, "../../src/app/(public)/contact/page.tsx"),

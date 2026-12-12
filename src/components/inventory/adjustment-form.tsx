@@ -19,7 +19,10 @@ import { adjustStockAction } from "@/lib/server/inventory-actions";
  * ADJUSTMENT_OUT, DAMAGE and EXPIRED are offered here — purchase and
  * sale movements are created by their own phases and cannot be forged
  * through this form. Every adjustment is a ledger entry; stock is
- * never edited silently.
+ * never edited silently. Every adjustment also carries a REASON from
+ * the fixed list (migration 0043) — required in the form and again
+ * server-side in the adjust_stock() RPC — so the movement history
+ * shows why stock changed.
  */
 export function AdjustmentForm({ batchId }: { batchId: string }) {
   const { t } = useLanguage();
@@ -36,6 +39,10 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
       batchId,
       type: "ADJUSTMENT_IN",
       quantity: 1,
+      // No reason pre-selected: the placeholder option ("") must be
+      // replaced by a real pick, and the resolver refuses "" until
+      // then. The cast is only for the un-picked state.
+      reason: "" as AdjustmentFormValues["reason"],
       note: "",
     },
   });
@@ -100,6 +107,29 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
           {errors.quantity ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.quantity.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <Label htmlFor="reason">{inv.adjustmentReason}</Label>
+          <select
+            id="reason"
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            aria-invalid={Boolean(errors.reason)}
+            {...register("reason")}
+          >
+            <option value="">{inv.chooseReason}</option>
+            <option value="damage">{inv.adjustmentReasonDamage}</option>
+            <option value="theft">{inv.adjustmentReasonTheft}</option>
+            <option value="expiry">{inv.adjustmentReasonExpiry}</option>
+            <option value="count_correction">
+              {inv.adjustmentReasonCountCorrection}
+            </option>
+            <option value="other">{inv.adjustmentReasonOther}</option>
+          </select>
+          {errors.reason ? (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.reason.message}
             </p>
           ) : null}
         </div>

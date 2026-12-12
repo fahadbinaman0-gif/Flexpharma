@@ -202,13 +202,34 @@ describe("Landing page redesign (Saasify style)", () => {
     // 2026-12-05/06, his own photos, stored locally). The old CSS
     // previews (in-stock bars, expiring-soon pills, expense rows,
     // daily-sales chart, amount-due lines) are all gone, so the
-    // page must not contain those keys anymore.
+    // page must not contain those keys anymore. Four more cards
+    // joined 2026-12-11 (the day's shipped features: WhatsApp
+    // invoice sharing, restock planner, shift cash reconciliation,
+    // below-cost warning) with small CSS mocks of the real UI —
+    // no photos exist for them, and the mocks carry no numbers.
     expect(landingPage).toContain("t.landing.featurePosTitle");
     expect(landingPage).toContain("t.landing.featureStockTitle");
     expect(landingPage).toContain("t.landing.featureExpiryTitle");
     expect(landingPage).toContain("t.landing.featureExpensesTitle");
     expect(landingPage).toContain("t.landing.featureReportsTitle");
     expect(landingPage).toContain("t.landing.featurePurchasesTitle");
+    expect(landingPage).toContain("t.landing.featureWhatsappTitle");
+    expect(landingPage).toContain("t.landing.featureRestockTitle");
+    expect(landingPage).toContain("t.landing.featureShiftTitle");
+    expect(landingPage).toContain("t.landing.featureBelowCostTitle");
+    // The prescription card joined later the same day (the module
+    // shipped 2026-12-11): 11 cards in the carousel now.
+    expect(landingPage).toContain("t.landing.featurePrescriptionTitle");
+    expect(dictionary).toContain('"WhatsApp invoice sharing"');
+    expect(dictionary).toContain('"Restock planner"');
+    expect(dictionary).toContain('"Shift cash reconciliation"');
+    expect(dictionary).toContain('"Below-cost sale warning"');
+    expect(dictionary).toContain("WhatsApp-এ ইনভয়েস পাঠানো");
+    expect(dictionary).toContain("শিফটের ক্যাশ মেলানো");
+    expect(dictionary).toContain(
+      '"Prescription photos & refill reminders"',
+    );
+    expect(dictionary).toContain("প্রেসক্রিপশনের ছবি ও রিফিল রিমাইন্ডার");
     expect(landingPage).toContain("/landing/feature-pos.webp");
     expect(landingPage).toContain("/landing/feature-stock.webp");
     expect(landingPage).toContain("/landing/feature-expiry.webp");
@@ -327,6 +348,22 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("t.landing.includedInEveryPlanCta");
     expect(landingPage).toContain("t.landing.pricingFeaturePos");
     expect(landingPage).toContain("t.landing.pricingFeatureRoles");
+    // The 2026-12-11 features joined the includes list too: the
+    // four card features as lines, plus the smaller three
+    // (setup checklist, adjustment reasons, invoice total check).
+    // Cost hiding lives in the Trust separate-data card instead.
+    expect(landingPage).toContain("t.landing.pricingFeatureWhatsapp");
+    expect(landingPage).toContain("t.landing.pricingFeatureRestock");
+    expect(landingPage).toContain("t.landing.pricingFeatureShift");
+    expect(landingPage).toContain("t.landing.pricingFeatureBelowCost");
+    expect(landingPage).toContain("t.landing.pricingFeatureChecklist");
+    expect(landingPage).toContain("t.landing.pricingFeatureAdjustment");
+    expect(landingPage).toContain("t.landing.pricingFeatureInvoiceCheck");
+    // Prescriptions joined the includes list with their card:
+    // 17 lines in every plan now.
+    expect(landingPage).toContain("t.landing.pricingFeaturePrescription");
+    expect(dictionary).toContain("Staff never see your purchase cost.");
+    expect(dictionary).toContain("কর্মীরা কখনো আপনার কেনা দাম দেখতে পায় না।");
     expect(landingPage).toContain(
       '"mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-3"',
     );

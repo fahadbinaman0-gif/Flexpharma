@@ -15,9 +15,11 @@ import { Label } from "@/components/ui/label";
 import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { PosMedicineEditDialog } from "@/components/sales/pos-medicine-edit-dialog";
 import { QueuedSaleReceipt } from "@/components/sales/queued-sale-receipt";
+import { ShiftPanel } from "@/components/sales/shift-panel";
 import { AddStockDialog } from "@/components/medicines/add-stock-button";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
+import { belowCostTotalLoss, findBelowCostLines } from "@/lib/below-cost";
 import {
   catalogRowIsStocked,
   findSameGenericAlternatives,
@@ -33,7 +35,7 @@ import {
   saleSchema,
   type SaleFormValues,
 } from "@/lib/validation/sales";
-import { createSaleAction } from "@/lib/server/sale-actions";
+import { checkBelowCostAction, createSaleAction } from "@/lib/server/sale-actions";
 import { searchCatalogForStockAction } from "@/lib/server/catalog-actions";
 import {
   getCachedSearch,
@@ -188,6 +190,7 @@ export function PosScreen({
   canEditMedicine,
   canEditPrices,
   canAddStock,
+  canViewCost,
 }: {
   branches: BranchRow[];
   sellable: SellableMedicine[];
@@ -214,6 +217,11 @@ export function PosScreen({
    * one-tap Add to stock show for a searched medicine that is not
    * in stock. */
   canAddStock?: boolean;
+  /** Cost visibility (Feature 8, owner only): only then does the
+  screen receive batch purchase prices and compute the below-cost
+  warning itself. Everyone else asks the server for a boolean
+  before completing the sale — see checkBelowCostAction. */
+  canViewCost?: boolean;
 }) {
   const { t } = useLanguage();
   const router = useRouter();
@@ -463,6 +471,63 @@ export function PosScreen({
     return Math.round(total * 100) / 100;
   }, [items, priceByMedicine]);
   const total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
+
+  // Below-cost lines: a cart line whose price after the sale
+  // discount's share is under the FEFO batch's purchase price — the
+  // price this pharmacy paid for the batch. A batch with no purchase
+  // price recorded never warns (see src/lib/below-cost.ts). The
+  // counter only knows the FEFO batch, so a line that splits across
+  // several batches is judged on the FEFO batch's price.
+  // Cost visibility (Feature 8): this runs only for the Owner —
+  // the payload for other roles has the purchase price stripped,
+  // so there is nothing to compare against here. Their warning
+  // comes from the server check in onSubmit instead.
+  const belowCostLines = useMemo(() => {
+    if (!canViewCost) return [];
+    const lines = items.flatMap((item) => {
+      const entry = priceByMedicine.get(item.medicineId);
+      if (!entry || !entry.fefoBatch) return [];
+      return [
+        {
+          id: item.medicineId,
+          quantity: Number(item.quantity),
+          unitPrice: entry.unitPrice,
+          purchasePrice: entry.fefoBatch.purchasePrice,
+        },
+      ];
+    });
+    return findBelowCostLines(lines, discount);
+  }, [items, priceByMedicine, discount, canViewCost]);
+  const belowCostByMedicine = useMemo(() => {
+    const map = new Map<string, (typeof belowCostLines)[number]>();
+    for (const line of belowCostLines) map.set(line.id, line);
+    return map;
+  }, [belowCostLines]);
+  // What the owner has already confirmed: a signature of the exact
+  // below-cost lines, so changing the cart or the discount asks
+  // again — a confirmation for one sale never covers another.
+  const belowCostSignature = belowCostLines
+    .map((line) => `${line.id}:${line.quantity}:${line.effectiveUnitPrice}`)
+    .join("|");
+  const [belowCostConfirmOpen, setBelowCostConfirmOpen] = useState(false);
+  const [belowCostConfirmed, setBelowCostConfirmed] = useState<string | null>(
+    null,
+  );
+  // Server below-cost check (Feature 8, roles without cost.view):
+  // the cart signature the server has already cleared, so a
+  // changed cart or discount asks again — same rule as the
+  // client-side confirmation above, without any amounts.
+  const serverCheckSignature = useMemo(
+    () =>
+      `${items
+        .map((item) => `${item.medicineId}:${Number(item.quantity)}`)
+        .join("|")}|d:${discount}`,
+    [items, discount],
+  );
+  const [serverBelowCostOpen, setServerBelowCostOpen] = useState(false);
+  const [serverBelowCostConfirmed, setServerBelowCostConfirmed] = useState<
+    string | null
+  >(null);
 
   // Amount received now is counter guidance plus the sale's paid
   // amount: the sale records min(received, total) as paid. Cash over
@@ -914,7 +979,72 @@ export function PosScreen({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Below-cost confirm: the first submit with an unconfirmed
+  // below-cost line stops at the warning panel instead of selling —
+  // the owner may still sell below cost deliberately (clearance),
+  // but only by tapping "Sell below cost anyway" with the loss in
+  // front of them. The confirmation covers only the exact lines
+  // shown; any cart or discount change asks again.
+  function confirmBelowCostSale() {
+    setBelowCostConfirmed(belowCostSignature);
+    setBelowCostConfirmOpen(false);
+    formRef.current?.requestSubmit();
+  }
+
+  // "Sell anyway" for the server-checked warning (Feature 8): the
+  // panel shows no amounts, so the confirmation covers only this
+  // exact cart — any change asks the server again.
+  function confirmServerBelowCostSale() {
+    setServerBelowCostConfirmed(serverCheckSignature);
+    setServerBelowCostOpen(false);
+    formRef.current?.requestSubmit();
+  }
+
   const onSubmit = (values: SaleFormValues) => {
+    if (
+      belowCostLines.length > 0 &&
+      belowCostConfirmed !== belowCostSignature
+    ) {
+      setBelowCostConfirmOpen(true);
+      return;
+    }
+    // Roles without cost.view cannot judge the cart themselves —
+    // ask the server (a boolean, no amounts) before selling.
+    // Offline there is no server to ask, so the sale queues
+    // unchecked like every other offline sale; the owner still
+    // sees the below-cost flag on the sale afterwards. A failed
+    // check never blocks the sale: the warning is advisory.
+    if (
+      online &&
+      !canViewCost &&
+      serverBelowCostConfirmed !== serverCheckSignature
+    ) {
+      startTransition(async () => {
+        const formData = new FormData();
+        formData.set(
+          "items",
+          JSON.stringify(
+            values.items.map((item) => ({
+              medicineId: item.medicineId,
+              quantity: Number(item.quantity),
+            })),
+          ),
+        );
+        formData.set("discount", String(values.discount));
+        const result = await checkBelowCostAction(formData);
+        if (result.ok && result.belowCost) {
+          setServerBelowCostOpen(true);
+          return;
+        }
+        setServerBelowCostConfirmed(serverCheckSignature);
+        submitSale(values);
+      });
+      return;
+    }
+    submitSale(values);
+  };
+
+  const submitSale = (values: SaleFormValues) => {
     setError(null);
     setSyncNote(null);
     // Offline the sale cannot reach the server, so it queues in
@@ -991,8 +1121,15 @@ export function PosScreen({
   // sale form, not inside it: a form cannot live inside another
   // form, and a nested card's Save submits the sale form instead
   // (the page reloads to /pos?quantity=... and nothing is saved).
+  // The shift card renders ABOVE the sale form, never inside it: a
+  // form cannot live inside another form, and the shift open/close
+  // controls are their own forms (see the edit dialog note below).
+  // It follows the branch the sale is rung up on, so switching
+  // branches shows that branch's shift. The key remounts the panel
+  // on a branch switch, resetting its local form state.
   return (
     <>
+      <ShiftPanel key={saleBranchId} branchId={saleBranchId} />
       <form
         ref={formRef}
         onSubmit={handleSubmit(onSubmit)}
@@ -1337,8 +1474,16 @@ export function PosScreen({
                   const entry = priceByMedicine.get(field.medicineId);
                   if (!entry) return null;
                   const item = items[index];
+                  const belowCost = belowCostByMedicine.get(field.medicineId);
                   return (
-                    <li key={field.id} className="flex items-center gap-2 py-2">
+                    <li
+                      key={field.id}
+                      className={
+                        belowCost
+                          ? "flex items-center gap-2 rounded-lg bg-red-50 px-2 py-2 dark:bg-red-950/40"
+                          : "flex items-center gap-2 py-2"
+                      }
+                    >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">
                           {medicineDisplayName(
@@ -1354,6 +1499,18 @@ export function PosScreen({
                           )}
                           {batchLine(entry) ? ` · ${batchLine(entry)}` : ""}
                         </span>
+                        {belowCost ? (
+                          <span className="mt-0.5 flex items-start gap-1 text-xs font-medium text-red-700 dark:text-red-400">
+                            <CircleAlert
+                              className="mt-px size-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            {t.pos.belowCostLine.replace(
+                              "{cost}",
+                              formatBDT(belowCost.purchasePrice ?? 0),
+                            )}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="flex items-center gap-1">
                         <Button
@@ -1584,6 +1741,112 @@ export function PosScreen({
               </p>
             ) : null}
 
+            {belowCostConfirmOpen &&
+            belowCostLines.length > 0 &&
+            belowCostConfirmed !== belowCostSignature ? (
+              <div
+                role="alert"
+                className="space-y-2 rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm dark:border-red-800 dark:bg-red-950/50"
+              >
+                <p className="flex items-start gap-2 font-semibold text-red-800 dark:text-red-300">
+                  <CircleAlert
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {t.pos.belowCostConfirmTitle}
+                </p>
+                <p className="leading-relaxed text-red-800 dark:text-red-200">
+                  {t.pos.belowCostConfirmNote}
+                </p>
+                <ul className="list-inside list-disc space-y-0.5 text-red-800 dark:text-red-200">
+                  {belowCostLines.map((line) => {
+                    const lineEntry = priceByMedicine.get(line.id);
+                    return (
+                      <li key={line.id}>
+                        {t.pos.belowCostLineDetail
+                          .replace(
+                            "{name}",
+                            lineEntry
+                              ? medicineDisplayName(
+                                  lineEntry.medicine.brand_name,
+                                  lineEntry.medicine.strength,
+                                )
+                              : line.id,
+                          )
+                          .replace(
+                            "{price}",
+                            formatBDT(line.effectiveUnitPrice),
+                          )
+                          .replace(
+                            "{cost}",
+                            formatBDT(line.purchasePrice ?? 0),
+                          )
+                          .replace("{loss}", formatBDT(line.loss))}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="font-semibold text-red-800 dark:text-red-300">
+                  {t.pos.belowCostTotalLoss.replace(
+                    "{amount}",
+                    formatBDT(belowCostTotalLoss(belowCostLines)),
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={confirmBelowCostSale}
+                  >
+                    {t.pos.belowCostSellAnyway}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setBelowCostConfirmOpen(false)}
+                  >
+                    {t.pos.belowCostReview}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
+            {serverBelowCostOpen &&
+            !canViewCost &&
+            serverBelowCostConfirmed !== serverCheckSignature ? (
+              <div
+                role="alert"
+                className="space-y-2 rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm dark:border-red-800 dark:bg-red-950/50"
+              >
+                <p className="flex items-start gap-2 font-semibold text-red-800 dark:text-red-300">
+                  <CircleAlert
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {t.pos.belowCostConfirmTitle}
+                </p>
+                <p className="leading-relaxed text-red-800 dark:text-red-200">
+                  {t.pos.belowCostConfirmNote}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={confirmServerBelowCostSale}
+                  >
+                    {t.pos.belowCostSellAnyway}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setServerBelowCostOpen(false)}
+                  >
+                    {t.pos.belowCostReview}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
             <Button
               type="submit"
               className="w-full"
@@ -1754,6 +2017,7 @@ export function PosScreen({
           medicine={editingMedicine.medicine}
           canEditMedicine={canEditMedicine}
           canEditPrices={canEditPrices}
+          canViewCost={canViewCost}
           onClose={() => setEditingMedicine(null)}
           onSaved={() => {
             setEditingMedicine(null);

@@ -16,6 +16,8 @@ import {
   getSalesSummary,
 } from "@/lib/server/reports";
 import { getSupplierBalances, listSuppliers } from "@/lib/server/purchases";
+import { getCurrentRole } from "@/lib/server/membership";
+import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
 import { medicineDisplayName } from "@/lib/search";
 import { todayDhakaISO } from "@/lib/dates";
@@ -48,6 +50,12 @@ export default async function ReportsPage() {
     (sum, s) => sum + (balances[s.id] ?? 0),
     0,
   );
+  // Cost visibility (Feature 8): the profit report is Owner-only
+  // (its page enforces reports.viewAll), so the link card is
+  // hidden from Manager and Staff too — no dead end that promises
+  // profit figures.
+  const role = await getCurrentRole();
+  const canViewCost = canPerform(role, "cost.view");
 
   const links = [
     {
@@ -56,12 +64,16 @@ export default async function ReportsPage() {
       body: t.reports.links.sales.body,
       icon: Receipt,
     },
-    {
-      href: "/reports/profit",
-      title: t.reports.links.profit.title,
-      body: t.reports.links.profit.body,
-      icon: TrendingUp,
-    },
+    ...(canViewCost
+      ? [
+          {
+            href: "/reports/profit",
+            title: t.reports.links.profit.title,
+            body: t.reports.links.profit.body,
+            icon: TrendingUp,
+          },
+        ]
+      : []),
     {
       href: "/reports/purchases",
       title: t.reports.links.purchases.title,

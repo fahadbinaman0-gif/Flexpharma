@@ -7,7 +7,9 @@ import { LanguageToggle } from "@/components/layout/language-toggle";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { FullscreenButton } from "@/components/layout/fullscreen-button";
 import { AccountMenu } from "@/components/layout/account-menu";
+import { GlobalSearch } from "@/components/layout/global-search";
 import { useLanguage } from "@/lib/i18n/language-context";
+import type { Permission } from "@/lib/server/permissions";
 
 export function TopBar({
   onMenuClick,
@@ -15,6 +17,7 @@ export function TopBar({
   avatarUrl,
   isFullscreen,
   onFullscreenToggle,
+  allowedPermissions,
 }: {
   onMenuClick: () => void;
   /** Signed-in user's email (from the server layout guard). Null = guest preview. */
@@ -25,6 +28,8 @@ export function TopBar({
   isFullscreen: boolean;
   /** Toggles the browser's full screen on the whole page. */
   onFullscreenToggle: () => void;
+  /** Permissions the role may use — shapes global search groups. */
+  allowedPermissions?: Permission[];
 }) {
   const { t } = useLanguage();
 
@@ -69,6 +74,7 @@ export function TopBar({
         </span>
       </Link>
 
+      <GlobalSearch allowedPermissions={allowedPermissions} />
       <FullscreenButton
         isFullscreen={isFullscreen}
         onToggle={onFullscreenToggle}
