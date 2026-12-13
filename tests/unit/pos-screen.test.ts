@@ -51,7 +51,7 @@ describe("POS screen (R2 redesign)", () => {
   it("offers / to focus search and Ctrl+Enter to complete the sale", () => {
     expect(posScreen).toContain('event.key === "/"');
     expect(posScreen).toContain("requestSubmit()");
-    expect(posScreen).toContain("t.pos.shortcutHint");
+    expect(posScreen).not.toContain("t.pos.shortcutHint");
   });
 
   it("does not bind F12 as a shortcut (browsers open developer tools on it)", () => {

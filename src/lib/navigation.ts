@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ClipboardList,
   ClipboardPlus,
+  Clock3,
   HandCoins,
   LayoutDashboard,
   Package,
@@ -41,6 +42,10 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", icon: LayoutDashboard, labelKey: "dashboard", phase: 2 },
   { href: "/pos", icon: ShoppingCart, labelKey: "pos", phase: 5, permission: "pos.sell" },
+  // Shift lives beside POS in the sidebar (owner, 2026-12-12: the
+  // big shift card came off the POS page; open/close + history are
+  // on /pos/shifts now). Same permission as the counter.
+  { href: "/pos/shifts", icon: Clock3, labelKey: "shifts", phase: 19, permission: "pos.sell" },
   { href: "/sales", icon: Receipt, labelKey: "sales", phase: 5, permission: "pos.sell" },
   { href: "/medicines", icon: Pill, labelKey: "medicines", phase: 3, permission: "medicines.manage" },
   { href: "/directory", icon: BookOpen, labelKey: "directory", phase: 17, permission: "medicines.manage" },

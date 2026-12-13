@@ -238,7 +238,11 @@ describe("quick add to stock wiring (static checks only)", () => {
     const start = actions.indexOf("export async function quickAddStockAction");
     const end = actions.indexOf("export async function adjustStockAction");
     const body = actions.slice(start, end);
-    expect(body).toContain("return { ok: true };");
+    // Since camera scanning (2026-12-12) the success return can
+    // carry a message (a scanned barcode that could not be saved
+    // because another medicine owns it) — still no redirect.
+    expect(body).toContain("return { ok: true, message };");
+    expect(body).toContain('formData.get("barcode")');
     expect(body).not.toContain("redirectWithToast");
   });
 
@@ -527,18 +531,21 @@ describe("POS stocked list: a few rows, then a More button", () => {
     expect(pos).not.toContain("searchCatalogAction(");
   });
 
-  it("the quick list and the Browse dialog show 5 stocked rows first, +5 per tap", () => {
+  it("the quick list shows the 3 most recently sold first, +5 per tap, Show less at the end", () => {
     const pos = read("src/components/sales/pos-screen.tsx");
-    // The old list showed 8 stocked rows at once (and the whole
-    // range in Browse); the user asked for a few rows with a More
-    // button below instead (screenshot 2026-12-04).
-    expect(pos).toContain("setQuickStockVisible(5)");
-    expect(pos).toContain("setBrowseStockVisible(5)");
-    expect(pos).toContain("setQuickStockVisible((v) => v + 5)");
-    expect(pos).toContain("setBrowseStockVisible((v) => v + 5)");
+    // Owner (2026-12-12): default list = 3 most recently sold
+    // only, "Show more" reveals the rest, "Show less" appears
+    // once everything is shown and folds back to 3. Typed search
+    // and the Browse dialog keep a 5-row first page.
+    expect(pos).toContain("useState(POS_RECENT_COUNT)");
+    expect(pos).toContain("POS_SEARCH_COUNT");
+    expect(pos).toContain("setQuickStockVisible((v) => v + POS_PAGE_SIZE)");
+    expect(pos).toContain("setBrowseStockVisible(");
     expect(pos).toContain(".slice(0, quickStockVisible)");
     expect(pos).toContain(".slice(0, browseStockVisible)");
     expect(pos).toContain("t.pos.showMore");
+    expect(pos).toContain("t.pos.showLess");
+    expect(pos).toContain("orderPosDefaultList(sellable, recentMedicineIds)");
     expect(pos).not.toContain("sellable.slice(0, 8)");
   });
 });

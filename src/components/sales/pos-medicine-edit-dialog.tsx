@@ -3,11 +3,12 @@
 import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, ScanBarcode } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialog";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDateBD } from "@/lib/dates";
 import {
@@ -52,12 +53,14 @@ export function PosMedicineEditDialog({
   const { t } = useLanguage();
   const [batches, setBatches] = useState<PosBatchRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const {
     register,
     handleSubmit,
     getValues,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<PosMedicineEditValues>({
@@ -177,6 +180,7 @@ export function PosMedicineEditDialog({
   );
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50"
       role="dialog"
@@ -222,7 +226,32 @@ export function PosMedicineEditDialog({
                 {medicineField("strength", inv.strength)}
                 {medicineField("dosageForm", inv.dosageForm)}
                 {medicineField("manufacturer", inv.manufacturer)}
-                {medicineField("barcode", inv.barcode)}
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="pos-edit-barcode">{inv.barcode}</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="pos-edit-barcode"
+                      inputMode="numeric"
+                      className="min-w-0 flex-1"
+                      aria-invalid={Boolean(errors.barcode)}
+                      {...register("barcode")}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="shrink-0 border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+                      onClick={() => setScanOpen(true)}
+                      aria-label={t.barcode.scan}
+                    >
+                      <ScanBarcode aria-hidden="true" />
+                    </Button>
+                  </div>
+                  {errors.barcode ? (
+                    <p role="alert" className="text-xs text-destructive">
+                      {errors.barcode.message}
+                    </p>
+                  ) : null}
+                </div>
                 {medicineField("packSize", inv.packSize)}
                 {medicineField("unit", inv.unit)}
                 {medicineField("minStock", inv.minStock, {
@@ -323,5 +352,16 @@ export function PosMedicineEditDialog({
         </form>
       </div>
     </div>
+    {scanOpen ? (
+      <BarcodeScannerDialog
+        open
+        onClose={() => setScanOpen(false)}
+        onDetected={(code) => {
+          setValue("barcode", code, { shouldDirty: true });
+          setScanOpen(false);
+        }}
+      />
+    ) : null}
+    </>
   );
 }

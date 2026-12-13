@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
 import { todayDhakaISO } from "@/lib/dates";
 import { findBelowCostLines } from "@/lib/below-cost";
+import { recentSoldMedicineIds } from "@/lib/pos-list";
 import {
   listBatches,
   listMedicines,
@@ -154,6 +155,39 @@ export async function listSales(): Promise<SaleRow[]> {
     .order("created_at", { ascending: false });
   if (error || !data) return [];
   return data as SaleRow[];
+}
+
+/**
+ * Medicine ids from the pharmacy's most recent completed sales,
+ * newest first, deduplicated — the POS default list leads with
+ * the 3 most recently sold (owner, 2026-12-12). sale_items has no
+ * organization column, so the join filters through its sale (the
+ * restock planner's pattern). The newest 100 sale lines are more
+ * than enough to name the recent medicines; a pharmacy that has
+ * sold nothing gets an empty list and the POS falls back to its
+ * existing order.
+ */
+export async function listRecentlySoldMedicineIds(): Promise<string[]> {
+  const { organization } = await requireMembership();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sale_items")
+    .select(
+      "medicine_id, quantity, quantity_returned, created_at, sales!inner(organization_id, status)",
+    )
+    .eq("sales.organization_id", organization.id)
+    .eq("sales.status", "completed")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error || !data) return [];
+  return recentSoldMedicineIds(
+    data as unknown as {
+      medicine_id: string;
+      quantity: number;
+      quantity_returned: number;
+      created_at: string;
+    }[],
+  );
 }
 
 export async function getSale(

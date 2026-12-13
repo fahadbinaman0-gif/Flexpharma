@@ -1,18 +1,26 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import {
-  ArrowRight,
   Baby,
   BookOpen,
+  Brain,
   Bug,
+  Cross,
+  Droplets,
   Eye,
   FileSpreadsheet,
+  Heart,
   HeartPulse,
+  Hospital,
   LayoutGrid,
   Pill,
+  ShieldPlus,
   Sparkles,
+  SprayCan,
   Stethoscope,
   Syringe,
+  Venus,
+  Mars,
   Wind,
   type LucideIcon,
 } from "lucide-react";
@@ -26,14 +34,24 @@ import { canUseShelfSetup } from "@/lib/server/shelf-setup";
 const SHELF_ICONS: Record<ShelfId, LucideIcon> = {
   "pain-fever": Pill,
   antibiotics: Bug,
+  "malaria-parasites": ShieldPlus,
   stomach: Stethoscope,
   "cough-allergy": Sparkles,
-  "diabetes-hormones": Syringe,
-  "heart-bp": HeartPulse,
   asthma: Wind,
-  skin: Baby,
+  "heart-bp": HeartPulse,
+  "diabetes-hormones": Syringe,
+  "brain-mental": Brain,
+  "womens-health": Venus,
+  "mens-health": Mars,
+  skin: Droplets,
   "eye-ear": Eye,
+  "mouth-dental": Cross,
   vitamins: LayoutGrid,
+  "baby-mother": Baby,
+  "personal-care": SprayCan,
+  "sexual-health": Heart,
+  "first-aid": Cross,
+  hospital: Hospital,
 };
 
 /**
@@ -124,7 +142,7 @@ export default async function SetupPage() {
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         {s.shelvesHint}
       </p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
         {SHELVES.map((shelf) => {
           const Icon = SHELF_ICONS[shelf.id];
           const labels = s.shelves[SHELF_LABEL_KEYS[shelf.id]];
@@ -132,26 +150,17 @@ export default async function SetupPage() {
             <Link
               key={shelf.id}
               href={`/setup/${shelf.id}`}
-              className={choiceClass}
+              className="flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-4 shadow-sm transition hover:border-brand-300 dark:hover:border-brand-800"
             >
               <span className={iconClass}>
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">
-                  {labels.name}
-                </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  {labels.hint}
-                </span>
-                <span className="mt-1.5 block text-xs font-medium text-brand-700 dark:text-brand-300">
-                  {s.shelfCount.replace("{n}", String(shelf.items.length))}
-                </span>
+              <span className="block text-sm font-semibold leading-snug">
+                {labels.name}
               </span>
-              <ArrowRight
-                className="mt-1 size-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
+              <span className="block text-xs text-muted-foreground">
+                {s.shelfCount.replace("{n}", String(shelf.items.length))}
+              </span>
             </Link>
           );
         })}

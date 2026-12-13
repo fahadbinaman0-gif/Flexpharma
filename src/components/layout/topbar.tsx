@@ -83,7 +83,21 @@ export function TopBar({
       <LanguageToggle />
 
       {userEmail ? (
-        <AccountMenu avatarUrl={avatarUrl} />
+        <AccountMenu
+          avatarUrl={avatarUrl}
+          // Settings (and the pharmacy profile inside it) is
+          // Owner-only; Managers and Staff get Sign out only.
+          profileHref={
+            allowedPermissions?.includes("settings.manage")
+              ? "/settings/profile"
+              : null
+          }
+          settingsHref={
+            allowedPermissions?.includes("settings.manage")
+              ? "/settings"
+              : null
+          }
+        />
       ) : (
         <button
           type="button"

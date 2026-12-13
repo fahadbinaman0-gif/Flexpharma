@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { NAV_ITEMS } from "@/lib/navigation";
 import {
   cashSalesInShift,
   computeExpectedCash,
@@ -202,5 +203,18 @@ describe("0042 shifts migration (static checks only — not a live-DB test)", ()
   it("never contains a real secret or credential", () => {
     expect(sql.toLowerCase()).not.toContain("service_role");
     expect(sql).not.toMatch(/sk-[a-z0-9]/i);
+  });
+});
+
+describe("shift navigation", () => {
+  it("sits in the sidebar right after POS under the POS permission", () => {
+    // Owner, 2026-12-12: the shift card came off the POS page;
+    // open/close + history live on /pos/shifts, reached from here.
+    const item = NAV_ITEMS.find((nav) => nav.href === "/pos/shifts");
+    expect(item).toBeDefined();
+    expect(item!.labelKey).toBe("shifts");
+    expect(item!.permission).toBe("pos.sell");
+    const hrefs = NAV_ITEMS.map((nav) => nav.href);
+    expect(hrefs.indexOf("/pos/shifts")).toBe(hrefs.indexOf("/pos") + 1);
   });
 });

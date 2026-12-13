@@ -71,6 +71,7 @@ describe("searchGlobalPages", () => {
     expect(pages.map((p) => p.href)).toEqual([
       "/dashboard",
       "/pos",
+      "/pos/shifts",
       "/sales",
     ]);
   });

@@ -25,6 +25,7 @@ const en = {
   nav: {
     dashboard: "Dashboard",
     pos: "POS",
+    shifts: "Shift",
     sales: "Sales",
     medicines: "Medicines",
     inventory: "Inventory",
@@ -62,6 +63,7 @@ const en = {
     backToDashboard: "Back to dashboard",
     goToDashboardPreview: "Continue to dashboard preview",
     logout: "Log out",
+    profile: "Profile",
     online: "Online",
     offline: "Offline",
     cancel: "Cancel",
@@ -772,7 +774,11 @@ const en = {
       },
       antibiotics: {
         name: "Antibiotics & Infections",
-        hint: "Common antibiotics, antifungals and deworming",
+        hint: "Common antibiotics and antifungals",
+      },
+      malariaParasites: {
+        name: "Malaria & Parasites",
+        hint: "Malaria medicine and deworming",
       },
       stomach: {
         name: "Stomach & Digestion",
@@ -798,13 +804,49 @@ const en = {
         name: "Skin Care",
         hint: "Creams and ointments for skin problems",
       },
+      brainMental: {
+        name: "Brain & Mental Health",
+        hint: "Sleep, anxiety, depression and nerve medicine",
+      },
+      womensHealth: {
+        name: "Women's Health",
+        hint: "Family planning, pregnancy and women's medicine",
+      },
+      mensHealth: {
+        name: "Men's Health & Urology",
+        hint: "Prostate and urine problems",
+      },
       eyeEar: {
-        name: "Eye & Ear",
+        name: "Eye & Ear Care",
         hint: "Eye drops and ear drops",
+      },
+      mouthDental: {
+        name: "Mouth & Dental",
+        hint: "Mouthwash, gum and tooth care",
       },
       vitamins: {
         name: "Vitamins & Supplements",
         hint: "Zinc, calcium, iron and everyday vitamins",
+      },
+      babyMother: {
+        name: "Baby & Mother",
+        hint: "Baby drops, syrups and mother's medicine",
+      },
+      personalCare: {
+        name: "Personal Care & Hygiene",
+        hint: "Hand rub, antiseptic and hair care",
+      },
+      sexualHealth: {
+        name: "Sexual Health",
+        hint: "Men's sexual health medicine",
+      },
+      firstAid: {
+        name: "First Aid & Medical Devices",
+        hint: "Antiseptic, emergency injection and first aid",
+      },
+      hospital: {
+        name: "Hospital & Specialist",
+        hint: "Injections, IV saline and hospital medicine",
       },
     },
   },
@@ -1226,7 +1268,7 @@ const en = {
       "No sellable medicine matches. Check the stock or add a batch first.",
     inStock: "{n} in stock",
     cart: "Cart",
-    cartEmpty: "The cart is empty. Search above and tap a medicine to add it.",
+    cartEmpty: "Empty.",
     each: "each",
     decreaseQty: "Decrease quantity",
     increaseQty: "Increase quantity",
@@ -1274,8 +1316,6 @@ const en = {
     noBranch: "Your pharmacy has no branch yet.",
     todayOne: "Today: 1 sale · {amount}",
     todayMany: "Today: {count} sales · {amount}",
-    fullPaymentNote:
-      "Walk-in sales need full payment. Pick a customer to sell on credit (baki) — the rest becomes their due. The sale, stock deduction and payment are recorded together — a failed sale changes nothing.",
     customer: "Customer",
     cashReceived: "Cash received (৳)",
     amountReceived: "Amount received now (৳)",
@@ -1289,11 +1329,7 @@ const en = {
     clearCustomer: "Clear",
     walkIn: "Walk-in",
     batchLine: "Batch {batch} · Exp {date}",
-    shortcutHint:
-      "Shortcuts: / focuses search · Ctrl+Enter completes the sale",
     browseMedicine: "Browse medicine",
-    browseMedicineHint:
-      "Tap a medicine to add it to the cart. The list stays open so you can add several.",
     browseMedicinePlaceholder: "Search stocked medicines…",
     browseMedicineEmpty: "No stocked medicine matches.",
     browseMedicineDone: "Done",
@@ -1308,6 +1344,7 @@ const en = {
     primaryMedicinesAllStocked: "All primary medicines are already in stock.",
     outOfStock: "Out of stock",
     showMore: "Show more ({n})",
+    showLess: "Show less",
     belowCostLine:
       "Selling below cost — batch purchase price {cost} per unit",
     belowCostConfirmTitle: "Selling below cost — are you sure?",
@@ -1318,6 +1355,58 @@ const en = {
     belowCostTotalLoss: "Total loss on this sale: {amount}",
     belowCostSellAnyway: "Sell below cost anyway",
     belowCostReview: "Review cart",
+  },
+  barcode: {
+    scan: "Scan barcode",
+    scanTitle: "Scan the box barcode",
+    scanHint:
+      "Point the camera at the barcode on the medicine box. It reads by itself — no need to tap anything.",
+    startingCamera: "Starting camera…",
+    permissionDenied:
+      "Camera permission was denied. Allow camera access for this site in your browser settings, then try again — or type the barcode instead.",
+    noCamera:
+      "No camera was found on this device. Type the barcode instead.",
+    insecureContext:
+      "The camera only works on a secure (https) connection. Open Flexpharma from its https address, or type the barcode instead.",
+    cameraFailed:
+      "The camera could not be started. Close other apps using the camera and try again — or type the barcode instead.",
+    addedToCart: "{name} added to the cart",
+    scannedCode: "Scanned: {code}",
+    savePrompt:
+      "This medicine has no barcode saved yet. Save {code} as its barcode? Next time, scanning the box will find it at once.",
+    saveWithStock:
+      "Barcode {code} will be saved for this medicine when you save the stock.",
+    saveBarcode: "Save barcode",
+    notNow: "Not now",
+    barcodeSaved: "Barcode saved for {name}",
+    barcodeMatches: "This box matches the saved barcode.",
+    barcodeDiffers:
+      "This box's barcode ({code}) is different from the saved one ({saved}). The saved barcode was not changed.",
+    barcodeConflict:
+      "That barcode already belongs to another medicine in your pharmacy, so it was not saved.",
+    linkTitle: "Barcode {code} is not linked yet",
+    linkHint:
+      "Pick the medicine this box belongs to. The barcode will be saved for it, so the next scan finds it at once.",
+    linkSearchPlaceholder: "Search by medicine name…",
+    linkSearchHint: "Type the medicine name to find it.",
+    linkNoResults: "No medicine in your pharmacy matches that name.",
+    linkYourMedicines: "In your pharmacy",
+    linkCatalogHeading: "From the catalogue",
+    linkCatalogHint:
+      "Not in your pharmacy yet. Picking one adds it and saves the barcode, then you can add its stock.",
+    linkAddFromCatalog: "Add & save barcode",
+    linkHasBarcode:
+      "Barcode already saved: {saved} — linking will replace it.",
+    linkedNoStock:
+      "Barcode saved for {name}. It has no stock yet — add stock first, then scan again.",
+    linkedAlreadyNoStock:
+      "{name} already has this barcode, but it has no stock. Add stock first.",
+    linkNoPermission:
+      "This barcode is not linked to any medicine yet. Ask the owner or a manager to link it — then scanning will work.",
+    linkOffline:
+      "You are offline, so the barcode cannot be saved right now. Link it when the connection is back.",
+    linkAddNewHint: "Not in your pharmacy yet?",
+    linkFailed: "Could not save the barcode. Try again.",
   },
   shifts: {
     title: "Shift",
@@ -1341,8 +1430,8 @@ const en = {
     recentShifts: "Recent shifts",
     noClosedShifts: "No closed shifts on this branch yet.",
     historyTitle: "Shift history",
-    historyDescription:
-      "Closed shifts with opening float, expected cash, counted cash and variance.",
+    pageDescription:
+      "Open or close your shift, and see past shifts with float, expected cash and variance.",
     closeNote:
       "Expected cash is the opening float plus cash sales only — returns and expenses are not counted.",
     confirmClose: "Confirm close",
@@ -1798,6 +1887,7 @@ const bn: Dictionary = {
   nav: {
     dashboard: "ড্যাশবোর্ড",
     pos: "পিওএস",
+    shifts: "শিফট",
     sales: "বিক্রয়",
     medicines: "ঔষধ",
     inventory: "ইনভেন্টরি",
@@ -1835,6 +1925,7 @@ const bn: Dictionary = {
     backToDashboard: "ড্যাশবোর্ডে ফিরুন",
     goToDashboardPreview: "ড্যাশবোর্ড প্রিভিউতে যান",
     logout: "লগ আউট",
+    profile: "প্রোফাইল",
     online: "অনলাইন",
     offline: "অফলাইন",
     cancel: "বাতিল",
@@ -2547,7 +2638,11 @@ const bn: Dictionary = {
       },
       antibiotics: {
         name: "অ্যান্টিবায়োটিক ও সংক্রমণ",
-        hint: "সাধারণ অ্যান্টিবায়োটিক, ছত্রাকনাশক ও কৃমির ঔষধ",
+        hint: "সাধারণ অ্যান্টিবায়োটিক ও ছত্রাকনাশক",
+      },
+      malariaParasites: {
+        name: "ম্যালেরিয়া ও পরজীবী",
+        hint: "ম্যালেরিয়ার ঔষধ ও কৃমির ঔষধ",
       },
       stomach: {
         name: "পেট ও হজম",
@@ -2573,13 +2668,49 @@ const bn: Dictionary = {
         name: "ত্বকের যত্ন",
         hint: "ত্বকের সমস্যার ক্রিম ও মলম",
       },
+      brainMental: {
+        name: "মস্তিষ্ক ও মানসিক স্বাস্থ্য",
+        hint: "ঘুম, উদ্বেগ, বিষণ্ণতা ও স্নায়ুর ঔষধ",
+      },
+      womensHealth: {
+        name: "নারীর স্বাস্থ্য",
+        hint: "পরিবার পরিকল্পনা, গর্ভাবস্থা ও নারীর ঔষধ",
+      },
+      mensHealth: {
+        name: "পুরুষের স্বাস্থ্য ও ইউরোলজি",
+        hint: "প্রোস্টেট ও প্রস্রাবের সমস্যা",
+      },
       eyeEar: {
-        name: "চোখ ও কান",
+        name: "চোখ ও কানের যত্ন",
         hint: "চোখের ড্রপ ও কানের ড্রপ",
+      },
+      mouthDental: {
+        name: "মুখ ও দাঁত",
+        hint: "মাউথওয়াশ, মাড়ি ও দাঁতের যত্ন",
       },
       vitamins: {
         name: "ভিটামিন ও সাপ্লিমেন্ট",
         hint: "জিংক, ক্যালসিয়াম, আয়রন ও প্রতিদিনের ভিটামিন",
+      },
+      babyMother: {
+        name: "শিশু ও মা",
+        hint: "শিশুর ড্রপ, সিরাপ ও মায়ের ঔষধ",
+      },
+      personalCare: {
+        name: "ব্যক্তিগত যত্ন ও স্বাস্থ্যবিধি",
+        hint: "হ্যান্ড রাব, অ্যান্টিসেপটিক ও চুলের যত্ন",
+      },
+      sexualHealth: {
+        name: "যৌন স্বাস্থ্য",
+        hint: "পুরুষের যৌন স্বাস্থ্যের ঔষধ",
+      },
+      firstAid: {
+        name: "প্রাথমিক চিকিৎসা ও মেডিকেল ডিভাইস",
+        hint: "অ্যান্টিসেপটিক, জরুরি ইনজেকশন ও প্রাথমিক চিকিৎসা",
+      },
+      hospital: {
+        name: "হাসপাতাল ও বিশেষজ্ঞ",
+        hint: "ইনজেকশন, স্যালাইন ও হাসপাতালের ঔষধ",
       },
     },
   },
@@ -2996,7 +3127,7 @@ const bn: Dictionary = {
     noMatch: "বিক্রয়যোগ্য কোনো ঔষধ মেলেনি। স্টক দেখুন বা আগে ব্যাচ যোগ করুন।",
     inStock: "{n}টি স্টকে আছে",
     cart: "কার্ট",
-    cartEmpty: "কার্ট খালি। উপরে খুঁজে ঔষধে চাপ দিয়ে যোগ করুন।",
+    cartEmpty: "খালি।",
     each: "প্রতি",
     decreaseQty: "পরিমাণ কমান",
     increaseQty: "পরিমাণ বাড়ান",
@@ -3044,8 +3175,6 @@ const bn: Dictionary = {
     noBranch: "আপনার ফার্মেসির এখনো কোনো শাখা নেই।",
     todayOne: "আজ: 1টি বিক্রয় · {amount}",
     todayMany: "আজ: {count}টি বিক্রয় · {amount}",
-    fullPaymentNote:
-      "অপরিচিত কাস্টমারের পুরো পেমেন্ট দরকার। কাস্টমার বাছাই করলে বাকিতে বিক্রি করা যায় — বাকিটা তার বাকি হয়। বিক্রয়, স্টক কমানো ও পেমেন্ট একসঙ্গে লেখা হয় — ব্যর্থ বিক্রয়ে কিছুই বদলায় না।",
     customer: "ক্রেতা",
     cashReceived: "নগদ পাওয়া গেল (৳)",
     amountReceived: "এখন পাওয়া গেল (৳)",
@@ -3059,11 +3188,7 @@ const bn: Dictionary = {
     clearCustomer: "সরান",
     walkIn: "অপরিচিত",
     batchLine: "ব্যাচ {batch} · মেয়াদ {date}",
-    shortcutHint:
-      "শর্টকাট: / চাপলে খোঁজা যায় · Ctrl+Enter চাপলে বিক্রয় শেষ হয়",
     browseMedicine: "ঔষধ দেখুন",
-    browseMedicineHint:
-      "কার্টে যোগ করতে ঔষধে ট্যাপ করুন। একাধিক যোগ করতে তালিকা খোলা থাকবে।",
     browseMedicinePlaceholder: "স্টকের ঔষধ খুঁজুন…",
     browseMedicineEmpty: "স্টকের কোনো ঔষধ মেলেনি।",
     browseMedicineDone: "সম্পন্ন",
@@ -3078,6 +3203,7 @@ const bn: Dictionary = {
     primaryMedicinesAllStocked: "সব প্রাথমিক ওষুধই ইতিমধ্যে স্টকে আছে।",
     outOfStock: "স্টকে নেই",
     showMore: "আরও দেখুন ({n})",
+    showLess: "কম দেখুন",
     belowCostLine:
       "কেনা দামের নিচে বিক্রি হচ্ছে — ব্যাচের কেনা দাম প্রতি ইউনিট {cost}",
     belowCostConfirmTitle: "কেনা দামের নিচে বিক্রি করবেন?",
@@ -3088,6 +3214,58 @@ const bn: Dictionary = {
     belowCostTotalLoss: "এই বিক্রয়ে মোট ক্ষতি: {amount}",
     belowCostSellAnyway: "তবুও বিক্রি করুন",
     belowCostReview: "কার্ট দেখুন",
+  },
+  barcode: {
+    scan: "বারকোড স্ক্যান করুন",
+    scanTitle: "বাক্সের বারকোড স্ক্যান করুন",
+    scanHint:
+      "ঔষধের বাক্সের বারকোডের দিকে ক্যামেরা ধরুন। নিজে নিজেই পড়ে নেবে — কিছুতে চাপ দিতে হবে না।",
+    startingCamera: "ক্যামেরা চালু হচ্ছে…",
+    permissionDenied:
+      "ক্যামেরার অনুমতি দেওয়া হয়নি। ব্রাউজারের সেটিংস থেকে এই সাইটের জন্য ক্যামেরা চালু করে আবার চেষ্টা করুন — অথবা বারকোডটি লিখে দিন।",
+    noCamera:
+      "এই ডিভাইসে কোনো ক্যামেরা পাওয়া যায়নি। বারকোডটি লিখে দিন।",
+    insecureContext:
+      "ক্যামেরা শুধু নিরাপদ (https) সংযোগে কাজ করে। https ঠিকানা থেকে Flexpharma খুলুন, অথবা বারকোডটি লিখে দিন।",
+    cameraFailed:
+      "ক্যামেরা চালু করা যায়নি। ক্যামেরা ব্যবহার করা অন্য অ্যাপ বন্ধ করে আবার চেষ্টা করুন — অথবা বারকোডটি লিখে দিন।",
+    addedToCart: "{name} কার্টে যোগ হয়েছে",
+    scannedCode: "স্ক্যান হয়েছে: {code}",
+    savePrompt:
+      "এই ঔষধের কোনো বারকোড এখনো সংরক্ষিত নেই। {code} কি এর বারকোড হিসেবে সংরক্ষণ করবেন? পরের বার বাক্স স্ক্যান করলেই সঙ্গে সঙ্গে পাওয়া যাবে।",
+    saveWithStock:
+      "স্টক সংরক্ষণ করলেই এই ঔষধের জন্য {code} বারকোডটি সংরক্ষিত হয়ে যাবে।",
+    saveBarcode: "বারকোড সংরক্ষণ করুন",
+    notNow: "এখন নয়",
+    barcodeSaved: "{name}-এর বারকোড সংরক্ষিত হয়েছে",
+    barcodeMatches: "এই বাক্স সংরক্ষিত বারকোডের সঙ্গে মিলেছে।",
+    barcodeDiffers:
+      "এই বাক্সের বারকোড ({code}) সংরক্ষিত বারকোডের ({saved}) থেকে আলাদা। সংরক্ষিত বারকোড বদলানো হয়নি।",
+    barcodeConflict:
+      "ওই বারকোড আপনার ফার্মেসির অন্য একটি ঔষধের, তাই সংরক্ষণ করা হয়নি।",
+    linkTitle: "{code} বারকোডটি এখনো কোনো ঔষধের সঙ্গে যুক্ত নয়",
+    linkHint:
+      "এই বাক্সটি কোন ঔষধের, সেটি বেছে নিন। বারকোডটি ওই ঔষধের জন্য সংরক্ষিত হয়ে যাবে, পরের বার স্ক্যান করলেই সঙ্গে সঙ্গে পাওয়া যাবে।",
+    linkSearchPlaceholder: "ঔষধের নাম দিয়ে খুঁজুন…",
+    linkSearchHint: "ঔষধের নাম লিখলেই পাওয়া যাবে।",
+    linkNoResults: "ওই নামে আপনার ফার্মেসিতে কোনো ঔষধ নেই।",
+    linkYourMedicines: "আপনার ফার্মেসিতে",
+    linkCatalogHeading: "ক্যাটালগ থেকে",
+    linkCatalogHint:
+      "এখনো আপনার ফার্মেসিতে নেই। একটিতে চাপ দিলে ঔষধটি যোগ হয়ে বারকোড সংরক্ষিত হবে, তারপর স্টক যোগ করতে পারবেন।",
+    linkAddFromCatalog: "যোগ করুন ও বারকোড রাখুন",
+    linkHasBarcode:
+      "আগে থেকে সংরক্ষিত বারকোড: {saved} — যুক্ত করলে এটি বদলে যাবে।",
+    linkedNoStock:
+      "{name}-এর বারকোড সংরক্ষিত হয়েছে। এর এখনো স্টক নেই — আগে স্টক যোগ করুন, তারপর আবার স্ক্যান করুন।",
+    linkedAlreadyNoStock:
+      "{name}-এর এই বারকোড আগেই সংরক্ষিত আছে, কিন্তু এর স্টক নেই। আগে স্টক যোগ করুন।",
+    linkNoPermission:
+      "এই বারকোড এখনো কোনো ঔষধের সঙ্গে যুক্ত নয়। মালিক বা ম্যানেজারকে যুক্ত করে দিতে বলুন — তাহলেই স্ক্যান কাজ করবে।",
+    linkOffline:
+      "আপনি অফলাইনে আছেন, তাই এখন বারকোড সংরক্ষণ করা যাচ্ছে না। সংযোগ ফিরলে যুক্ত করুন।",
+    linkAddNewHint: "এখনো আপনার ফার্মেসিতে নেই?",
+    linkFailed: "বারকোড সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
   },
   shifts: {
     title: "শিফট",
@@ -3111,8 +3289,8 @@ const bn: Dictionary = {
     recentShifts: "সাম্প্রতিক শিফট",
     noClosedShifts: "এই শাখায় এখনো কোনো বন্ধ শিফট নেই।",
     historyTitle: "শিফটের ইতিহাস",
-    historyDescription:
-      "বন্ধ শিফট — শুরুর নগদ, প্রত্যাশিত নগদ, গোনা নগদ ও পার্থক্যসহ।",
+    pageDescription:
+      "শিফট খুলুন বা বন্ধ করুন, আর আগের শিফটগুলো দেখুন — শুরুর নগদ, প্রত্যাশিত নগদ ও পার্থক্যসহ।",
     closeNote:
       "প্রত্যাশিত নগদ শুধু শুরুর নগদ + নগদ বিক্রয় — ফেরত ও খরচ গোনা হয় না।",
     confirmClose: "বন্ধ নিশ্চিত করুন",

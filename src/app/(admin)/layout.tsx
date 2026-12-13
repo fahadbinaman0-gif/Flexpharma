@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { AccountMenu } from "@/components/layout/account-menu";
-import { LogoutButton } from "@/components/layout/logout-button";
 import { AuthError } from "@/lib/server/membership";
 import { requirePlatformAdmin } from "@/lib/server/platform-admin";
 
@@ -65,8 +64,11 @@ export default async function AdminLayout({
           </Link>
           {email ? (
             <div className="flex items-center gap-1.5">
-              <AccountMenu profileHref="/admin" />
-              <LogoutButton className="rounded-md border px-2 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground sm:px-2.5" />
+              {/* No profile/settings hrefs: a platform admin has no
+                  pharmacy profile, so the menu is Sign out only —
+                  it replaces the separate logout button that used
+                  to sit here. */}
+              <AccountMenu />
             </div>
           ) : null}
         </div>

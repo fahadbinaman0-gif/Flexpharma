@@ -21,7 +21,9 @@ import {
 import type { BranchShiftState } from "@/lib/server/shifts";
 
 /**
- * Shift float + cash variance on the POS counter (migration 0042).
+ * Shift float + cash variance card (migration 0042), on the Shift
+ * page (/pos/shifts, sidebar "Shift") since 2026-12-12 — the owner
+ * moved it off the POS counter so search is first there.
  *
  * One open shift per user per branch. While a shift is open the card
  * shows the float, the cash sales so far and the expected drawer
@@ -31,14 +33,19 @@ import type { BranchShiftState } from "@/lib/server/shifts";
  * same formula the close_shift() RPC applies in SQL, and the RPC's
  * stored figures are the authority afterwards.
  *
- * The card sits above the sale form (never inside it — a form
- * cannot live inside another form). When the migration has not been
  * applied yet the state action returns available: false and the card
- * says so plainly instead of crashing the counter or faking data.
+ * says so plainly instead of faking data.
  * Returns and expenses are not in the variance maths (the app has
  * no shift-scoped refund/expense record) — the close form says so.
  */
-export function ShiftPanel({ branchId }: { branchId: string }) {
+export function ShiftPanel({
+  branchId,
+  showHistoryLink = true,
+}: {
+  branchId: string;
+  /** Off on the Shift page itself, where history is already below. */
+  showHistoryLink?: boolean;
+}) {
   const { t, locale } = useLanguage();
   const [state, setState] = useState<BranchShiftState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -131,9 +138,11 @@ export function ShiftPanel({ branchId }: { branchId: string }) {
             <Clock3 className="size-4" aria-hidden="true" />
             {s.title}
           </h2>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/pos/shifts">{s.viewHistory}</Link>
-          </Button>
+          {showHistoryLink ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/pos/shifts">{s.viewHistory}</Link>
+            </Button>
+          ) : null}
         </div>
 
         {error ? (

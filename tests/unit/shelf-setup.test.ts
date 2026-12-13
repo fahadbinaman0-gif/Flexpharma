@@ -18,7 +18,8 @@ import {
 import { dictionaries } from "@/lib/i18n/dictionary";
 
 /**
- * Welcome setup + shelf categories (2026-12-11): curated shelves
+ * Welcome setup + shelf categories (2026-12-11; expanded to 20
+ * shelves / 554 catalog-verified medicines 2026-12-12): curated shelves
  * like Primary medicines, tick-to-stock with the import's expiry
  * rule (stock is never guessed), already-stocked rows skipped,
  * plan limit preflighted, and a dismissal that stops the welcome
@@ -45,8 +46,8 @@ function selection(
 }
 
 describe("SHELVES data integrity", () => {
-  it("has the ten shelves, each with a dictionary label in both languages", () => {
-    expect(SHELVES).toHaveLength(10);
+  it("has the twenty shelves, each with a dictionary label in both languages", () => {
+    expect(SHELVES).toHaveLength(20);
     for (const shelf of SHELVES) {
       const key = SHELF_LABEL_KEYS[shelf.id];
       expect(dictionaries.en.welcomeSetup.shelves[key].name).not.toBe("");
@@ -89,16 +90,26 @@ describe("SHELVES data integrity", () => {
       SHELVES.map((shelf) => [shelf.id, shelf.items.length]),
     );
     expect(counts).toEqual({
-      "pain-fever": 7,
-      antibiotics: 10,
-      stomach: 8,
-      "cough-allergy": 6,
-      "diabetes-hormones": 7,
-      "heart-bp": 8,
-      asthma: 6,
-      skin: 7,
-      "eye-ear": 6,
-      vitamins: 7,
+      "pain-fever": 36,
+      antibiotics: 51,
+      "malaria-parasites": 16,
+      stomach: 36,
+      "cough-allergy": 30,
+      asthma: 19,
+      "heart-bp": 55,
+      "diabetes-hormones": 30,
+      "brain-mental": 49,
+      "womens-health": 23,
+      "mens-health": 11,
+      skin: 35,
+      "eye-ear": 33,
+      "mouth-dental": 11,
+      vitamins: 26,
+      "baby-mother": 15,
+      "personal-care": 12,
+      "sexual-health": 10,
+      "first-aid": 11,
+      hospital: 45,
     });
     const page = read("src/app/(dashboard)/setup/page.tsx");
     expect(page).toContain("shelf.items.length");

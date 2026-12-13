@@ -4,26 +4,40 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { ShiftPanel } from "@/components/sales/shift-panel";
 import { listShiftHistory } from "@/lib/server/shifts";
+import { listBranches } from "@/lib/server/inventory";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
 import { formatBDT } from "@/lib/money";
 import { formatDateTimeBD } from "@/lib/dates";
 
 /**
- * Shift history (POS, migration 0042): recent closed shifts, newest
- * first — opening float, cash sales, expected cash, counted cash and
- * the over/short variance. Owner/Manager see every staff member's
- * shifts; Staff see only their own (enforced in the database by RLS
- * and again in the list query). When the migration has not been
- * applied yet the page says so instead of crashing.
+ * Shift page (migration 0042; moved off POS 2026-12-12 at the
+ * owner's request — sidebar "Shift" beside POS): the open/close
+ * card for the chosen branch on top, then recent closed shifts,
+ * newest first — opening float, cash sales, expected cash, counted
+ * cash and the over/short variance. Owner/Manager see every staff
+ * member's shifts; Staff see only their own (enforced in the
+ * database by RLS and again in the list query). When the migration
+ * has not been applied yet the page says so instead of crashing.
  */
-export default async function ShiftHistoryPage() {
-  const [history, t, locale] = await Promise.all([
+export default async function ShiftHistoryPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ branch?: string }>;
+}) {
+  const params = (await searchParams) ?? {};
+  const [history, branches, t, locale] = await Promise.all([
     listShiftHistory(),
+    listBranches(),
     getServerDictionary(),
     getServerLocale(),
   ]);
   const s = t.shifts;
+  // Branches come default-first; ?branch= picks another. An unknown
+  // id falls back to the default branch, never an error page.
+  const branch =
+    branches.find((b) => b.id === params.branch) ?? branches[0] ?? null;
 
   const varianceLabel = (variance: number): string => {
     if (variance > 0) return s.over.replace("{amount}", formatBDT(variance, locale));
@@ -34,8 +48,8 @@ export default async function ShiftHistoryPage() {
   return (
     <div>
       <PageHeader
-        title={s.historyTitle}
-        description={s.historyDescription}
+        title={s.title}
+        description={s.pageDescription}
         actions={
           <Button variant="outline" asChild>
             <Link href="/pos">
@@ -45,6 +59,29 @@ export default async function ShiftHistoryPage() {
           </Button>
         }
       />
+      {branches.length > 1 && branch ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">{t.inventory.branch}</span>
+          {branches.map((b) => (
+            <Button
+              key={b.id}
+              variant={b.id === branch.id ? "default" : "outline"}
+              size="sm"
+              asChild
+            >
+              <Link href={`/pos/shifts?branch=${b.id}`}>{b.name}</Link>
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      {branch ? (
+        <ShiftPanel
+          key={branch.id}
+          branchId={branch.id}
+          showHistoryLink={false}
+        />
+      ) : null}
+      <h2 className="mb-3 text-base font-semibold">{s.historyTitle}</h2>
       {!history.available ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">

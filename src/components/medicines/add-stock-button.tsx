@@ -3,13 +3,15 @@
 import { useEffect, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, PackagePlus } from "lucide-react";
+import { CircleAlert, PackagePlus, ScanBarcode } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ExpiryDateField } from "@/components/medicines/expiry-date-field";
+import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialog";
+import { barcodesMatch } from "@/lib/barcode";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { medicineDisplayName } from "@/lib/search";
 import {
@@ -56,6 +58,7 @@ export function AddStockDialog({
   entry,
   branchId,
   medicineId,
+  medicineBarcode,
   canAddStock,
   open,
   onClose,
@@ -64,6 +67,8 @@ export function AddStockDialog({
   entry: AddStockEntry;
   branchId?: string;
   medicineId?: string;
+  /** The pharmacy medicine's saved barcode, when known. */
+  medicineBarcode?: string | null;
   canAddStock: boolean;
   open: boolean;
   onClose: () => void;
@@ -72,6 +77,14 @@ export function AddStockDialog({
   const { t } = useLanguage();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  // A scanned box barcode the user agreed to save: it rides with
+  // the stock save and the server stores it only if the medicine
+  // still has no barcode. scanNote is the line shown under the
+  // scan button (matches / differs / will-save).
+  const [pendingBarcode, setPendingBarcode] = useState<string | null>(null);
+  const [scanPrompt, setScanPrompt] = useState<string | null>(null);
+  const [scanNote, setScanNote] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const {
     register,
@@ -130,7 +143,33 @@ export function AddStockDialog({
 
   const close = () => {
     setError(null);
+    setPendingBarcode(null);
+    setScanPrompt(null);
+    setScanNote(null);
     onClose();
+  };
+
+  // Camera scan of the box being received (2026-12-12): confirm
+  // it is the right box when a barcode is saved; when none is
+  // saved, offer to save this one so POS scanning finds the
+  // medicine next time. A different saved barcode is never
+  // overwritten from here.
+  const onBarcodeScanned = (code: string) => {
+    setScanOpen(false);
+    if (medicineBarcode && medicineBarcode.trim() !== "") {
+      setScanPrompt(null);
+      setPendingBarcode(null);
+      setScanNote(
+        barcodesMatch(medicineBarcode, code)
+          ? t.barcode.barcodeMatches
+          : t.barcode.barcodeDiffers
+              .replace("{code}", code)
+              .replace("{saved}", medicineBarcode),
+      );
+      return;
+    }
+    setScanNote(null);
+    setScanPrompt(code);
   };
 
   const onSubmit = (values: QuickAddStockValues) => {
@@ -145,12 +184,14 @@ export function AddStockDialog({
       formData.set("purchasePrice", String(values.purchasePrice));
       formData.set("sellingPrice", String(values.sellingPrice));
       formData.set("quantity", String(values.quantity));
+      if (pendingBarcode) formData.set("barcode", pendingBarcode);
       const result = await quickAddStockAction(formData);
       if (!result.ok) {
         setError(result.error);
         return;
       }
       toast.success(t.common.saved);
+      if (result.message) toast.warning(result.message);
       close();
       router.refresh();
       onAdded?.();
@@ -205,6 +246,7 @@ export function AddStockDialog({
   );
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50"
       role="dialog"
@@ -310,6 +352,56 @@ export function AddStockDialog({
                 ? `${entry.generic_name}${entry.dosage_form ? ` · ${entry.dosage_form}` : ""}${entry.manufacturer ? ` · ${entry.manufacturer}` : ""}`
                 : (entry.dosage_form ?? "")}
             </p>
+            <div className="space-y-2 rounded-xl border border-brand-100 bg-brand-50/50 p-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+                onClick={() => setScanOpen(true)}
+              >
+                <ScanBarcode aria-hidden="true" />
+                {t.barcode.scan}
+              </Button>
+              {scanPrompt ? (
+                <div className="space-y-2">
+                  <p className="text-sm leading-relaxed">
+                    {t.barcode.savePrompt.replace("{code}", scanPrompt)}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        setPendingBarcode(scanPrompt);
+                        setScanNote(
+                          t.barcode.saveWithStock.replace(
+                            "{code}",
+                            scanPrompt,
+                          ),
+                        );
+                        setScanPrompt(null);
+                      }}
+                    >
+                      {t.barcode.saveBarcode}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setScanPrompt(null)}
+                    >
+                      {t.barcode.notNow}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              {scanNote ? (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {scanNote}
+                </p>
+              ) : null}
+            </div>
           </div>
           <div className="flex justify-end gap-2 border-t px-4 py-3">
             <Button type="button" variant="secondary" onClick={close}>
@@ -322,6 +414,14 @@ export function AddStockDialog({
         </form>
       </div>
     </div>
+    {scanOpen ? (
+      <BarcodeScannerDialog
+        open
+        onClose={() => setScanOpen(false)}
+        onDetected={onBarcodeScanned}
+      />
+    ) : null}
+    </>
   );
 }
 

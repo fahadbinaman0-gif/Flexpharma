@@ -4,9 +4,14 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MedicineForm } from "@/components/inventory/medicine-form";
 import { AuthError, requirePermission } from "@/lib/server/membership";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { isPlausibleBarcode, normalizeBarcode } from "@/lib/barcode";
 
 /** Add a medicine (Phase 3) — Owner / Manager only. */
-export default async function NewMedicinePage() {
+export default async function NewMedicinePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ barcode?: string }>;
+}) {
   try {
     await requirePermission("medicines.manage");
   } catch (error) {
@@ -18,6 +23,13 @@ export default async function NewMedicinePage() {
     throw error;
   }
   const t = await getServerDictionary();
+  // From the POS "barcode not linked yet" dialog (2026-12-12):
+  // the scanned box barcode arrives prefilled, so adding the
+  // medicine links it in the same step. Only a plausible barcode
+  // is accepted from the URL — anything else starts blank.
+  const params = (await searchParams) ?? {};
+  const scanned = normalizeBarcode(params.barcode ?? "");
+  const barcode = isPlausibleBarcode(scanned) ? scanned : "";
 
   return (
     <div>
@@ -30,7 +42,9 @@ export default async function NewMedicinePage() {
           <CardTitle>Medicine details</CardTitle>
         </CardHeader>
         <CardContent>
-          <MedicineForm />
+          <MedicineForm
+            defaultValues={barcode ? { barcode } : undefined}
+          />
         </CardContent>
       </Card>
     </div>

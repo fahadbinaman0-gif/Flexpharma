@@ -3,10 +3,11 @@
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, ScanBarcode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialog";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   medicineSchema,
@@ -32,11 +33,13 @@ export function MedicineForm({
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<MedicineFormValues>({
     resolver: zodResolver(medicineSchema),
@@ -86,6 +89,7 @@ export function MedicineForm({
 
   const inv = t.inventory;
   return (
+    <>
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
       {error ? (
         <div
@@ -126,7 +130,23 @@ export function MedicineForm({
         {field(
           "barcode",
           inv.barcode,
-          <Input id="barcode" inputMode="numeric" {...register("barcode")} />,
+          <div className="flex gap-2">
+            <Input
+              id="barcode"
+              inputMode="numeric"
+              className="min-w-0 flex-1"
+              {...register("barcode")}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="shrink-0 border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+              onClick={() => setScanOpen(true)}
+              aria-label={t.barcode.scan}
+            >
+              <ScanBarcode aria-hidden="true" />
+            </Button>
+          </div>,
         )}
         {field(
           "packSize",
@@ -156,5 +176,16 @@ export function MedicineForm({
         {isPending ? t.common.saving : inv.saveMedicine}
       </Button>
     </form>
+    {scanOpen ? (
+      <BarcodeScannerDialog
+        open
+        onClose={() => setScanOpen(false)}
+        onDetected={(code) => {
+          setValue("barcode", code, { shouldDirty: true });
+          setScanOpen(false);
+        }}
+      />
+    ) : null}
+    </>
   );
 }

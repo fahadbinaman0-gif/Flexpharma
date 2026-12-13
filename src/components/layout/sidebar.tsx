@@ -69,9 +69,17 @@ function NavLinks({
           !item.permission ||
           !allowedPermissions ||
           allowedPermissions.includes(item.permission),
-      ).map((item) => {
+      ).map((item, _index, visible) => {
+        // Longest match wins: /pos/shifts also starts with /pos, but
+        // only the Shift entry should light up there.
+        const matches = (href: string) =>
+          pathname === href || pathname.startsWith(`${href}/`);
         const active =
-          pathname === item.href || pathname.startsWith(`${item.href}/`);
+          matches(item.href) &&
+          !visible.some(
+            (other) =>
+              other.href.length > item.href.length && matches(other.href),
+          );
         const Icon = item.icon;
         return (
           <Link

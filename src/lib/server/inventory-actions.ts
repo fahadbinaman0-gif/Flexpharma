@@ -24,6 +24,11 @@ import {
   listMedicineKeys,
 } from "@/lib/server/catalog";
 import { canPerformForOrg } from "@/lib/server/module-access";
+import {
+  barcodesMatch,
+  isPlausibleBarcode,
+  normalizeBarcode,
+} from "@/lib/barcode";
 import { checkMedicineLimit } from "@/lib/server/plan-limits";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { canPerform } from "@/lib/server/permissions";
@@ -35,6 +40,7 @@ import {
 } from "@/lib/server/membership";
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import type { ActionResult } from "@/lib/server/auth-actions";
+import type { MedicineRow } from "@/lib/supabase/database.types";
 
 /**
  * Phase 3 Server Actions: medicines, batches, stock adjustments and
@@ -387,10 +393,215 @@ export async function quickAddStockAction(
       error: safeDbError(error.message, "Could not add the batch."),
     };
   }
+  // Camera-scanned box barcode (2026-12-12): saved onto the
+  // medicine only when it has none yet — a saved barcode is never
+  // overwritten from here. A barcode that already belongs to
+  // another medicine (unique index per pharmacy) does not undo
+  // the stock add; it comes back as a message instead.
+  let message: string | undefined;
+  const scannedBarcode = String(formData.get("barcode") ?? "").trim();
+  if (scannedBarcode !== "" && isPlausibleBarcode(scannedBarcode)) {
+    const { data: current } = await supabase
+      .from("medicines")
+      .select("barcode")
+      .eq("id", medicineId)
+      .eq("organization_id", ctx.organization.id)
+      .maybeSingle();
+    if (!current?.barcode || current.barcode.trim() === "") {
+      const { error: barcodeError } = await supabase
+        .from("medicines")
+        .update({ barcode: scannedBarcode })
+        .eq("id", medicineId)
+        .eq("organization_id", ctx.organization.id);
+      if (barcodeError) {
+        const dict = await getServerDictionary();
+        message = dict.barcode.barcodeConflict;
+      }
+    }
+  }
   revalidatePath("/pos");
   revalidatePath("/inventory");
   revalidatePath("/medicines");
+  return { ok: true, message };
+}
+
+/**
+ * Link a scanned box barcode to one of the pharmacy's medicines
+ * (POS "barcode not linked yet" dialog, 2026-12-12). The counter
+ * picked the medicine deliberately, so a different saved barcode
+ * is replaced — the dialog warns about that before the tap. A
+ * barcode that already belongs to ANOTHER medicine hits the
+ * per-pharmacy unique index and comes back as a clear message,
+ * never a raw database error. Medicines module permission is
+ * enforced here; the dialog only offers the action to roles the
+ * Owner's switch allows.
+ */
+export async function linkBarcodeToMedicineAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return notConfigured();
+  const dict = await getServerDictionary();
+  let ctx;
+  try {
+    ctx = await requirePermission("medicines.manage");
+    await requireUsableSubscription();
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { ok: false, error: dict.barcode.linkNoPermission };
+    }
+    throw error;
+  }
+  const medicineId = String(formData.get("medicineId") ?? "");
+  const barcode = normalizeBarcode(String(formData.get("barcode") ?? ""));
+  if (medicineId === "" || !isPlausibleBarcode(barcode)) {
+    return { ok: false, error: dict.barcode.linkFailed };
+  }
+  const medicine = await getMedicine(medicineId);
+  if (!medicine) {
+    return { ok: false, error: dict.barcode.linkFailed };
+  }
+  if (barcodesMatch(medicine.barcode, barcode)) {
+    return { ok: true };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("medicines")
+    .update({ barcode })
+    .eq("id", medicine.id)
+    .eq("organization_id", ctx.organization.id);
+  if (error) {
+    return {
+      ok: false,
+      error:
+        error.code === "23505"
+          ? dict.barcode.barcodeConflict
+          : dict.barcode.linkFailed,
+    };
+  }
+  revalidatePath("/pos");
+  revalidatePath("/medicines");
+  revalidatePath("/inventory");
   return { ok: true };
+}
+
+export type LinkBarcodeFromCatalogResult =
+  | { ok: true; medicine: MedicineRow; retailPrice: number | null }
+  | { ok: false; error: string };
+
+/**
+ * Link a scanned barcode via the DGDA catalogue (POS dialog,
+ * 2026-12-12): the box's medicine is not in the pharmacy yet, so
+ * the counter picks the catalogue row instead. The row is copied
+ * in exactly as addCatalogMedicineAction does — same fields, same
+ * plan medicine limit — with the scanned barcode saved on it in
+ * the same insert, so a barcode that already belongs to another
+ * medicine fails the whole insert on the unique index and nothing
+ * half-created is left behind. When the catalogue row is already
+ * in the pharmacy (same brand + generic + strength + form +
+ * maker, the quick-add rule) the existing medicine is reused and
+ * only its barcode is set — never a duplicate. The caller opens
+ * Add stock for the returned medicine; retailPrice is the
+ * catalogue reference price for pre-filling the selling price.
+ */
+export async function linkBarcodeFromCatalogAction(
+  formData: FormData,
+): Promise<LinkBarcodeFromCatalogResult> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error:
+        "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    };
+  }
+  const dict = await getServerDictionary();
+  let ctx;
+  try {
+    ctx = await requirePermission("medicines.manage");
+    await requireUsableSubscription();
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { ok: false, error: dict.barcode.linkNoPermission };
+    }
+    throw error;
+  }
+  const catalogId = String(formData.get("catalogId") ?? "");
+  const barcode = normalizeBarcode(String(formData.get("barcode") ?? ""));
+  if (catalogId === "" || !isPlausibleBarcode(barcode)) {
+    return { ok: false, error: dict.barcode.linkFailed };
+  }
+  const entry = await getCatalogEntry(catalogId);
+  if (!entry) {
+    return { ok: false, error: dict.barcode.linkFailed };
+  }
+  const supabase = await createClient();
+  const keys = await listMedicineKeys();
+  const existingId = findCatalogMedicineId(entry, keys);
+  if (existingId) {
+    const medicine = await getMedicine(existingId);
+    if (!medicine) {
+      return { ok: false, error: dict.barcode.linkFailed };
+    }
+    if (!barcodesMatch(medicine.barcode, barcode)) {
+      const { error } = await supabase
+        .from("medicines")
+        .update({ barcode })
+        .eq("id", medicine.id)
+        .eq("organization_id", ctx.organization.id);
+      if (error) {
+        return {
+          ok: false,
+          error:
+            error.code === "23505"
+              ? dict.barcode.barcodeConflict
+              : dict.barcode.linkFailed,
+        };
+      }
+    }
+    revalidatePath("/pos");
+    revalidatePath("/medicines");
+    revalidatePath("/inventory");
+    return {
+      ok: true,
+      medicine: { ...medicine, barcode },
+      retailPrice: entry.retail_price,
+    };
+  }
+  const limitError = await checkMedicineLimit();
+  if (limitError) {
+    return { ok: false, error: limitError };
+  }
+  const { data, error } = await supabase
+    .from("medicines")
+    .insert({
+      organization_id: ctx.organization.id,
+      brand_name: entry.brand_name,
+      generic_name: entry.generic_name,
+      strength: entry.strength,
+      dosage_form: entry.dosage_form,
+      manufacturer: entry.manufacturer,
+      barcode,
+      data_source: "catalog",
+      last_verified_at: new Date().toISOString(),
+    })
+    .select("*")
+    .single();
+  if (error || !data) {
+    return {
+      ok: false,
+      error:
+        error?.code === "23505"
+          ? dict.barcode.barcodeConflict
+          : dict.barcode.linkFailed,
+    };
+  }
+  revalidatePath("/pos");
+  revalidatePath("/medicines");
+  revalidatePath("/inventory");
+  return {
+    ok: true,
+    medicine: data as MedicineRow,
+    retailPrice: entry.retail_price,
+  };
 }
 
 export async function adjustStockAction(

@@ -368,7 +368,7 @@ describe("Settings — actions and page", () => {
     expect(settingsServer).toContain("address, avatar_url");
   });
 
-  it("the top-bar photo links to the pharmacy profile; log out left the top bar", () => {
+  it("the top-bar profile circle opens a Profile / Settings / Sign out menu (user, 2026-12-12)", () => {
     const accountMenu = readFileSync(
       path.resolve(
         __dirname,
@@ -376,14 +376,26 @@ describe("Settings — actions and page", () => {
       ),
       "utf8",
     );
-    // The photo sits inside a link to the pharmacy profile…
-    expect(accountMenu).toContain('profileHref = "/settings/profile"');
+    // The circle is a menu button now, not a direct profile link:
+    // Profile and Settings items render only when the caller passes
+    // an href (Settings is Owner-only), Sign out is always there
+    // and uses the existing server action.
+    expect(accountMenu).toContain('aria-haspopup="menu"');
+    expect(accountMenu).toContain("profileHref");
+    expect(accountMenu).toContain("settingsHref");
     expect(accountMenu).toContain("href={profileHref}");
-    // …and the freed space is the connection badge, not a sign-out
-    // button (user, 2026-12-08).
+    expect(accountMenu).toContain("href={settingsHref}");
+    expect(accountMenu).toContain("signOutAction");
     expect(accountMenu).toContain("ConnectionBadge");
-    expect(accountMenu).not.toContain("signOutAction");
-    expect(accountMenu).not.toContain("<button");
+    // The top bar only passes the hrefs to roles that may open
+    // Settings — Managers and Staff get Sign out only, no dead link.
+    const topBar = readFileSync(
+      path.resolve(__dirname, "../../src/components/layout/topbar.tsx"),
+      "utf8",
+    );
+    expect(topBar).toContain('allowedPermissions?.includes("settings.manage")');
+    expect(topBar).toContain('"/settings/profile"');
+    expect(topBar).toContain('"/settings"');
     // The profile is just a circle like the sample (user,
     // 2026-12-09): the photo in a round button when one is set,
     // otherwise a dark circle with a user icon — no name.
@@ -432,7 +444,10 @@ describe("Settings — actions and page", () => {
       path.resolve(__dirname, "../../src/app/(admin)/layout.tsx"),
       "utf8",
     );
-    expect(adminLayout).toContain("LogoutButton");
+    // The Developer Panel header signs out through the profile
+    // menu now (2026-12-12) — no separate logout button beside it.
+    expect(adminLayout).toContain("AccountMenu");
+    expect(adminLayout).not.toContain("LogoutButton");
   });
 
   it("the top bar shows an online/offline badge like the sample", () => {

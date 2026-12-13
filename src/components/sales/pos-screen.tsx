@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ChevronDown, ChevronUp, CircleAlert, Minus, PackagePlus, Pencil, Pill, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, CircleAlert, Minus, PackagePlus, Pencil, Pill, Plus, ScanBarcode, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,24 @@ import { Label } from "@/components/ui/label";
 import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { PosMedicineEditDialog } from "@/components/sales/pos-medicine-edit-dialog";
 import { QueuedSaleReceipt } from "@/components/sales/queued-sale-receipt";
-import { ShiftPanel } from "@/components/sales/shift-panel";
 import { AddStockDialog } from "@/components/medicines/add-stock-button";
+import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialog";
+import { BarcodeLinkDialog } from "@/components/barcode/barcode-link-dialog";
+import {
+  barcodesMatch,
+  looksLikeBarcode,
+  normalizeBarcode,
+} from "@/lib/barcode";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
 import { belowCostTotalLoss, findBelowCostLines } from "@/lib/below-cost";
+import {
+  orderPosDefaultList,
+  posListControls,
+  POS_PAGE_SIZE,
+  POS_RECENT_COUNT,
+  POS_SEARCH_COUNT,
+} from "@/lib/pos-list";
 import {
   catalogRowIsStocked,
   findSameGenericAlternatives,
@@ -184,6 +197,7 @@ function useCatalogMatchesForStock(
 export function PosScreen({
   branches,
   sellable,
+  recentMedicineIds,
   outOfStock,
   primaryMedicines,
   canAddMedicine,
@@ -194,6 +208,12 @@ export function PosScreen({
 }: {
   branches: BranchRow[];
   sellable: SellableMedicine[];
+  /** Medicines from the most recent completed sales, newest first:
+   * the default (no-search) list leads with the 3 most recently
+   * sold and hides the rest behind "Show more" (owner,
+   * 2026-12-12). Empty when nothing has sold yet — the list then
+   * keeps its existing order. */
+  recentMedicineIds: string[];
   /** The pharmacy's own medicines with no sellable stock: the POS
    * list shows them under the stocked rows as "0 in stock", so the
    * counter sees what is missing without typing a search. */
@@ -257,6 +277,12 @@ export function PosScreen({
   const syncRunning = useRef(false);
   const [query, setQuery] = useState("");
   const [browseOpen, setBrowseOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  // A scanned/typed barcode no stocked medicine carries yet: the
+  // link dialog opens with the code so the counter can attach it
+  // to the right medicine instead of hitting a dead-end toast
+  // (owner's phone test, 2026-12-12).
+  const [linkCode, setLinkCode] = useState<string | null>(null);
   const [browseQuery, setBrowseQuery] = useState("");
   // The Primary medicines dialog: the 40 essentials live behind a
   // button, not a long inline list — the user (2026-12-06) asked
@@ -267,11 +293,17 @@ export function PosScreen({
   // so a new term starts folded again.
   const [quickVisible, setQuickVisible] = useState(8);
   const [browseVisible, setBrowseVisible] = useState(8);
-  // How many stocked rows each search box shows before its More
-  // button: 5 at first, +5 per tap. Reset in the input's onChange
-  // so a new term starts folded again (never in an effect).
-  const [quickStockVisible, setQuickStockVisible] = useState(5);
-  const [browseStockVisible, setBrowseStockVisible] = useState(5);
+  // How many stocked rows each list shows before its More button:
+  // the default (no-search) list shows only the 3 most recently
+  // sold (owner, 2026-12-12), a typed search shows 5, and "Show
+  // more" reveals 5 more at a time. Once everything is shown,
+  // "Show less" folds back to the first page. Reset in the
+  // input's onChange so a new term starts folded again (never in
+  // an effect). The Browse dialog keeps a 5-row first page.
+  const [quickStockVisible, setQuickStockVisible] =
+    useState(POS_RECENT_COUNT);
+  const [browseStockVisible, setBrowseStockVisible] =
+    useState(POS_SEARCH_COUNT);
   // How many primary medicines show before their More button: 8 at
   // first, +10 per tap — the same folding as the other lists, so
   // the section stays short on a phone.
@@ -280,6 +312,12 @@ export function PosScreen({
   // The out-of-stock medicine whose add-to-stock card is open
   // (tapped from the POS list's "0 in stock" rows).
   const [stockMedicine, setStockMedicine] = useState<MedicineRow | null>(
+    null,
+  );
+  // Catalogue reference price for the add-stock card when the
+  // medicine just came from the catalogue (barcode link dialog);
+  // null for the pharmacy's own medicines.
+  const [stockRetailPrice, setStockRetailPrice] = useState<number | null>(
     null,
   );
   // The catalog row whose add-to-stock card is open (tapped from a
@@ -387,13 +425,22 @@ export function PosScreen({
     return ranked;
   }
 
+  // Default list order: most recently sold first, then the rest
+  // in their existing order (owner, 2026-12-12). Typed search
+  // keeps its ranked order below.
+  const orderedSellable = useMemo(
+    () => orderPosDefaultList(sellable, recentMedicineIds),
+    [sellable, recentMedicineIds],
+  );
+
   const matches = useMemo(() => {
-    // With no query the quick list keeps the old order (as loaded);
-    // with a query it is the ranked search. The render slices by
+    // With no query the quick list is the recent-first default
+    // order, folded to the 3 most recently sold; with a query it
+    // is the ranked search. The render slices by
     // quickStockVisible and reveals more with the More button.
-    if (!query.trim()) return sellable;
+    if (!query.trim()) return orderedSellable;
     return searchSellable(query);
-  }, [query, sellable]);
+  }, [query, sellable, orderedSellable]);
 
   // With no query the list also carries the pharmacy's own medicines
   // that have no sellable stock, so the counter sees what is missing
@@ -401,13 +448,25 @@ export function PosScreen({
   const hasOutOfStockRows = query.trim() === "" && outOfStock.length > 0;
 
   // Total rows in the quick list (stocked + zero-stock when the
-  // query is empty) — the More button reveals 5 more at a time.
+  // query is empty) — the More button reveals 5 more at a time,
+  // and Show less folds back to the first page (3 on the default
+  // list, 5 on a typed search).
   const quickStockTotal =
     matches.length + (query.trim() === "" ? outOfStock.length : 0);
+  const quickInitial =
+    query.trim() === "" ? POS_RECENT_COUNT : POS_SEARCH_COUNT;
+  const quickControls = posListControls(
+    quickStockVisible,
+    quickStockTotal,
+    quickInitial,
+  );
 
   const browseMatches = useMemo(
-    () => searchSellable(browseQuery),
-    [browseQuery, sellable],
+    () =>
+      browseQuery.trim() === ""
+        ? orderedSellable
+        : searchSellable(browseQuery),
+    [browseQuery, sellable, orderedSellable],
   );
 
   // Total rows in the Browse dialog (stocked + zero-stock when the
@@ -415,6 +474,11 @@ export function PosScreen({
   const browseStockTotal =
     browseMatches.length +
     (browseQuery.trim() === "" ? outOfStock.length : 0);
+  const browseControls = posListControls(
+    browseStockVisible,
+    browseStockTotal,
+    POS_SEARCH_COUNT,
+  );
 
   // Primary medicines this pharmacy does not sell yet, in list
   // order: coverage is by generic + strength + form, so stocking
@@ -702,7 +766,10 @@ export function PosScreen({
       <li key={medicine.id} className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => setStockMedicine(medicine)}
+          onClick={() => {
+            setStockRetailPrice(null);
+            setStockMedicine(medicine);
+          }}
           className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
         >
           {inner}
@@ -730,6 +797,7 @@ export function PosScreen({
     inBrowse: boolean,
     visible: number,
     onShowMore: () => void,
+    onShowLess: () => void,
     // null hides the heading line: the Primary dialog already shows
     // the heading in its own header (user, 2026-12-08), so passing
     // the same text here repeated it inside the body.
@@ -750,12 +818,18 @@ export function PosScreen({
       </>
     );
     const shown = rows.slice(0, visible);
-    const remaining = rows.length - shown.length;
+    const controls = posListControls(visible, rows.length, 8, 10);
     const moreButton =
-      remaining > 0 ? (
+      controls.showMoreCount !== null ? (
         <li className="py-2">
           <Button type="button" variant="secondary" size="sm" onClick={onShowMore}>
-            {t.pos.showMore.replace("{n}", String(Math.min(10, remaining)))}
+            {t.pos.showMore.replace("{n}", String(controls.showMoreCount))}
+          </Button>
+        </li>
+      ) : controls.showLess ? (
+        <li className="py-2">
+          <Button type="button" variant="secondary" size="sm" onClick={onShowLess}>
+            {t.pos.showLess}
           </Button>
         </li>
       ) : null;
@@ -935,6 +1009,32 @@ export function PosScreen({
     setValue("customerPhone", "");
   }
 
+  // A barcode (scanned or typed + Enter) that no stocked medicine
+  // carries. If a zero-stock medicine already has it saved, say
+  // so and open Add stock for it; otherwise open the link dialog
+  // so the barcode can be attached to the right medicine — the
+  // old error toast left scanning useless until every barcode was
+  // saved through Add stock first.
+  function handleUnmatchedBarcode(code: string) {
+    const zeroStock = outOfStock.find((medicine) =>
+      barcodesMatch(medicine.barcode, code),
+    );
+    if (zeroStock) {
+      toast.error(
+        t.barcode.linkedAlreadyNoStock.replace(
+          "{name}",
+          medicineDisplayName(zeroStock.brand_name, zeroStock.strength),
+        ),
+      );
+      if (canAddStock) {
+        setStockRetailPrice(null);
+        setStockMedicine(zeroStock);
+      }
+      return;
+    }
+    setLinkCode(code);
+  }
+
   // Enter in the search box adds a medicine: an exact barcode match
   // wins (that is what a barcode scanner sends), otherwise the first
   // match. Typing a barcode and pressing Enter is the scanner flow.
@@ -943,8 +1043,8 @@ export function PosScreen({
     event.preventDefault();
     const term = query.trim().toLowerCase();
     if (!term) return;
-    const exact = sellable.find(
-      (entry) => (entry.medicine.barcode ?? "").toLowerCase() === term,
+    const exact = sellable.find((entry) =>
+      barcodesMatch(entry.medicine.barcode, term),
     );
     if (exact) {
       addMedicine(exact);
@@ -955,6 +1055,34 @@ export function PosScreen({
     // (the searched brand is not in stock, the alternative is).
     else if (quickAlternatives.alternatives.length > 0)
       addMedicine(quickAlternatives.alternatives[0]);
+    // Nothing matched and the term is really a barcode: offer to
+    // link it, the same as a camera scan that finds no medicine.
+    else if (looksLikeBarcode(term))
+      handleUnmatchedBarcode(normalizeBarcode(term));
+  }
+
+  // Camera scan (2026-12-12): the same exact-barcode lookup the
+  // Enter key runs — a matched medicine goes straight into the
+  // cart. No match opens the link dialog with the scanned code.
+  function onBarcodeScanned(code: string) {
+    setScanOpen(false);
+    const exact = sellable.find((entry) =>
+      barcodesMatch(entry.medicine.barcode, code),
+    );
+    if (exact) {
+      addMedicine(exact);
+      toast.success(
+        t.barcode.addedToCart.replace(
+          "{name}",
+          medicineDisplayName(
+            exact.medicine.brand_name,
+            exact.medicine.strength,
+          ),
+        ),
+      );
+      return;
+    }
+    handleUnmatchedBarcode(code);
   }
 
   useEffect(() => {
@@ -1121,15 +1249,11 @@ export function PosScreen({
   // sale form, not inside it: a form cannot live inside another
   // form, and a nested card's Save submits the sale form instead
   // (the page reloads to /pos?quantity=... and nothing is saved).
-  // The shift card renders ABOVE the sale form, never inside it: a
-  // form cannot live inside another form, and the shift open/close
-  // controls are their own forms (see the edit dialog note below).
-  // It follows the branch the sale is rung up on, so switching
-  // branches shows that branch's shift. The key remounts the panel
-  // on a branch switch, resetting its local form state.
+  // The shift card used to sit above this form; the owner moved it
+  // off POS on 2026-12-12 — shift open/close + history live on
+  // /pos/shifts (sidebar "Shift"), so search is first here.
   return (
     <>
-      <ShiftPanel key={saleBranchId} branchId={saleBranchId} />
       <form
         ref={formRef}
         onSubmit={handleSubmit(onSubmit)}
@@ -1147,8 +1271,12 @@ export function PosScreen({
               scales everything down, so the screen looks small.
               Wrapping lets the buttons drop below the label instead.
             */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label htmlFor="pos-search">{t.pos.searchLabel}</Label>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {/* Label kept for screen readers only — the placeholder
+                  already says it on screen (owner cleanup 2026-12-12). */}
+              <Label htmlFor="pos-search" className="sr-only">
+                {t.pos.searchLabel}
+              </Label>
               <span className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -1185,24 +1313,41 @@ export function PosScreen({
                 </Button>
               </span>
             </div>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                ref={searchRef}
-                id="pos-search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setQuickVisible(8);
-                  setQuickStockVisible(5);
-                }}
-                onKeyDown={onSearchKeyDown}
-                placeholder="Paracetamol, Amoxicillin, barcode…"
-                className="pl-9"
-                autoComplete="off"
-              />
+            <div className="flex gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  ref={searchRef}
+                  id="pos-search"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setQuickVisible(8);
+                    // Folded again for the new term: 3 on the
+                    // default list, 5 on a typed search.
+                    setQuickStockVisible(
+                      e.target.value.trim() === ""
+                        ? POS_RECENT_COUNT
+                        : POS_SEARCH_COUNT,
+                    );
+                  }}
+                  onKeyDown={onSearchKeyDown}
+                  placeholder="Paracetamol, Amoxicillin, barcode…"
+                  className="pl-9"
+                  autoComplete="off"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+                onClick={() => setScanOpen(true)}
+                aria-label={t.barcode.scan}
+              >
+                <ScanBarcode aria-hidden="true" />
+                <span className="hidden sm:inline">{t.barcode.scan}</span>
+              </Button>
             </div>
-            <p className="text-xs text-muted-foreground">{t.pos.shortcutHint}</p>
             {matches.length === 0 &&
             quickAlternatives.alternatives.length === 0 &&
             quickStockMatches.length === 0 &&
@@ -1228,25 +1373,33 @@ export function PosScreen({
                             .map((medicine) => outOfStockRow(medicine))
                         : null}
                     </ul>
-                    {quickStockTotal > quickStockVisible ? (
+                    {quickControls.showMoreCount !== null ? (
                       <div className="py-2">
                         <Button
                           type="button"
                           variant="secondary"
                           size="sm"
                           onClick={() =>
-                            setQuickStockVisible((v) => v + 5)
+                            setQuickStockVisible((v) => v + POS_PAGE_SIZE)
                           }
                         >
                           {t.pos.showMore.replace(
                             "{n}",
-                            String(
-                              Math.min(
-                                5,
-                                quickStockTotal - quickStockVisible,
-                              ),
-                            ),
+                            String(quickControls.showMoreCount),
                           )}
+                        </Button>
+                      </div>
+                    ) : quickControls.showLess ? (
+                      <div className="py-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setQuickStockVisible(quickInitial)
+                          }
+                        >
+                          {t.pos.showLess}
                         </Button>
                       </div>
                     ) : null}
@@ -1275,6 +1428,7 @@ export function PosScreen({
                   false,
                   quickVisible,
                   () => setQuickVisible((v) => v + 10),
+                  () => setQuickVisible(8),
                 )}
                 {!online && query.trim().length >= 1 ? (
                   <p className="px-2 pt-2 text-xs text-muted-foreground">
@@ -1318,7 +1472,7 @@ export function PosScreen({
                         onChange={(e) => {
                           setBrowseQuery(e.target.value);
                           setBrowseVisible(8);
-                          setBrowseStockVisible(5);
+                          setBrowseStockVisible(POS_SEARCH_COUNT);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") e.preventDefault();
@@ -1329,9 +1483,6 @@ export function PosScreen({
                         autoFocus
                       />
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t.pos.browseMedicineHint}
-                    </p>
                   </div>
                   <ul className="flex-1 divide-y overflow-y-auto px-4">
                     {browseMatches.length === 0 &&
@@ -1357,25 +1508,35 @@ export function PosScreen({
                               )
                               .map((medicine) => outOfStockRow(medicine))
                           : null}
-                        {browseStockTotal > browseStockVisible ? (
+                        {browseControls.showMoreCount !== null ? (
                           <li className="py-2">
                             <Button
                               type="button"
                               variant="secondary"
                               size="sm"
                               onClick={() =>
-                                setBrowseStockVisible((v) => v + 5)
+                                setBrowseStockVisible(
+                                  (v) => v + POS_PAGE_SIZE,
+                                )
                               }
                             >
                               {t.pos.showMore.replace(
                                 "{n}",
-                                String(
-                                  Math.min(
-                                    5,
-                                    browseStockTotal - browseStockVisible,
-                                  ),
-                                ),
+                                String(browseControls.showMoreCount),
                               )}
+                            </Button>
+                          </li>
+                        ) : browseControls.showLess ? (
+                          <li className="py-2">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                setBrowseStockVisible(POS_SEARCH_COUNT)
+                              }
+                            >
+                              {t.pos.showLess}
                             </Button>
                           </li>
                         ) : null}
@@ -1402,6 +1563,7 @@ export function PosScreen({
                           true,
                           browseVisible,
                           () => setBrowseVisible((v) => v + 10),
+                          () => setBrowseVisible(8),
                         )}
                         {!online && browseQuery.trim().length >= 1 ? (
                           <p className="px-2 pt-2 text-xs text-muted-foreground">
@@ -1452,6 +1614,7 @@ export function PosScreen({
                         true,
                         primaryVisible,
                         () => setPrimaryVisible((v) => v + 10),
+                        () => setPrimaryVisible(8),
                         null, // no heading line — the dialog header already says it
                         t.pos.primaryMedicinesNote,
                       )
@@ -1856,9 +2019,6 @@ export function PosScreen({
                 ? t.pos.completingSale
                 : `${online ? t.pos.completeSale : t.pos.queueSale} · ${formatBDT(total)}`}
             </Button>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {t.pos.fullPaymentNote}
-            </p>
           </CardContent>
         </Card>
       </div>
@@ -2045,13 +2205,62 @@ export function PosScreen({
             strength: stockMedicine.strength,
             dosage_form: stockMedicine.dosage_form,
             manufacturer: stockMedicine.manufacturer,
-            retail_price: null,
+            retail_price: stockRetailPrice,
           }}
           branchId={saleBranchId}
           medicineId={stockMedicine.id}
+          medicineBarcode={stockMedicine.barcode}
           canAddStock={canAddStock ?? false}
           open
-          onClose={() => setStockMedicine(null)}
+          onClose={() => {
+            setStockMedicine(null);
+            setStockRetailPrice(null);
+          }}
+        />
+      ) : null}
+      {scanOpen ? (
+        <BarcodeScannerDialog
+          open
+          onClose={() => setScanOpen(false)}
+          onDetected={onBarcodeScanned}
+        />
+      ) : null}
+      {linkCode ? (
+        <BarcodeLinkDialog
+          key={linkCode}
+          code={linkCode}
+          sellable={sellable}
+          outOfStock={outOfStock}
+          canManageMedicines={canEditMedicine ?? false}
+          onClose={() => setLinkCode(null)}
+          onLinked={(entry) => {
+            setLinkCode(null);
+            addMedicine(entry);
+            toast.success(
+              t.barcode.addedToCart.replace(
+                "{name}",
+                medicineDisplayName(
+                  entry.medicine.brand_name,
+                  entry.medicine.strength,
+                ),
+              ),
+            );
+            router.refresh();
+          }}
+          onLinkedNoStock={(medicine, retailPrice) => {
+            setLinkCode(null);
+            toast.success(
+              t.barcode.linkedNoStock.replace(
+                "{name}",
+                medicineDisplayName(medicine.brand_name, medicine.strength),
+              ),
+            );
+            if (canAddStock) {
+              setStockRetailPrice(retailPrice ?? null);
+              setStockMedicine(medicine);
+            }
+            router.refresh();
+          }}
         />
       ) : null}
     </>
