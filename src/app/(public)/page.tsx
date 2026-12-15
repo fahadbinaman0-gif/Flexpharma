@@ -7,16 +7,21 @@ import {
   Banknote,
   BarChart3,
   Boxes,
+  CalendarCheck,
   Check,
+  ClipboardCheck,
   ClipboardList,
   Clock,
   FileImage,
+  FileSpreadsheet,
   Layers,
   LayoutDashboard,
   LayoutGrid,
   Lock,
   Pill,
   Receipt,
+  ScanBarcode,
+  Search,
   ShieldCheck,
   Tag,
   Truck,
@@ -379,6 +384,138 @@ export default async function LandingPage() {
         </div>
       ),
     },
+    {
+      icon: ScanBarcode,
+      title: t.landing.featureBarcodeTitle,
+      body: t.landing.featureBarcodeBody,
+      // CSS mock of the camera scanner: barcode stripes inside a
+      // scan frame with the real scan button label.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="flex items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand-300 py-3 dark:border-brand-700">
+            {["w-1", "w-0.5", "w-1.5", "w-0.5", "w-1", "w-2", "w-0.5", "w-1", "w-0.5", "w-1.5"].map(
+              (width, index) => (
+                <span
+                  key={index}
+                  className={`h-8 ${width} rounded-sm bg-brand-900 dark:bg-brand-100`}
+                />
+              ),
+            )}
+          </div>
+          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white">
+            <ScanBarcode className="size-4" />
+            {t.barcode.scan}
+          </span>
+        </div>
+      ),
+    },
+    {
+      icon: LayoutGrid,
+      title: t.landing.featureShelvesTitle,
+      body: t.landing.featureShelvesBody,
+      // CSS mock of the shelf picker: shelf tiles with ticked rows.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-2.5 rounded-lg bg-white p-4 dark:bg-brand-950">
+          {["w-2/3", "w-1/2", "w-3/5"].map((width) => (
+            <div
+              key={width}
+              className="flex items-center gap-3 rounded-lg border border-brand-200 px-3 py-2 dark:border-brand-800"
+            >
+              <span className="flex size-5 shrink-0 items-center justify-center rounded bg-brand-600 text-white">
+                <Check className="size-3.5" aria-hidden="true" />
+              </span>
+              <span className={`h-2 ${width} rounded bg-brand-100`} />
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      icon: ClipboardCheck,
+      title: t.landing.featureStockTakeTitle,
+      body: t.landing.featureStockTakeBody,
+      // CSS mock of the stock-take counting rows.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-2.5 rounded-lg bg-white p-4 dark:bg-brand-950">
+          {["w-3/5", "w-2/3", "w-1/2"].map((width) => (
+            <div key={width} className="flex items-center gap-3">
+              <ClipboardCheck
+                className="size-4 shrink-0 text-brand-600"
+                aria-hidden="true"
+              />
+              <span className={`h-2 ${width} rounded bg-brand-100`} />
+              <span className="ml-auto h-6 w-10 shrink-0 rounded-md border border-brand-200" />
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      icon: FileSpreadsheet,
+      title: t.landing.featureExcelTitle,
+      body: t.landing.featureExcelBody,
+      // CSS mock of the import preview table.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-2 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="flex items-center gap-2 text-brand-700">
+            <FileSpreadsheet className="size-5 shrink-0" aria-hidden="true" />
+            <span className="h-2 w-1/3 rounded bg-brand-200" />
+          </div>
+          {["w-full", "w-5/6", "w-4/6"].map((width) => (
+            <span
+              key={width}
+              className={`block h-2 ${width} rounded bg-brand-100`}
+            />
+          ))}
+        </div>
+      ),
+    },
+    {
+      icon: Search,
+      title: t.landing.featureSearchTitle,
+      body: t.landing.featureSearchBody,
+      // CSS mock of the Ctrl+K search box with grouped results.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="flex items-center gap-2 rounded-lg border border-brand-200 px-3 py-2 dark:border-brand-800">
+            <Search className="size-4 shrink-0 text-brand-600" aria-hidden="true" />
+            <span className="h-2 w-1/2 rounded bg-brand-100" />
+            <span className="ml-auto rounded border border-brand-200 px-1.5 py-0.5 text-[10px] font-medium text-brand-700">
+              Ctrl+K
+            </span>
+          </div>
+          <div className="space-y-2">
+            <span className="block h-2 w-3/5 rounded bg-brand-100" />
+            <span className="block h-2 w-2/5 rounded bg-brand-100" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      icon: CalendarCheck,
+      title: t.landing.featureAppointmentsTitle,
+      body: t.landing.featureAppointmentsBody,
+      // CSS mock of today's appointment rows with the WhatsApp
+      // reminder button.
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="flex items-center gap-3 rounded-lg border border-brand-200 p-3 dark:border-brand-800">
+            <CalendarCheck
+              className="size-6 shrink-0 text-brand-600"
+              aria-hidden="true"
+            />
+            <div className="flex-1 space-y-2">
+              <span className="block h-2 w-3/4 rounded bg-brand-100" />
+              <span className="block h-2 w-1/2 rounded bg-brand-100" />
+            </div>
+          </div>
+          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#25D366] px-4 py-2 text-sm font-medium text-white">
+            <WhatsappIcon className="size-4" />
+            {t.prescriptions.whatsappReminder}
+          </span>
+        </div>
+      ),
+    },
   ];
 
   const stats = [
@@ -458,6 +595,13 @@ export default async function LandingPage() {
     t.landing.pricingFeatureAdjustment,
     t.landing.pricingFeatureInvoiceCheck,
     t.landing.pricingFeaturePrescription,
+    t.landing.pricingFeatureBarcode,
+    t.landing.pricingFeatureShelves,
+    t.landing.pricingFeatureStockTake,
+    t.landing.pricingFeatureExcel,
+    t.landing.pricingFeatureSearch,
+    t.landing.pricingFeatureAppointments,
+    t.landing.pricingFeatureDebtors,
   ];
 
   return (
@@ -702,8 +846,10 @@ export default async function LandingPage() {
       </section>
 
       {/* Features — one card per feature: the first six carry photo
-          previews (user, 2026-12-05/06, his own photos); the five
-          added 2026-12-11 carry small CSS mocks of the real UI. */}
+          previews (user, 2026-12-05/06, his own photos); the rest
+          carry small CSS mocks of the real UI. Six more cards
+          (barcode scan, shelves, stock take, Excel import, global
+          search, appointments) joined 2026-12-14 — 17 in total. */}
       <section className="mt-16">
         <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
           {t.landing.featuresTitle}

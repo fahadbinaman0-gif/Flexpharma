@@ -1772,6 +1772,24 @@ const en = {
     featurePrescriptionTitle: "Prescription photos & refill reminders",
     featurePrescriptionBody:
       "Keep a photo of each paper prescription with the patient's name and phone. When the medicine is about to finish, remind the patient on WhatsApp in one tap.",
+    featureBarcodeTitle: "Camera barcode scanning",
+    featureBarcodeBody:
+      "Point your phone camera at the box barcode to add a medicine to the sale — no barcode machine needed. A new barcode links to its medicine in one step.",
+    featureShelvesTitle: "Ready-made shelves",
+    featureShelvesBody:
+      "Starting from zero? Pick a shelf — Pain & Fever, Antibiotics and 18 more — tick the common medicines you stock, and your shop is set up in minutes.",
+    featureStockTakeTitle: "Stock take",
+    featureStockTakeBody:
+      "Count the shelf batch by batch. Your count saves as you go, and any difference is fixed in the system when you finish.",
+    featureExcelTitle: "Excel import",
+    featureExcelBody:
+      "Bring your medicine list from your old system or a spreadsheet — upload Excel or CSV, check the preview, and import in one go.",
+    featureSearchTitle: "Search everything",
+    featureSearchBody:
+      "One search for medicines, customers, sales, suppliers and prescriptions — press Ctrl+K anywhere and find it in seconds.",
+    featureAppointmentsTitle: "Patient appointments",
+    featureAppointmentsBody:
+      "Keep today's patient appointments in one list, and remind a patient on WhatsApp in one tap.",
     trialTitle: "How the trial works",
     trialStep1Title: "Create your account",
     trialStep1Body:
@@ -1816,6 +1834,13 @@ const en = {
     pricingFeatureAdjustment: "Stock adjustments with reasons",
     pricingFeatureInvoiceCheck: "Supplier invoice total check",
     pricingFeaturePrescription: "Prescription photos & refill reminders",
+    pricingFeatureBarcode: "Camera barcode scanning",
+    pricingFeatureShelves: "Ready-made medicine shelves",
+    pricingFeatureStockTake: "Stock take counting",
+    pricingFeatureExcel: "Excel & CSV import",
+    pricingFeatureSearch: "Search everything (Ctrl+K)",
+    pricingFeatureAppointments: "Patient appointments",
+    pricingFeatureDebtors: "Debtors (baki) list",
     trustTitle: "Your data, protected at every step",
     trustSubtitle: "See how Flexpharma keeps your pharmacy's data safe at every step.",
     trustSeparateTitle: "Your pharmacy's data stays separate",
@@ -3627,6 +3652,24 @@ const bn: Dictionary = {
     featurePrescriptionTitle: "প্রেসক্রিপশনের ছবি ও রিফিল রিমাইন্ডার",
     featurePrescriptionBody:
       "প্রতিটি কাগজের প্রেসক্রিপশনের ছবি রোগীর নাম ও ফোনসহ রেখে দিন। ওষুধ শেষ হওয়ার সময় হলে এক ট্যাপে WhatsApp-এ রোগীকে মনে করিয়ে দিন।",
+    featureBarcodeTitle: "ক্যামেরা দিয়ে বারকোড স্ক্যান",
+    featureBarcodeBody:
+      "ফোনের ক্যামেরা বাক্সের বারকোডের দিকে ধরলেই ওষুধ বিক্রিতে যোগ হয়ে যাবে — আলাদা বারকোড মেশিন লাগবে না। নতুন বারকোড এক ধাপেই ওষুধের সঙ্গে যুক্ত করা যায়।",
+    featureShelvesTitle: "তৈরি শেলফ",
+    featureShelvesBody:
+      "শূন্য থেকে শুরু করছেন? একটি শেলফ বেছে নিন — ব্যথা ও জ্বর, অ্যান্টিবায়োটিক ও সংক্রমণসহ মোট ২০টি — আপনার দোকানে থাকা সাধারণ ওষুধগুলোতে টিক দিন, কয়েক মিনিটেই দোকান সেটআপ হয়ে যাবে।",
+    featureStockTakeTitle: "স্টক টেক (গণনা)",
+    featureStockTakeBody:
+      "তাকের ওষুধ ব্যাচ ধরে ধরে গুনুন। গণনা চলার সময়ই সেভ হতে থাকে, শেষে পার্থক্যগুলো সিস্টেমে ঠিক হয়ে যায়।",
+    featureExcelTitle: "Excel ইমপোর্ট",
+    featureExcelBody:
+      "পুরনো সিস্টেম বা স্প্রেডশিট থেকে ওষুধের তালিকা আনুন — Excel বা CSV আপলোড করুন, প্রিভিউ দেখুন, একবারেই ইমপোর্ট করুন।",
+    featureSearchTitle: "সবকিছু খুঁজুন",
+    featureSearchBody:
+      "ওষুধ, কাস্টমার, বিক্রয়, সাপ্লায়ার ও প্রেসক্রিপশন — এক সার্চেই সব। যেকোনো জায়গা থেকে Ctrl+K চাপলেই সেকেন্ডে পেয়ে যাবেন।",
+    featureAppointmentsTitle: "রোগীর অ্যাপয়েন্টমেন্ট",
+    featureAppointmentsBody:
+      "আজকের রোগীর অ্যাপয়েন্টমেন্ট এক তালিকায় রাখুন, আর এক ট্যাপে WhatsApp-এ রোগীকে মনে করিয়ে দিন।",
     trialTitle: "ট্রায়াল কীভাবে কাজ করে",
     trialStep1Title: "অ্যাকাউন্ট তৈরি করুন",
     trialStep1Body:
@@ -3671,6 +3714,13 @@ const bn: Dictionary = {
     pricingFeatureAdjustment: "কারণসহ স্টক অ্যাডজাস্টমেন্ট",
     pricingFeatureInvoiceCheck: "সরবরাহকারীর ইনভয়েস মোট যাচাই",
     pricingFeaturePrescription: "প্রেসক্রিপশনের ছবি ও রিফিল রিমাইন্ডার",
+    pricingFeatureBarcode: "ক্যামেরা দিয়ে বারকোড স্ক্যান",
+    pricingFeatureShelves: "তৈরি ওষুধের শেলফ",
+    pricingFeatureStockTake: "স্টক টেক গণনা",
+    pricingFeatureExcel: "Excel ও CSV ইমপোর্ট",
+    pricingFeatureSearch: "সবকিছু খুঁজুন (Ctrl+K)",
+    pricingFeatureAppointments: "রোগীর অ্যাপয়েন্টমেন্ট",
+    pricingFeatureDebtors: "বাকির তালিকা",
     trustTitle: "আপনার ডেটা, প্রতিটি ধাপে সুরক্ষিত",
     trustSubtitle: "দেখুন, প্রতিটি ধাপে Flexpharma কীভাবে আপনার ফার্মেসির ডেটা নিরাপদ রাখে।",
     trustSeparateTitle: "আপনার ফার্মেসির ডেটা আলাদা থাকে",
