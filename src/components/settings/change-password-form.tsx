@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
@@ -17,9 +18,10 @@ import { changePasswordAction } from "@/lib/server/auth-actions";
 
 /**
  * Change password (Settings → My account) — the signed-in user proves
- * their current password, then sets a new one. Used when the owner
- * forgot the old password but is still signed in, and as the
- * everyday way to rotate a password without an email round trip.
+ * their current password, then sets a new one. If they have forgotten
+ * the current password, the link under that field goes to the public
+ * /forgot-password page, which emails a reset link (the proxy does
+ * not redirect signed-in users away from it).
  */
 export function ChangePasswordForm() {
   const { t } = useLanguage();
@@ -72,6 +74,12 @@ export function ChangePasswordForm() {
             {errors.currentPassword.message}
           </p>
         ) : null}
+        <Link
+          href="/forgot-password"
+          className="self-start text-sm font-medium text-brand-700 hover:underline"
+        >
+          {t.pages.settings.forgotCurrentPassword}
+        </Link>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="newPassword">{t.pages.settings.newPassword}</Label>

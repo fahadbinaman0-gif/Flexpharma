@@ -31,20 +31,37 @@ export function KpiCard({
   danger?: boolean;
   href?: string;
 }) {
+  // Amounts must never spill out of the (narrow, 6-across) card:
+  // step the figure size down as the formatted value grows
+  // (user photo 2026-12-16: ৳10,805.00 already touched the edge).
+  const valueSize =
+    value.length <= 8
+      ? "text-2xl"
+      : value.length <= 11
+        ? "text-xl"
+        : value.length <= 14
+          ? "text-lg"
+          : "text-base";
   const card = (
-    <Card className={href ? "h-full transition-shadow hover:shadow-md" : undefined}>
+    <Card
+      className={cn(
+        "min-w-0",
+        href && "h-full transition-shadow hover:shadow-md",
+      )}
+    >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <span className="text-sm font-medium text-muted-foreground">
+        <span className="min-w-0 text-sm font-medium text-muted-foreground">
           {label}
         </span>
-        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
           <Icon className="size-4" />
         </span>
       </CardHeader>
       <CardContent>
         <p
           className={cn(
-            "text-2xl font-bold tracking-tight",
+            "font-bold tracking-tight tabular-nums",
+            valueSize,
             danger && "text-red-600 dark:text-red-400",
           )}
         >

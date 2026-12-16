@@ -33,7 +33,7 @@ const en = {
     purchases: "Purchases",
     suppliers: "Suppliers",
     customers: "Customers",
-    debtors: "Debtors",
+    debtors: "Dues",
     prescriptions: "Prescriptions",
     appointments: "Appointments",
     expenses: "Expenses",
@@ -388,21 +388,21 @@ const en = {
     backToCustomers: "Back to customers",
   },
   debtors: {
-    title: "Debtors",
+    title: "Outstanding dues",
     description:
-      "Customers who still owe baki, biggest due first. Tap a name to see their sales and record a payment.",
-    totalOutstanding: "Total baki outstanding",
-    customersWithBaki: "Customers with baki",
+      "Customers who still owe money, biggest due first. Tap a name to see their sales and record a payment.",
+    totalOutstanding: "Total due outstanding",
+    customersWithBaki: "Customers with dues",
     searchPlaceholder: "Search by name or phone…",
-    noDebtors: "No baki outstanding. Nobody owes your pharmacy right now.",
-    noSearchResults: "No debtor matches that search.",
-    oldestBaki: "Oldest baki: {days} days",
-    oldestBakiOne: "Oldest baki: 1 day",
-    oldestBakiToday: "Oldest baki: today",
+    noDebtors: "No dues outstanding. Nobody owes your pharmacy right now.",
+    noSearchResults: "No customer with dues matches that search.",
+    oldestBaki: "Oldest due: {days} days",
+    oldestBakiOne: "Oldest due: 1 day",
+    oldestBakiToday: "Oldest due: today",
     deactivated: "Deactivated",
     whatsappReminder: "WhatsApp reminder",
     whatsappMessage:
-      "Assalamu alaikum {customer}, this is {pharmacy}. A gentle reminder: your baki with us is {amount}. Please pay when you can, or reply here if you have any question. Thank you.",
+      "Assalamu alaikum {customer}, this is {pharmacy}. A gentle reminder: your outstanding due with us is {amount}. Please pay when you can, or reply here if you have any question. Thank you.",
   },
   prescriptions: {
     title: "Prescriptions",
@@ -945,7 +945,7 @@ const en = {
       },
       customersManage: {
         label: "Customers",
-        description: "Customer list, dues and baki.",
+        description: "Customer list and dues.",
       },
       prescriptionsManage: {
         label: "Prescriptions",
@@ -1324,6 +1324,9 @@ const en = {
       "Received amount is less than the total — take the full amount, or pick a customer to sell on credit.",
     receivedOver:
       "Received amount cannot be more than the total for this payment method.",
+    dueSaleHint:
+      "Due (baki) sale? Pick a customer above, then enter what they pay now — the rest stays as their due. Walk-ins pay in full.",
+    paidNow: "Paid now",
     pickCustomer: "Pick a customer (for credit sales)",
     customerSearchPlaceholder: "Type a customer name or phone…",
     clearCustomer: "Clear",
@@ -1595,7 +1598,7 @@ const en = {
       items: [
         "Customer profiles with name, phone, address and notes",
         "Sale history per customer",
-        "Customer dues — the owner allows credit sales (baki)",
+        "Customer dues — the owner allows credit sales",
       ],
     },
     reports: {
@@ -1645,6 +1648,7 @@ const en = {
       changePasswordDescription:
         "Set a new password for your own account. You stay signed in.",
       currentPassword: "Current password",
+      forgotCurrentPassword: "Forgot your current password?",
       newPassword: "New password",
       passwordChanged: "Password updated.",
       wrongCurrentPassword: "Current password is incorrect.",
@@ -1840,7 +1844,7 @@ const en = {
     pricingFeatureExcel: "Excel & CSV import",
     pricingFeatureSearch: "Search everything (Ctrl+K)",
     pricingFeatureAppointments: "Patient appointments",
-    pricingFeatureDebtors: "Debtors (baki) list",
+    pricingFeatureDebtors: "Outstanding dues list",
     trustTitle: "Your data, protected at every step",
     trustSubtitle: "See how Flexpharma keeps your pharmacy's data safe at every step.",
     trustSeparateTitle: "Your pharmacy's data stays separate",
@@ -3208,6 +3212,9 @@ const bn: Dictionary = {
       "পাওয়া টাকা মোটের চেয়ে কম — পুরো টাকা নিন, অথবা বাকিতে বিক্রি করতে কাস্টমার বাছাই করুন।",
     receivedOver:
       "এই পেমেন্ট পদ্ধতিতে পাওয়া টাকা মোটের চেয়ে বেশি হতে পারবে না।",
+    dueSaleHint:
+      "বাকিতে বিক্রি? উপরে কাস্টমার বাছাই করুন, তারপর এখন যত টাকা পাচ্ছেন তা লিখুন — বাকিটা তার বাকি থাকবে। অপরিচিত ক্রেতাকে পুরো টাকা দিতে হয়।",
+    paidNow: "এখন পরিশোধ",
     pickCustomer: "কাস্টমার বাছাই করুন (বাকিতে বিক্রির জন্য)",
     customerSearchPlaceholder: "কাস্টমারের নাম বা ফোন লিখুন…",
     clearCustomer: "সরান",
@@ -3528,6 +3535,7 @@ const bn: Dictionary = {
       changePasswordDescription:
         "নিজের অ্যাকাউন্টের নতুন পাসওয়ার্ড দিন। আপনি লগইন থাকবেন।",
       currentPassword: "বর্তমান পাসওয়ার্ড",
+      forgotCurrentPassword: "বর্তমান পাসওয়ার্ড ভুলে গেছেন?",
       newPassword: "নতুন পাসওয়ার্ড",
       passwordChanged: "পাসওয়ার্ড আপডেট হয়েছে।",
       wrongCurrentPassword: "বর্তমান পাসওয়ার্ড সঠিক নয়।",

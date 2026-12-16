@@ -1861,10 +1861,17 @@ export function PosScreen({
                 onChange={(e) => setReceivedStr(e.target.value)}
                 autoComplete="off"
               />
-              {pickedCustomer === null && received < total ? (
+              {pickedCustomer === null &&
+              receivedStr !== "" &&
+              received < total ? (
                 <p className="mt-1 text-sm text-destructive">{t.pos.receivedShort}</p>
               ) : paymentMethod !== "cash" && received > total ? (
                 <p className="mt-1 text-sm text-destructive">{t.pos.receivedOver}</p>
+              ) : null}
+              {pickedCustomer === null ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t.pos.dueSaleHint}
+                </p>
               ) : null}
             </div>
 
@@ -1881,13 +1888,19 @@ export function PosScreen({
                 <dt>{t.pos.totalToPay}</dt>
                 <dd>{formatBDT(total)}</dd>
               </div>
-              {pickedCustomer !== null && due > 0 ? (
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">
-                    {t.customers.due} · {pickedCustomer.name}
-                  </dt>
-                  <dd className="font-medium">{formatBDT(due)}</dd>
-                </div>
+              {pickedCustomer !== null ? (
+                <>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">{t.pos.paidNow}</dt>
+                    <dd className="font-medium">{formatBDT(paid)}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">
+                      {t.customers.due} · {pickedCustomer.name}
+                    </dt>
+                    <dd className="font-medium">{formatBDT(due)}</dd>
+                  </div>
+                </>
               ) : null}
               {paymentMethod === "cash" && received > total ? (
                 <div className="flex justify-between">

@@ -242,9 +242,8 @@ export function GlobalSearch({
       >
         <Search className="size-4" aria-hidden="true" />
         <span className="hidden md:inline">{t.common.search}</span>
-        <kbd className="hidden rounded border bg-muted px-1 text-[10px] font-medium text-muted-foreground lg:inline">
-          Ctrl K
-        </kbd>
+        {/* Ctrl+K / Cmd+K still opens the palette; the visible hint
+            was removed at the user's request (2026-12-16). */}
       </button>
 
       {open ? (

@@ -3,12 +3,12 @@ import { buildWhatsAppShareUrl, normalizeBdPhone } from "@/lib/whatsapp";
 
 /**
  * WhatsApp share links (Feature: share an invoice via WhatsApp).
- * The invoice share never embeds a phone number — wa.me/?text=…
- * opens the WhatsApp share picker so the user chooses the
- * recipient. A phone is only ever used when it comes from the
- * caller's own data, and the normaliser only accepts strings it
- * can map to a Bangladeshi mobile, so a mistyped number can never
- * send an invoice to a stranger.
+ * With a valid Bangladeshi customer number the link opens that
+ * customer's chat directly (wa.me/880…?text=…); without one
+ * (walk-in, missing or malformed) it falls back to the share
+ * picker. The normaliser only accepts strings it can map to a
+ * Bangladeshi mobile, so a mistyped number can never send an
+ * invoice to a stranger.
  */
 describe("buildWhatsAppShareUrl", () => {
   it("builds a wa.me share link with the text URL-encoded", () => {
@@ -54,6 +54,12 @@ describe("normalizeBdPhone", () => {
     expect(normalizeBdPhone("8801862685903")).toBe("8801862685903");
     expect(normalizeBdPhone("01862685903")).toBe("8801862685903");
     expect(normalizeBdPhone("1862685903")).toBe("8801862685903");
+  });
+
+  it("strips spaces, dashes and a leading +", () => {
+    expect(normalizeBdPhone("+880 1862-685903")).toBe("8801862685903");
+    expect(normalizeBdPhone("01862 685 903")).toBe("8801862685903");
+    expect(normalizeBdPhone("880-1862-685903")).toBe("8801862685903");
   });
 
   it("rejects empty, null and non-Bangladeshi numbers", () => {

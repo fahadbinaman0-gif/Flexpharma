@@ -56,11 +56,11 @@ export function InvoiceView({
   const [format, setFormat] = useState<"thermal" | "a4">("thermal");
   const isReturned = sale.status === "returned";
 
-  // WhatsApp share (no phone number embedded): wa.me/?text=… opens
-  // the share picker so the user chooses the recipient. The sale's
-  // customer phone is free text and must never be trusted as the
-  // recipient — a mistyped number would send the invoice to a
-  // stranger.
+  // WhatsApp share goes straight to the customer's own number
+  // (Fahad, 2026-12-16): wa.me/<880…>?text=… opens that chat. The
+  // normaliser is strict — only a valid Bangladeshi mobile is
+  // embedded; walk-ins and malformed numbers fall back to the
+  // generic share picker.
   const whatsappUrl = publicUrl
     ? buildWhatsAppShareUrl(
         t.sales.shareWhatsAppText
@@ -68,6 +68,7 @@ export function InvoiceView({
           .replace("{pharmacy}", pharmacyName)
           .replace("{total}", formatBDT(sale.total))
           .replace("{url}", publicUrl),
+        sale.customer_phone,
       )
     : null;
 
