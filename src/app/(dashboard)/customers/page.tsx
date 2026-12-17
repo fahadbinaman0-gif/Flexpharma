@@ -8,14 +8,25 @@ import { getCurrentRole } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
 import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { Badge } from "@/components/ui/badge";
+import { customerTypeOf } from "@/lib/customers";
 
 /**
  * Customers list (Phase 16) — the pharmacy's own customers.
  * Due is calculated from completed sales minus what was received,
  * never typed in. Staff can view; only Owner / Manager can add.
  */
-export default async function CustomersPage() {
-  const customers = await listCustomers();
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
+  const { type } = await searchParams;
+  const typeFilter = type === "credit" || type === "regular" ? type : null;
+  const allCustomers = await listCustomers();
+  const customers = typeFilter
+    ? allCustomers.filter((c) => customerTypeOf(c) === typeFilter)
+    : allCustomers;
   const balances = await getCustomerBalances();
   const role = await getCurrentRole();
   const canManage = canPerform(role, "customers.manage");
@@ -44,6 +55,31 @@ export default async function CustomersPage() {
         }
       />
 
+      <div className="mb-4 flex flex-wrap gap-2">
+        {(
+          [
+            { value: null, label: t.customers.filterAll },
+            { value: "regular", label: t.customers.typeRegular },
+            { value: "credit", label: t.customers.typeCredit },
+          ] as const
+        ).map((option) => (
+          <Button
+            key={option.label}
+            variant={typeFilter === option.value ? "default" : "secondary"}
+            size="sm"
+            asChild
+          >
+            <Link
+              href={
+                option.value ? `/customers?type=${option.value}` : "/customers"
+              }
+            >
+              {option.label}
+            </Link>
+          </Button>
+        ))}
+      </div>
+
       {customers.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
@@ -58,6 +94,9 @@ export default async function CustomersPage() {
                 <tr className="border-b text-muted-foreground">
                   <th scope="col" className="px-4 py-3 font-medium">
                     {t.customers.customerName}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {t.customers.customerType}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
                     {t.customers.phone}
@@ -80,6 +119,19 @@ export default async function CustomersPage() {
                       >
                         {customer.name}
                       </Link>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge
+                        variant={
+                          customerTypeOf(customer) === "credit"
+                            ? "default"
+                            : "muted"
+                        }
+                      >
+                        {customerTypeOf(customer) === "credit"
+                          ? t.customers.typeCredit
+                          : t.customers.typeRegular}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">{customer.phone ?? "—"}</td>
                     <td className="px-4 py-3">{customer.address ?? "—"}</td>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { loginSchema, type LoginFormValues } from "@/lib/validation/auth";
 import { signInAction } from "@/lib/server/auth-actions";
@@ -30,6 +31,16 @@ export default function LoginPage() {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  // /auth/callback sends failed Google/email links back here with
+  // ?error=auth_callback_failed — show a friendly message.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "auth_callback_failed") {
+      setError(t.auth.googleFailed);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const {
     register,
@@ -68,6 +79,8 @@ export default function LoginPage() {
             <p>{error}</p>
           </div>
         ) : null}
+
+        <GoogleAuthButton onError={setError} />
 
         <form
           onSubmit={handleSubmit(onSubmit)}

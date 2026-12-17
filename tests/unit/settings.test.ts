@@ -386,13 +386,25 @@ describe("Settings — actions and page", () => {
     expect(accountMenu).toContain("href={profileHref}");
     expect(accountMenu).toContain("href={settingsHref}");
     expect(accountMenu).toContain("signOutAction");
-    expect(accountMenu).toContain("ConnectionBadge");
+    // Badge left the header entirely (owner, 2026-12-16): the
+    // profile circle is the far-right end, and the online/offline
+    // pill sits top-left of the page content in the app shell.
+    expect(accountMenu).not.toContain("ConnectionBadge");
+    const appShell = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/layout/app-shell.tsx",
+      ),
+      "utf8",
+    );
+    expect(appShell).toContain("<ConnectionBadge />");
     // The top bar only passes the hrefs to roles that may open
     // Settings — Managers and Staff get Sign out only, no dead link.
     const topBar = readFileSync(
       path.resolve(__dirname, "../../src/components/layout/topbar.tsx"),
       "utf8",
     );
+    expect(topBar).not.toContain("ConnectionBadge");
     expect(topBar).toContain('allowedPermissions?.includes("settings.manage")');
     expect(topBar).toContain('"/settings/profile"');
     expect(topBar).toContain('"/settings"');
@@ -450,7 +462,7 @@ describe("Settings — actions and page", () => {
     expect(adminLayout).not.toContain("LogoutButton");
   });
 
-  it("the top bar shows an online/offline badge like the sample", () => {
+  it("the online/offline badge is a soft-tinted pill above the page title (owner, 2026-12-16)", () => {
     const badge = readFileSync(
       path.resolve(
         __dirname,
@@ -462,34 +474,28 @@ describe("Settings — actions and page", () => {
     expect(badge).toContain("useOnlineStatus");
     expect(badge).toContain("t.common.online");
     expect(badge).toContain("t.common.offline");
-    expect(badge).toContain("bg-green-600");
-    expect(badge).toContain("bg-red-600");
     expect(badge).toContain('role="status"');
-  });
-
-  it("the badge is a smaller pill on PC and a tappable dot on phones (user, 2026-12-08)", () => {
-    const badge = readFileSync(
-      path.resolve(
-        __dirname,
-        "../../src/components/layout/connection-badge.tsx",
-      ),
+    // Soft tints with a border, not the old solid pill / phone dot:
+    // green tint + pulsing dot online, red tint offline, word always
+    // visible on phone and desktop alike (no tooltip needed).
+    expect(badge).toContain("bg-green-500/10");
+    expect(badge).toContain("bg-red-500/15");
+    expect(badge).toContain("animate-ping");
+    expect(badge).toContain("rounded-full border");
+    expect(badge).not.toContain('role="tooltip"');
+    expect(badge).not.toContain("md:hidden");
+    // It lives top-left of the page content in the app shell, above
+    // the page title — not in the header any more.
+    const appShell = readFileSync(
+      path.resolve(__dirname, "../../src/components/layout/app-shell.tsx"),
       "utf8",
     );
-    // PC keeps the pill, only slightly smaller than the original
-    // (text-sm, size-6 knob): text-xs with a size-5 knob, md and up.
-    expect(badge).toContain("hidden items-center");
-    expect(badge).toContain("md:flex");
-    expect(badge).toContain("text-xs font-medium");
-    expect(badge).toContain("size-5 shrink-0 rounded-full bg-white");
-    expect(badge).not.toContain("text-sm font-medium");
-    // Phones get only a medium dot, no text and no knob: the dot
-    // button hides at md and up, the dot itself is size-3.5.
-    expect(badge).toContain("md:hidden");
-    expect(badge).toContain("size-3.5 shrink-0 rounded-full");
-    // Tapping the dot shows a tooltip with the word Online/Offline.
-    expect(badge).toContain('role="tooltip"');
-    expect(badge).toContain("aria-expanded");
-    expect(badge).toContain("useState");
+    expect(appShell).toContain("<ConnectionBadge />");
+    const topBar = readFileSync(
+      path.resolve(__dirname, "../../src/components/layout/topbar.tsx"),
+      "utf8",
+    );
+    expect(topBar).not.toContain("ConnectionBadge");
   });
 
   it("the language mark is E over B, in the old icon's style", () => {
@@ -524,8 +530,8 @@ describe("Settings — actions and page", () => {
     // A rounded pill with both languages always visible — বাংলা
     // and EN — the active one a dark filled pill. The E-over-B
     // mark left this toggle (it stays in the Settings hub card).
-    expect(toggle).toContain("rounded-full bg-muted p-1");
-    expect(toggle).toContain("rounded-full px-2.5 py-1");
+    expect(toggle).toContain("rounded-full bg-muted p-0.5");
+    expect(toggle).toContain("rounded-full px-2 py-0.5");
     expect(toggle).toContain('"bg-foreground text-background"');
     expect(toggle).toContain("aria-pressed");
     expect(toggle).not.toContain("LanguageMark");

@@ -141,10 +141,12 @@ describe("primaryCoveredByStock (pure)", () => {
 });
 
 describe("primary medicines wiring (static)", () => {
-  it("the POS screen opens the list from a button up top, not a long inline section", () => {
+  it("the dialog opens from the Medicines page link, not a POS button (owner, 2026-12-16)", () => {
     const posScreen = read("src/components/sales/pos-screen.tsx");
     expect(posScreen).toContain("primaryOpen");
-    expect(posScreen).toContain("setPrimaryOpen(true)");
+    expect(posScreen).toContain("initialPrimaryOpen");
+    const medicinesPage = read("src/app/(dashboard)/medicines/page.tsx");
+    expect(medicinesPage).toContain("/pos?primary=1");
     expect(posScreen).toContain("t.pos.primaryMedicinesHeading");
     expect(posScreen).toContain("t.pos.primaryMedicinesAllStocked");
     // The inline section is gone — the list lives in the dialog.
@@ -176,12 +178,11 @@ describe("primary medicines wiring (static)", () => {
 
   it("the dialog heading appears once, not repeated in the body", () => {
     const posScreen = read("src/components/sales/pos-screen.tsx");
-    // The heading is used three times, all outside the list body:
-    // the button that opens the dialog, the dialog's aria-label and
-    // its <h2>. The body must not repeat it a fourth time (user,
-    // 2026-12-08).
+    // The heading is used twice, both outside the list body: the
+    // dialog's aria-label and its <h2> (the POS button that also
+    // used it was removed 2026-12-16). The body must not repeat it.
     const hits = posScreen.split("t.pos.primaryMedicinesHeading").length - 1;
-    expect(hits).toBe(3);
+    expect(hits).toBe(2);
   });
 
   it("the dictionary carries the heading, note and all-stocked line in both languages", () => {

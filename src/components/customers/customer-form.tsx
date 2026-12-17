@@ -44,6 +44,7 @@ export function CustomerForm({
       phone: defaultValues?.phone ?? "",
       address: defaultValues?.address ?? "",
       notes: defaultValues?.notes ?? "",
+      customerType: defaultValues?.customerType ?? "regular",
     },
   });
 
@@ -106,6 +107,22 @@ export function CustomerForm({
         p.address,
         <Input id="address" {...register("address")} />,
       )}
+      {field(
+        "customerType",
+        p.customerType,
+        <select
+          id="customerType"
+          aria-invalid={Boolean(errors.customerType)}
+          className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          {...register("customerType")}
+        >
+          <option value="regular">{p.typeRegular}</option>
+          <option value="credit">{p.typeCredit}</option>
+        </select>,
+      )}
+      <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+        {p.typeHint}
+      </p>
       {field(
         "notes",
         p.notes,

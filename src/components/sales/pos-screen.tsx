@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ChevronDown, ChevronUp, CircleAlert, Minus, PackagePlus, Pencil, Pill, Plus, ScanBarcode, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, CircleAlert, Minus, PackagePlus, Pencil, Plus, ScanBarcode, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,14 @@ import {
   searchCacheKey,
   setCachedSearch,
 } from "@/lib/search-cache";
-import { searchCustomersAction } from "@/lib/server/customer-actions";
+import {
+  createOrReuseDueCustomerAction,
+  searchCustomersAction,
+} from "@/lib/server/customer-actions";
+import {
+  dueCustomerDetailsValid,
+  type PosCustomerMode,
+} from "@/lib/customers";
 import {
   enqueueSale,
   listQueuedSales,
@@ -75,7 +82,12 @@ import type {
 } from "@/lib/supabase/database.types";
 import type { SellableMedicine } from "@/lib/server/sales";
 
-type PickedCustomer = { id: string; name: string; phone: string | null };
+type PickedCustomer = {
+  id: string;
+  name: string;
+  phone: string | null;
+  customerType?: "regular" | "credit";
+};
 
 const PAYMENT_METHODS = paymentMethodSchema.options;
 
@@ -205,6 +217,7 @@ export function PosScreen({
   canEditPrices,
   canAddStock,
   canViewCost,
+  initialPrimaryOpen = false,
 }: {
   branches: BranchRow[];
   sellable: SellableMedicine[];
@@ -223,6 +236,10 @@ export function PosScreen({
    * a one-tap Add to stock, so a new shopkeeper sees the
    * fast-moving essentials in front of them from the start. */
   primaryMedicines: MedicineCatalogRow[];
+  /** Open the Primary medicines dialog on arrival — the Medicines
+   * page button links here with ?primary=1 since the POS button was
+   * removed to keep two buttons (owner, 2026-12-16). */
+  initialPrimaryOpen?: boolean;
   /** The Owner's Medicines switch for this role: only then does the
    * Add medicine button show — otherwise the catalog would open with
    * no way to add. */
@@ -287,7 +304,7 @@ export function PosScreen({
   // The Primary medicines dialog: the 40 essentials live behind a
   // button, not a long inline list — the user (2026-12-06) asked
   // for it up top, next to Add medicine, so the POS stays short.
-  const [primaryOpen, setPrimaryOpen] = useState(false);
+  const [primaryOpen, setPrimaryOpen] = useState(initialPrimaryOpen);
   // How many out-of-stock catalog rows each search box shows: 8 at
   // first, +10 per "Show more" tap. Reset in the input's onChange
   // so a new term starts folded again.
@@ -334,6 +351,14 @@ export function PosScreen({
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerResults, setCustomerResults] = useState<PickedCustomer[]>([]);
   const [pickedCustomer, setPickedCustomer] = useState<PickedCustomer | null>(null);
+  // Customer-type selector (owner, 2026-12-16): Walk-in (default,
+  // full payment), Regular (pick an existing customer), Due (pick
+  // an existing customer OR type name + phone + address for a new
+  // Credit customer, saved when the sale completes).
+  const [customerMode, setCustomerMode] = useState<PosCustomerMode>("walkin");
+  const [dueName, setDueName] = useState("");
+  const [duePhone, setDuePhone] = useState("");
+  const [dueAddress, setDueAddress] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -602,10 +627,23 @@ export function PosScreen({
   const paid = Math.min(received, total);
   const due = Math.max(0, Math.round((total - paid) * 100) / 100);
   const change = Math.max(0, Math.round((received - total) * 100) / 100);
+  // Due mode with typed details instead of a picked customer: the
+  // sale may still take less than the total once name + valid
+  // phone + address are in — the customer is saved at completion.
+  const dueDetails = { name: dueName, phone: duePhone, address: dueAddress };
+  const dueNewCustomerReady =
+    customerMode === "due" &&
+    pickedCustomer === null &&
+    dueCustomerDetailsValid(dueDetails);
+  const dueCustomerReady = pickedCustomer !== null || dueNewCustomerReady;
   const canComplete =
     fields.length > 0 &&
     total > 0 &&
-    (received >= total || pickedCustomer !== null) &&
+    (customerMode === "walkin"
+      ? received >= total
+      : customerMode === "regular"
+        ? pickedCustomer !== null
+        : dueCustomerReady) &&
     (paymentMethod === "cash" || received <= total);
 
   function batchLine(entry: SellableMedicine): string | null {
@@ -1009,6 +1047,19 @@ export function PosScreen({
     setValue("customerPhone", "");
   }
 
+  // Switching the customer type: Walk-in drops any picked customer
+  // (full payment, nobody to owe); Regular/Due keep a picked
+  // customer so the counter can change their mind without
+  // searching again.
+  function switchCustomerMode(mode: PosCustomerMode) {
+    setCustomerMode(mode);
+    if (mode === "walkin") {
+      clearCustomer();
+      setCustomerQuery("");
+      setCustomerResults([]);
+    }
+  }
+
   // A barcode (scanned or typed + Enter) that no stocked medicine
   // carries. If a zero-stock medicine already has it saved, say
   // so and open Add stock for it; otherwise open the link dialog
@@ -1204,9 +1255,23 @@ export function PosScreen({
           discount: Number(values.discount),
           paymentMethod: values.paymentMethod,
           paidAmount: paid,
-          customerName: values.customerName ?? "",
-          customerPhone: values.customerPhone ?? "",
+          customerName: dueNewCustomerReady
+            ? dueName.trim()
+            : (values.customerName ?? ""),
+          customerPhone: dueNewCustomerReady
+            ? duePhone.trim()
+            : (values.customerPhone ?? ""),
           customerId: values.customerId ?? null,
+          // New due customer typed at the counter: details ride
+          // with the queued sale; sync creates/reuses the Credit
+          // customer and links the sale before sending it.
+          newDueCustomer: dueNewCustomerReady
+            ? {
+                name: dueName.trim(),
+                phone: duePhone.trim(),
+                address: dueAddress.trim(),
+              }
+            : null,
           total,
           queuedAt: Date.now(),
         });
@@ -1223,6 +1288,10 @@ export function PosScreen({
         setIdempotencyKey(crypto.randomUUID());
         reset();
         setPickedCustomer(null);
+        setCustomerMode("walkin");
+        setDueName("");
+        setDuePhone("");
+        setDueAddress("");
         setCustomerQuery("");
         setCustomerResults([]);
         setReceivedStr("");
@@ -1230,15 +1299,43 @@ export function PosScreen({
       return;
     }
     startTransition(async () => {
+      // Due sale to a new customer: save (or reuse by phone) the
+      // Credit customer first, then ring the sale against them. If
+      // saving fails the sale does not go through — medicine must
+      // not leave on due with nobody owing it. A retry after a
+      // failed sale reuses the same customer by phone.
+      let customerId = values.customerId ?? "";
+      let customerName = values.customerName ?? "";
+      let customerPhone = values.customerPhone ?? "";
+      if (dueNewCustomerReady) {
+        const saved = await createOrReuseDueCustomerAction({
+          name: dueName.trim(),
+          phone: duePhone.trim(),
+          address: dueAddress.trim(),
+        });
+        if (!saved.ok) {
+          setError(saved.error);
+          return;
+        }
+        customerId = saved.customer.id;
+        customerName = saved.customer.name;
+        customerPhone = saved.customer.phone ?? duePhone.trim();
+        toast.success(
+          (saved.reused ? t.pos.dueCustomerReused : t.pos.dueCustomerSaved).replace(
+            "{name}",
+            saved.customer.name,
+          ),
+        );
+      }
       const formData = new FormData();
       formData.set("branchId", values.branchId);
       formData.set("items", JSON.stringify(values.items));
       formData.set("discount", String(values.discount));
       formData.set("paymentMethod", values.paymentMethod);
       formData.set("paidAmount", String(paid));
-      formData.set("customerName", values.customerName ?? "");
-      formData.set("customerPhone", values.customerPhone ?? "");
-      formData.set("customerId", values.customerId ?? "");
+      formData.set("customerName", customerName);
+      formData.set("customerPhone", customerPhone);
+      formData.set("customerId", customerId);
       formData.set("idempotencyKey", idempotencyKey);
       const result = await createSaleAction(formData);
       if (!result.ok) setError(result.error);
@@ -1301,16 +1398,6 @@ export function PosScreen({
                     </Link>
                   </Button>
                 ) : null}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
-                  onClick={() => setPrimaryOpen(true)}
-                >
-                  <Pill aria-hidden="true" />
-                  {t.pos.primaryMedicinesHeading}
-                </Button>
               </span>
             </div>
             <div className="flex gap-2">
@@ -1726,10 +1813,69 @@ export function PosScreen({
         <Card>
           <CardContent className="space-y-4 pt-6">
             <h2 className="text-sm font-medium">{t.pos.customer}</h2>
-            {pickedCustomer ? (
+            {/* Customer-type selector (owner, 2026-12-16): Walk-in
+                pays in full; Regular picks an existing customer;
+                Due picks one or takes name + phone + address for a
+                new Credit customer below. */}
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label={t.customers.customerType}>
+              {(
+                [
+                  ["walkin", t.pos.customerTypeWalkIn],
+                  ["regular", t.customers.typeRegular],
+                  ["due", t.pos.customerTypeDue],
+                ] as [PosCustomerMode, string][]
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={customerMode === mode}
+                  onClick={() => switchCustomerMode(mode)}
+                  className={
+                    customerMode === mode
+                      ? "rounded-xl border border-brand-800 bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 px-2 py-2 text-sm font-medium text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
+                      : "rounded-xl border border-brand-200 bg-white px-2 py-2 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950"
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {customerMode === "walkin" ? (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="pos-customer-name">{t.pos.customerName}</Label>
+                  <Input
+                    id="pos-customer-name"
+                    {...register("customerName")}
+                    autoComplete="off"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="pos-customer-phone">{t.pos.customerPhone}</Label>
+                  <Input
+                    id="pos-customer-phone"
+                    {...register("customerPhone")}
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+            ) : pickedCustomer ? (
               <div className="flex items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-sm shadow-sm">
-                <span>
-                  <span className="block font-medium">{pickedCustomer.name}</span>
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium">{pickedCustomer.name}</span>
+                    <Badge
+                      variant={
+                        pickedCustomer.customerType === "credit"
+                          ? "default"
+                          : "muted"
+                      }
+                    >
+                      {pickedCustomer.customerType === "credit"
+                        ? t.customers.typeCredit
+                        : t.customers.typeRegular}
+                    </Badge>
+                  </span>
                   <span className="block text-xs text-muted-foreground">
                     {pickedCustomer.phone ?? t.pos.walkIn}
                   </span>
@@ -1739,61 +1885,106 @@ export function PosScreen({
                 </Button>
               </div>
             ) : (
-              <div className="relative">
-                <Label htmlFor="pos-customer-search">{t.pos.pickCustomer}</Label>
-                <Input
-                  id="pos-customer-search"
-                  value={customerQuery}
-                  onChange={(e) => {
-                    setCustomerQuery(e.target.value);
-                    if (e.target.value.trim().length < 2) setCustomerResults([]);
-                  }}
-                  placeholder={t.pos.customerSearchPlaceholder}
-                  className="mt-1"
-                  autoComplete="off"
-                />
-                {customerResults.length > 0 ? (
-                  <ul className="absolute z-10 mt-1 w-full divide-y rounded-xl border border-brand-100 bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
-                    {customerResults.map((customer) => (
-                      <li key={customer.id}>
-                        <button
-                          type="button"
-                          onClick={() => pickCustomer(customer)}
-                          className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-50"
-                        >
-                          <span className="block font-medium">{customer.name}</span>
-                          {customer.phone ? (
-                            <span className="block text-xs text-muted-foreground">
-                              {customer.phone}
+              <>
+                <div className="relative">
+                  <Label htmlFor="pos-customer-search">
+                    {customerMode === "due"
+                      ? t.pos.pickCustomer
+                      : t.pos.regularPickHint}
+                  </Label>
+                  <Input
+                    id="pos-customer-search"
+                    value={customerQuery}
+                    onChange={(e) => {
+                      setCustomerQuery(e.target.value);
+                      if (e.target.value.trim().length < 2) setCustomerResults([]);
+                    }}
+                    placeholder={t.pos.customerSearchPlaceholder}
+                    className="mt-1"
+                    autoComplete="off"
+                  />
+                  {customerResults.length > 0 ? (
+                    <ul className="absolute z-10 mt-1 w-full divide-y rounded-xl border border-brand-100 bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
+                      {customerResults.map((customer) => (
+                        <li key={customer.id}>
+                          <button
+                            type="button"
+                            onClick={() => pickCustomer(customer)}
+                            className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-50"
+                          >
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium">{customer.name}</span>
+                              <Badge
+                                variant={
+                                  customer.customerType === "credit"
+                                    ? "default"
+                                    : "muted"
+                                }
+                              >
+                                {customer.customerType === "credit"
+                                  ? t.customers.typeCredit
+                                  : t.customers.typeRegular}
+                              </Badge>
                             </span>
-                          ) : null}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                            {customer.phone ? (
+                              <span className="block text-xs text-muted-foreground">
+                                {customer.phone}
+                              </span>
+                            ) : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+                {customerMode === "due" ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      {t.pos.dueNewCustomerHint}
+                    </p>
+                    <div>
+                      <Label htmlFor="pos-due-name">{t.pos.dueCustomerName}</Label>
+                      <Input
+                        id="pos-due-name"
+                        value={dueName}
+                        onChange={(e) => setDueName(e.target.value)}
+                        autoComplete="off"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="pos-due-phone">{t.pos.dueCustomerPhone}</Label>
+                      <Input
+                        id="pos-due-phone"
+                        value={duePhone}
+                        onChange={(e) => setDuePhone(e.target.value)}
+                        autoComplete="off"
+                        inputMode="tel"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="pos-due-address">{t.pos.dueCustomerAddress}</Label>
+                      <Input
+                        id="pos-due-address"
+                        value={dueAddress}
+                        onChange={(e) => setDueAddress(e.target.value)}
+                        autoComplete="off"
+                        className="mt-1"
+                      />
+                    </div>
+                    {(dueName.trim() !== "" ||
+                      duePhone.trim() !== "" ||
+                      dueAddress.trim() !== "") &&
+                    !dueCustomerDetailsValid(dueDetails) ? (
+                      <p className="text-sm text-destructive">
+                        {t.pos.dueFieldsRequired}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : null}
-              </div>
+              </>
             )}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label htmlFor="pos-customer-name">{t.pos.customerName}</Label>
-                <Input
-                  id="pos-customer-name"
-                  {...register("customerName")}
-                  autoComplete="off"
-                  disabled={pickedCustomer !== null}
-                />
-              </div>
-              <div>
-                <Label htmlFor="pos-customer-phone">{t.pos.customerPhone}</Label>
-                <Input
-                  id="pos-customer-phone"
-                  {...register("customerPhone")}
-                  autoComplete="off"
-                  disabled={pickedCustomer !== null}
-                />
-              </div>
-            </div>
             <div>
               <Label htmlFor="pos-branch">{t.inventory.branch}</Label>
               <select
@@ -1861,14 +2052,14 @@ export function PosScreen({
                 onChange={(e) => setReceivedStr(e.target.value)}
                 autoComplete="off"
               />
-              {pickedCustomer === null &&
+              {customerMode === "walkin" &&
               receivedStr !== "" &&
               received < total ? (
                 <p className="mt-1 text-sm text-destructive">{t.pos.receivedShort}</p>
               ) : paymentMethod !== "cash" && received > total ? (
                 <p className="mt-1 text-sm text-destructive">{t.pos.receivedOver}</p>
               ) : null}
-              {pickedCustomer === null ? (
+              {customerMode === "walkin" ? (
                 <p className="mt-1 text-sm text-muted-foreground">
                   {t.pos.dueSaleHint}
                 </p>
@@ -1888,7 +2079,7 @@ export function PosScreen({
                 <dt>{t.pos.totalToPay}</dt>
                 <dd>{formatBDT(total)}</dd>
               </div>
-              {pickedCustomer !== null ? (
+              {pickedCustomer !== null || dueNewCustomerReady ? (
                 <>
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">{t.pos.paidNow}</dt>
@@ -1896,7 +2087,8 @@ export function PosScreen({
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">
-                      {t.customers.due} · {pickedCustomer.name}
+                      {t.customers.due} ·{" "}
+                      {pickedCustomer?.name ?? dueName.trim()}
                     </dt>
                     <dd className="font-medium">{formatBDT(due)}</dd>
                   </div>

@@ -87,7 +87,7 @@ describe("Brand link home", () => {
       ),
       "utf8",
     );
-    expect(toggle).toContain("rounded-full bg-muted p-1");
+    expect(toggle).toContain("rounded-full bg-muted p-0.5");
     expect(toggle).not.toContain("sm:block");
     const accountMenu = readFileSync(
       path.resolve(

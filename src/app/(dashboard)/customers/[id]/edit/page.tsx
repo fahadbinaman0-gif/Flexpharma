@@ -37,6 +37,8 @@ export default async function EditCustomerPage({
               phone: customer.phone ?? "",
               address: customer.address ?? "",
               notes: customer.notes ?? "",
+              customerType:
+                customer.customer_type === "credit" ? "credit" : "regular",
             }}
           />
         </CardContent>

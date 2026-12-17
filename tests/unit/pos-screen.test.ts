@@ -37,9 +37,13 @@ describe("POS screen (R2 redesign)", () => {
     expect(posScreen).toContain("searchCustomersAction");
     expect(posScreen).toContain("pickedCustomer");
     expect(posScreen).toContain("t.customers.due");
-    // Walk-in sales still need full payment; a picked customer may
-    // pay part now.
-    expect(posScreen).toContain("received >= total || pickedCustomer !== null");
+    // Customer-type selector (2026-12-16): Walk-in still needs
+    // full payment; Regular needs a picked customer; Due needs a
+    // picked customer or valid name/phone/address for a new one.
+    expect(posScreen).toContain("switchCustomerMode");
+    expect(posScreen).toContain('customerMode === "walkin"');
+    expect(posScreen).toContain("dueNewCustomerReady");
+    expect(posScreen).toContain("createOrReuseDueCustomerAction");
   });
 
   it("adds a medicine on Enter — exact barcode first, else first match", () => {

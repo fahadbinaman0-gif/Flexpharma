@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileSpreadsheet, LayoutGrid, Plus } from "lucide-react";
+import { FileSpreadsheet, LayoutGrid, Pill, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { MedicineLiveSearch } from "@/components/medicines/medicine-live-search";
@@ -76,6 +76,14 @@ export default async function MedicinesPage({
                 <Link href="/medicines/import">
                   <FileSpreadsheet className="size-4" aria-hidden="true" />{" "}
                   {t.medicineImport.importButton}
+                </Link>
+              </Button>
+            ) : null}
+            {canManage ? (
+              <Button asChild variant="secondary">
+                <Link href="/pos?primary=1">
+                  <Pill className="size-4" aria-hidden="true" />{" "}
+                  {t.pos.primaryMedicinesHeading}
                 </Link>
               </Button>
             ) : null}

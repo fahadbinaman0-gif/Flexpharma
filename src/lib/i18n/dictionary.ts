@@ -43,6 +43,12 @@ const en = {
     settings: "Settings",
     directory: "Directory",
   },
+  navGroups: {
+    sell: "Sell",
+    stock: "Stock",
+    patients: "Patients",
+    manage: "Manage",
+  },
   common: {
     comingSoon: "Coming soon",
     phaseLabel: "Phase",
@@ -386,6 +392,12 @@ const en = {
     paymentsHistory: "Payment history",
     noPayments: "No payments for this customer yet.",
     backToCustomers: "Back to customers",
+    customerType: "Customer type",
+    typeRegular: "Regular",
+    typeCredit: "Credit (due)",
+    typeHint:
+      "Credit customers may take medicine now and pay later — the rest stays as their due. Walk-ins (no customer picked) always pay in full.",
+    filterAll: "All",
   },
   debtors: {
     title: "Outstanding dues",
@@ -1041,6 +1053,10 @@ const en = {
     phone: "Phone number",
     confirmPassword: "Confirm password",
     loginButton: "Log in",
+    continueWithGoogle: "Continue with Google",
+    orDivider: "or",
+    googleFailed:
+      "Google sign-in did not work. Try again, or log in with email.",
     brandPoint1: "Batch-wise stock with expiry alerts",
     brandPoint2: "Fast POS with FEFO pricing",
     brandPoint3: "Reports that keep sales, profit and expenses apart",
@@ -1321,13 +1337,24 @@ const en = {
     amountReceived: "Amount received now (৳)",
     change: "Change to give back",
     receivedShort:
-      "Received amount is less than the total — take the full amount, or pick a customer to sell on credit.",
+      "Received amount is less than the total — take the full amount, or choose Due above to sell on credit.",
     receivedOver:
       "Received amount cannot be more than the total for this payment method.",
-    dueSaleHint:
-      "Due (baki) sale? Pick a customer above, then enter what they pay now — the rest stays as their due. Walk-ins pay in full.",
+    dueSaleHint: "Due sale? Choose Due above.",
+    customerTypeWalkIn: "Walk-in",
+    customerTypeDue: "Due",
+    dueNewCustomerHint: "New customer? Fill in below.",
+    dueCustomerName: "Customer name",
+    dueCustomerPhone: "Phone number",
+    dueCustomerAddress: "Address",
+    dueFieldsRequired:
+      "Due sale needs the customer name, a valid phone number and address.",
+    dueCustomerSaved: "Due customer saved: {name}",
+    dueCustomerReused:
+      "This phone already belongs to {name} — the due is added to them.",
+    regularPickHint: "Pick the regular customer for this sale.",
     paidNow: "Paid now",
-    pickCustomer: "Pick a customer (for credit sales)",
+    pickCustomer: "Pick a customer",
     customerSearchPlaceholder: "Type a customer name or phone…",
     clearCustomer: "Clear",
     walkIn: "Walk-in",
@@ -1934,6 +1961,12 @@ const bn: Dictionary = {
     settings: "সেটিংস",
     directory: "নির্দেশিকা",
   },
+  navGroups: {
+    sell: "বিক্রি",
+    stock: "স্টক",
+    patients: "রোগী",
+    manage: "ব্যবস্থাপনা",
+  },
   common: {
     comingSoon: "শীঘ্রই আসছে",
     phaseLabel: "ফেজ",
@@ -2279,6 +2312,12 @@ const bn: Dictionary = {
     paymentsHistory: "পেমেন্টের ইতিহাস",
     noPayments: "এই কাস্টমারের এখনো কোনো পেমেন্ট নেই।",
     backToCustomers: "কাস্টমারদের তালিকায় ফিরুন",
+    customerType: "কাস্টমারের ধরন",
+    typeRegular: "নিয়মিত",
+    typeCredit: "বাকির কাস্টমার",
+    typeHint:
+      "বাকির কাস্টমার এখন ঔষধ নিয়ে পরে টাকা দিতে পারেন — বাকিটা তার বাকি হিসেবে থাকে। ওয়াক-ইন (কাস্টমার বাছাই করা হয়নি) সবসময় পুরো টাকা দেন।",
+    filterAll: "সবাই",
   },
   debtors: {
     title: "বাকির তালিকা",
@@ -2934,6 +2973,10 @@ const bn: Dictionary = {
     phone: "ফোন নম্বর",
     confirmPassword: "পাসওয়ার্ড নিশ্চিত করুন",
     loginButton: "লগ ইন",
+    continueWithGoogle: "Google দিয়ে চালিয়ে যান",
+    orDivider: "অথবা",
+    googleFailed:
+      "Google দিয়ে লগ ইন হয়নি। আবার চেষ্টা করুন, অথবা ইমেইল দিয়ে লগ ইন করুন।",
     brandPoint1: "ব্যাচভিত্তিক স্টক ও মেয়াদ সতর্কতা",
     brandPoint2: "FEFO দামে দ্রুত POS",
     brandPoint3: "বিক্রয়, লাভ ও খরচ আলাদা করে দেখানো রিপোর্ট",
@@ -3209,13 +3252,24 @@ const bn: Dictionary = {
     amountReceived: "এখন পাওয়া গেল (৳)",
     change: "ফেরত দিতে হবে",
     receivedShort:
-      "পাওয়া টাকা মোটের চেয়ে কম — পুরো টাকা নিন, অথবা বাকিতে বিক্রি করতে কাস্টমার বাছাই করুন।",
+      "পাওয়া টাকা মোটের চেয়ে কম — পুরো টাকা নিন, অথবা বাকিতে বিক্রি করতে উপরে বাকি বাছাই করুন।",
     receivedOver:
       "এই পেমেন্ট পদ্ধতিতে পাওয়া টাকা মোটের চেয়ে বেশি হতে পারবে না।",
-    dueSaleHint:
-      "বাকিতে বিক্রি? উপরে কাস্টমার বাছাই করুন, তারপর এখন যত টাকা পাচ্ছেন তা লিখুন — বাকিটা তার বাকি থাকবে। অপরিচিত ক্রেতাকে পুরো টাকা দিতে হয়।",
+    dueSaleHint: "বাকিতে বিক্রি? উপরে বাকি বাছুন।",
+    customerTypeWalkIn: "ওয়াক-ইন",
+    customerTypeDue: "বাকি",
+    dueNewCustomerHint: "নতুন কাস্টমার? নিচে লিখুন।",
+    dueCustomerName: "কাস্টমারের নাম",
+    dueCustomerPhone: "ফোন নম্বর",
+    dueCustomerAddress: "ঠিকানা",
+    dueFieldsRequired:
+      "বাকিতে বিক্রি করতে কাস্টমারের নাম, সঠিক ফোন নম্বর ও ঠিকানা লাগবে।",
+    dueCustomerSaved: "বাকির কাস্টমার সেভ হয়েছে: {name}",
+    dueCustomerReused:
+      "এই ফোন নম্বরটি {name}-এর — বাকিটা তার নামেই যোগ হবে।",
+    regularPickHint: "এই বিক্রির জন্য নিয়মিত কাস্টমার বাছাই করুন।",
     paidNow: "এখন পরিশোধ",
-    pickCustomer: "কাস্টমার বাছাই করুন (বাকিতে বিক্রির জন্য)",
+    pickCustomer: "কাস্টমার বাছাই করুন",
     customerSearchPlaceholder: "কাস্টমারের নাম বা ফোন লিখুন…",
     clearCustomer: "সরান",
     walkIn: "অপরিচিত",

@@ -44,6 +44,9 @@ export function TopBar({
         <Menu className="size-5" aria-hidden="true" />
       </button>
 
+      {/* No online/offline badge in the header (owner, 2026-12-16):
+          it sits top-left of the page content instead (app shell),
+          and the profile circle is the far-right end here. */}
       <Link
         href="/dashboard"
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md"

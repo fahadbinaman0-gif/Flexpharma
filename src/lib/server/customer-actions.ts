@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   customerSchema,
+  dueCustomerSchema,
   duePaymentSchema,
 } from "@/lib/validation/customers";
 import {
@@ -22,6 +23,7 @@ import {
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import type { ActionResult } from "@/lib/server/auth-actions";
 import type { CustomerRow } from "@/lib/supabase/database.types";
+import { customerTypeOf, sameBdPhone, type CustomerType } from "@/lib/customers";
 
 /**
  * Phase 16 Server Actions: customers.
@@ -44,6 +46,16 @@ function safeDbError(message: string | undefined, fallback: string): string {
   return message;
 }
 
+/**
+ * Before migration 0048 is applied the customer_type column does not
+ * exist yet; saving must still work (the type simply is not stored
+ * until the migration lands). Detect that one error and retry
+ * without the column.
+ */
+function isMissingCustomerTypeColumn(message: string | undefined): boolean {
+  return Boolean(message && message.includes("customer_type"));
+}
+
 export async function createCustomerAction(
   formData: FormData,
 ): Promise<ActionResult> {
@@ -54,22 +66,31 @@ export async function createCustomerAction(
     phone: formData.get("phone"),
     address: formData.get("address"),
     notes: formData.get("notes"),
+    customerType: formData.get("customerType") ?? "regular",
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the form — some details are missing or invalid." };
   }
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const insertRow = {
+    organization_id: ctx.organization.id,
+    name: parsed.data.name,
+    phone: parsed.data.phone ?? null,
+    address: parsed.data.address ?? null,
+    notes: parsed.data.notes ?? null,
+  };
+  let { data, error } = await supabase
     .from("customers")
-    .insert({
-      organization_id: ctx.organization.id,
-      name: parsed.data.name,
-      phone: parsed.data.phone ?? null,
-      address: parsed.data.address ?? null,
-      notes: parsed.data.notes ?? null,
-    })
+    .insert({ ...insertRow, customer_type: parsed.data.customerType })
     .select("id")
     .single();
+  if (error && isMissingCustomerTypeColumn(error.message)) {
+    ({ data, error } = await supabase
+      .from("customers")
+      .insert(insertRow)
+      .select("id")
+      .single());
+  }
   if (error || !data) {
     return {
       ok: false,
@@ -95,21 +116,30 @@ export async function updateCustomerAction(
     phone: formData.get("phone"),
     address: formData.get("address"),
     notes: formData.get("notes"),
+    customerType: formData.get("customerType") ?? "regular",
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the form — some details are missing or invalid." };
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const updateRow = {
+    name: parsed.data.name,
+    phone: parsed.data.phone ?? null,
+    address: parsed.data.address ?? null,
+    notes: parsed.data.notes ?? null,
+  };
+  let { error } = await supabase
     .from("customers")
-    .update({
-      name: parsed.data.name,
-      phone: parsed.data.phone ?? null,
-      address: parsed.data.address ?? null,
-      notes: parsed.data.notes ?? null,
-    })
+    .update({ ...updateRow, customer_type: parsed.data.customerType })
     .eq("id", customerId)
     .eq("organization_id", ctx.organization.id);
+  if (error && isMissingCustomerTypeColumn(error.message)) {
+    ({ error } = await supabase
+      .from("customers")
+      .update(updateRow)
+      .eq("id", customerId)
+      .eq("organization_id", ctx.organization.id));
+  }
   if (error) {
     return {
       ok: false,
@@ -163,13 +193,22 @@ export async function deactivateCustomerFormAction(
  * rows, no redirect — the POS screen calls it while the cashier types.
  * Any active member may search (staff sell at the counter too).
  */
+export type PickedCustomerRow = Pick<CustomerRow, "id" | "name" | "phone"> & {
+  customerType: CustomerType;
+};
+
 export async function searchCustomersAction(
   term: string,
-): Promise<Pick<CustomerRow, "id" | "name" | "phone">[]> {
+): Promise<PickedCustomerRow[]> {
   if (!isSupabaseConfigured()) return [];
   await requireMembership();
   const rows = await searchCustomers(term);
-  return rows.map((row) => ({ id: row.id, name: row.name, phone: row.phone }));
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    customerType: customerTypeOf(row),
+  }));
 }
 
 /**
@@ -179,12 +218,17 @@ export async function searchCustomersAction(
  * rows, no redirect — same shape as the picker search returns.
  */
 export async function getOfflineCustomersAction(): Promise<
-  Pick<CustomerRow, "id" | "name" | "phone">[]
+  PickedCustomerRow[]
 > {
   if (!isSupabaseConfigured()) return [];
   await requireMembership();
   const rows = await listCustomers();
-  return rows.map((row) => ({ id: row.id, name: row.name, phone: row.phone }));
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    customerType: customerTypeOf(row),
+  }));
 }
 
 /**
@@ -232,4 +276,140 @@ export async function recordDuePaymentAction(
     revalidatePath(`/customers/${sale.customer_id}`);
   }
   redirectWithToast(`/sales/${parsed.data.saleId}`);
+}
+
+export type DueCustomerResult =
+  | {
+      ok: true;
+      customer: PickedCustomerRow;
+      /** True when an existing customer with this phone was reused. */
+      reused: boolean;
+    }
+  | { ok: false; error: string };
+
+/**
+ * POS Due sale with a new customer (owner, 2026-12-16): the counter
+ * types name + phone + address under the Due selector and the
+ * customer is saved as Credit when the sale completes. Same phone
+ * already in this pharmacy → that customer is reused (type set to
+ * Credit, address refreshed, reactivated if needed) instead of a
+ * duplicate. Permission and RLS are the same as creating a customer
+ * from the Customers page (customers.manage, owner/manager insert
+ * policy); organization always comes from the membership.
+ */
+export async function createOrReuseDueCustomerAction(input: {
+  name: string;
+  phone: string;
+  address: string;
+}): Promise<DueCustomerResult> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error:
+        "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    };
+  }
+  let ctx;
+  try {
+    ctx = await requirePermission("customers.manage");
+    await requireUsableSubscription();
+  } catch {
+    return {
+      ok: false,
+      error:
+        "You cannot add a new due customer — ask the owner, or pick an existing customer.",
+    };
+  }
+  const parsed = dueCustomerSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Due sale needs the customer name, a valid phone and address.",
+    };
+  }
+  const supabase = await createClient();
+  // Phone is free text in the table, so match on the last 9 digits
+  // loosely, then confirm with sameBdPhone in code.
+  const digits = parsed.data.phone.replace(/\D/g, "");
+  const tail = digits.slice(-9);
+  const { data: candidates } = await supabase
+    .from("customers")
+    .select("*")
+    .eq("organization_id", ctx.organization.id)
+    .ilike("phone", `%${tail}%`)
+    .limit(25);
+  const existing = (candidates ?? []).find((row) =>
+    sameBdPhone(row.phone, parsed.data.phone),
+  );
+  if (existing) {
+    const updateRow = {
+      address: parsed.data.address,
+      is_active: true,
+    };
+    let { error } = await supabase
+      .from("customers")
+      .update({ ...updateRow, customer_type: "credit" })
+      .eq("id", existing.id)
+      .eq("organization_id", ctx.organization.id);
+    if (error && isMissingCustomerTypeColumn(error.message)) {
+      ({ error } = await supabase
+        .from("customers")
+        .update(updateRow)
+        .eq("id", existing.id)
+        .eq("organization_id", ctx.organization.id));
+    }
+    if (error) {
+      return {
+        ok: false,
+        error: safeDbError(error.message, "Could not save the customer."),
+      };
+    }
+    revalidatePath("/customers");
+    return {
+      ok: true,
+      reused: true,
+      customer: {
+        id: existing.id,
+        name: existing.name,
+        phone: existing.phone,
+        customerType: "credit",
+      },
+    };
+  }
+  const insertRow = {
+    organization_id: ctx.organization.id,
+    name: parsed.data.name,
+    phone: parsed.data.phone,
+    address: parsed.data.address,
+    notes: null,
+  };
+  let { data, error } = await supabase
+    .from("customers")
+    .insert({ ...insertRow, customer_type: "credit" })
+    .select("id, name, phone")
+    .single();
+  if (error && isMissingCustomerTypeColumn(error.message)) {
+    ({ data, error } = await supabase
+      .from("customers")
+      .insert(insertRow)
+      .select("id, name, phone")
+      .single());
+  }
+  if (error || !data) {
+    return {
+      ok: false,
+      error: safeDbError(error?.message, "Could not save the customer."),
+    };
+  }
+  revalidatePath("/customers");
+  return {
+    ok: true,
+    reused: false,
+    customer: {
+      id: data.id,
+      name: data.name,
+      phone: data.phone,
+      customerType: "credit",
+    },
+  };
 }

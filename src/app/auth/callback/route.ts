@@ -47,13 +47,33 @@ export async function GET(request: NextRequest) {
     } else {
       const code = requestUrl.searchParams.get("code");
       if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        const { data, error } =
+          await supabase.auth.exchangeCodeForSession(code);
         if (!error) {
           // An invited staff member accepts the invite through this link:
           // activate their 'invited' membership now, so the dashboard
           // (which requires an active membership) lets them in. Best
           // effort — a failure here just means the login path retries it.
           await supabase.rpc("activate_invited_membership");
+          // Google sign-in (2026-12-16): an existing user goes to the
+          // dashboard; a brand-new Google user has no pharmacy yet, so
+          // send them to onboarding to create it (same as email
+          // registration). Membership is looked up by user id, so an
+          // email account linked to the same Google identity lands in
+          // its existing pharmacy.
+          if (next === "/dashboard" && data.user) {
+            const { data: memberships } = await supabase
+              .from("memberships")
+              .select("id")
+              .eq("user_id", data.user.id)
+              .eq("status", "active")
+              .limit(1);
+            if (!memberships || memberships.length === 0) {
+              return NextResponse.redirect(
+                new URL("/create-pharmacy", request.url),
+              );
+            }
+          }
           return NextResponse.redirect(new URL(next, request.url));
         }
       }

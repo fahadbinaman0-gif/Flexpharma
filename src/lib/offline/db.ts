@@ -41,6 +41,13 @@ export type QueuedSale = {
   customerName: string;
   customerPhone: string;
   customerId: string | null;
+  /**
+   * Due sale to a brand-new customer taken offline (2026-12-16):
+   * name/phone/address typed at the counter. At sync the customer
+   * is created (or reused by phone) as Credit and linked, before
+   * the sale itself is sent. Absent on older queued rows.
+   */
+  newDueCustomer?: { name: string; phone: string; address: string } | null;
   /** Client-computed total, display only. */
   total: number;
   queuedAt: number;
@@ -54,6 +61,8 @@ export type CachedCustomer = {
   id: string;
   name: string;
   phone: string | null;
+  /** Absent in snapshots cached before customer types existed. */
+  customerType?: "regular" | "credit";
 };
 
 type OfflineSchema = {
@@ -173,6 +182,10 @@ export async function updateQueuedSale(
       | "items"
       | "total"
       | "paidAmount"
+      | "customerId"
+      | "customerName"
+      | "customerPhone"
+      | "newDueCustomer"
     >
   >,
 ): Promise<void> {

@@ -299,8 +299,10 @@ describe("debtors navigation", () => {
     expect(item).toBeDefined();
     expect(item!.labelKey).toBe("debtors");
     expect(item!.permission).toBe("customers.manage");
-    // Right after Customers, where the owner looks for it.
+    // In the Sell section right after Sales (owner, 2026-12-16:
+    // sidebar separated into Sell / Stock / Patients / Manage).
+    expect(item!.group).toBe("sell");
     const hrefs = NAV_ITEMS.map((nav) => nav.href);
-    expect(hrefs.indexOf("/debtors")).toBe(hrefs.indexOf("/customers") + 1);
+    expect(hrefs.indexOf("/debtors")).toBe(hrefs.indexOf("/sales") + 1);
   });
 });

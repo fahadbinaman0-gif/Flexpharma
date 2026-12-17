@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { NAV_ITEMS } from "@/lib/navigation";
+import { NAV_GROUPS, NAV_ITEMS, type NavItem } from "@/lib/navigation";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
@@ -62,46 +62,76 @@ function NavLinks({
   const pathname = usePathname();
   const { t } = useLanguage();
 
+  const visible = NAV_ITEMS.filter(
+    (item) =>
+      !item.permission ||
+      !allowedPermissions ||
+      allowedPermissions.includes(item.permission),
+  );
+
+  const renderItem = (item: NavItem) => {
+    // Longest match wins: /pos/shifts also starts with /pos, but
+    // only the Shift entry should light up there.
+    const matches = (href: string) =>
+      pathname === href || pathname.startsWith(`${href}/`);
+    const active =
+      matches(item.href) &&
+      !visible.some(
+        (other) =>
+          other.href.length > item.href.length && matches(other.href),
+      );
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        // The title is the only label in the collapsed rail.
+        title={collapsed ? t.nav[item.labelKey] : undefined}
+        className={cn(
+          "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+          collapsed && "justify-center px-0",
+          active
+            ? "bg-brand-100 text-brand-900 dark:text-brand-300"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        )}
+      >
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        {collapsed ? null : (
+          <span className="flex-1">{t.nav[item.labelKey]}</span>
+        )}
+      </Link>
+    );
+  };
+
   return (
     <nav aria-label="Primary" className="flex flex-col gap-1 px-3">
-      {NAV_ITEMS.filter(
-        (item) =>
-          !item.permission ||
-          !allowedPermissions ||
-          allowedPermissions.includes(item.permission),
-      ).map((item, _index, visible) => {
-        // Longest match wins: /pos/shifts also starts with /pos, but
-        // only the Shift entry should light up there.
-        const matches = (href: string) =>
-          pathname === href || pathname.startsWith(`${href}/`);
-        const active =
-          matches(item.href) &&
-          !visible.some(
-            (other) =>
-              other.href.length > item.href.length && matches(other.href),
-          );
-        const Icon = item.icon;
+      {/* Ungrouped items (Dashboard) sit above the sections. */}
+      {visible.filter((item) => !item.group).map(renderItem)}
+      {NAV_GROUPS.map((group) => {
+        const items = visible.filter((item) => item.group === group);
+        // A heading shows only when the role can see something in it.
+        if (items.length === 0) return null;
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            // The title is the only label in the collapsed rail.
-            title={collapsed ? t.nav[item.labelKey] : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-              collapsed && "justify-center px-0",
-              active
-                ? "bg-brand-100 text-brand-900 dark:text-brand-300"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          <div key={group} className="flex flex-col gap-1">
+            {collapsed ? (
+              // Icon rail: no room for the word, so the section
+              // break is a divider line (name kept for screen
+              // readers and hover).
+              <div
+                role="separator"
+                aria-label={t.navGroups[group]}
+                title={t.navGroups[group]}
+                className="mx-2 my-2 border-t"
+              />
+            ) : (
+              <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {t.navGroups[group]}
+              </p>
             )}
-          >
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
-            {collapsed ? null : (
-              <span className="flex-1">{t.nav[item.labelKey]}</span>
-            )}
-          </Link>
+            {items.map(renderItem)}
+          </div>
         );
       })}
     </nav>

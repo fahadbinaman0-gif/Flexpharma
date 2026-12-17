@@ -28,14 +28,42 @@ const positiveMoneyAmount = z
     message: "Use at most 2 decimal places",
   });
 
+export const customerTypeSchema = z.enum(["regular", "credit"]);
+
 export const customerSchema = z.object({
   name: z.string().trim().min(1, "Enter the customer name").max(200),
   phone: optionalText(30),
   address: optionalText(500),
   notes: optionalText(1000),
+  customerType: customerTypeSchema.default("regular"),
 });
 
 export type CustomerFormValues = z.input<typeof customerSchema>;
+
+/**
+ * POS Due sale with a new customer (owner, 2026-12-16): name, phone
+ * and address are all required before medicine leaves on credit.
+ */
+export const dueCustomerSchema = z.object({
+  name: z.string().trim().min(1, "Enter the customer name").max(200),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Enter the customer phone")
+    .max(30)
+    .refine((value) => {
+      const digits = value.replace(/\D/g, "");
+      const local = digits.startsWith("880")
+        ? `0${digits.slice(3)}`
+        : digits.startsWith("1")
+          ? `0${digits}`
+          : digits;
+      return /^01[3-9]\d{8}$/.test(local);
+    }, "Enter a valid mobile number"),
+  address: z.string().trim().min(1, "Enter the customer address").max(500),
+});
+
+export type DueCustomerValues = z.infer<typeof dueCustomerSchema>;
 
 export const duePaymentSchema = z.object({
   saleId: z.string().uuid("Choose a sale"),

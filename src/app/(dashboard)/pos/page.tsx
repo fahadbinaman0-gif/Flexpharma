@@ -23,7 +23,12 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * picked customer may pay part now and owe the rest. Totals are
  * shown for the counter and recomputed by the database at the sale.
  */
-export default async function PosPage() {
+export default async function PosPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ primary?: string }>;
+}) {
+  const params = (await searchParams) ?? {};
   // Cost visibility (Feature 8): only the Owner's payload carries
   // the FEFO batch purchase prices — everyone else gets the list
   // with the cost stripped server-side, so the below-cost warning
@@ -138,6 +143,7 @@ export default async function PosPage() {
         canEditPrices={canEditPrices}
         canAddStock={canAddStock}
         canViewCost={canViewCost}
+        initialPrimaryOpen={params.primary === "1"}
       />
     </div>
   );

@@ -4,7 +4,6 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { LogOut, Settings, UserRound } from "lucide-react";
-import { ConnectionBadge } from "@/components/layout/connection-badge";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { signOutAction } from "@/lib/server/auth-actions";
 
@@ -17,8 +16,9 @@ import { signOutAction } from "@/lib/server/auth-actions";
  * (red). Profile/Settings only appear when the caller passes an
  * href: Settings is Owner-only, so Managers and Staff (who have no
  * profile page either — every settings page sits behind the same
- * Owner-only layout) get Sign out only, never a dead link. The
- * connection badge sits beside the circle. Sign out also stays in
+ * Owner-only layout) get Sign out only, never a dead link. The connection badge
+ * moved to the left of the header (owner, 2026-12-16) so the
+ * profile circle is the far-right end. Sign out also stays in
  * the Settings hub (Owner) and the sidebar (Manager/Staff).
  */
 export function AccountMenu({
@@ -144,7 +144,6 @@ export function AccountMenu({
           </>
         ) : null}
       </span>
-      <ConnectionBadge />
     </div>
   );
 }

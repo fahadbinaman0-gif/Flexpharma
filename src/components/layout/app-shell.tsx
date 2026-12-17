@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/topbar";
+import { ConnectionBadge } from "@/components/layout/connection-badge";
 import { cn } from "@/lib/utils";
 import type { Permission } from "@/lib/server/permissions";
 
@@ -112,7 +113,13 @@ export function AppShell({
             allowedPermissions={allowedPermissions}
           />
         </div>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:px-0 print:py-0 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-6 pt-4 print:max-w-none print:px-0 print:py-0 sm:px-6">
+          {/* Online/offline pill top-left of the page, above the
+              title (owner marked this spot, 2026-12-16). Same slim
+              row on every page; never printed. */}
+          <div className="mb-3 flex print:hidden">
+            <ConnectionBadge />
+          </div>
           {children}
         </main>
         <footer className="border-t bg-background px-4 py-4 text-center text-xs text-muted-foreground print:hidden sm:px-6">

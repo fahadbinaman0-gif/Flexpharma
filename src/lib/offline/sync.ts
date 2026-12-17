@@ -8,7 +8,10 @@ import {
   type CachedCustomer,
   type QueuedSale,
 } from "@/lib/offline/db";
-import { getOfflineCustomersAction } from "@/lib/server/customer-actions";
+import {
+  createOrReuseDueCustomerAction,
+  getOfflineCustomersAction,
+} from "@/lib/server/customer-actions";
 import {
   getSellablePricesAction,
   syncOfflineSaleAction,
@@ -183,6 +186,38 @@ export async function syncQueuedSales(): Promise<SyncSummary> {
       }
     }
     try {
+      // Due sale to a new customer queued offline: create (or reuse
+      // by phone) the Credit customer first and link the sale to
+      // them, so the due lands on a real customer record. The link
+      // is persisted before the sale sends — a retry after a flaky
+      // connection reuses it instead of creating anyone twice.
+      if (rowToSend.newDueCustomer && !rowToSend.customerId) {
+        const created = await withTimeout(
+          createOrReuseDueCustomerAction(rowToSend.newDueCustomer),
+          60000,
+        );
+        if (!created.ok) {
+          await updateQueuedSale(row.idempotencyKey, {
+            status: "failed",
+            error: created.error,
+          });
+          summary.failed += 1;
+          continue;
+        }
+        await updateQueuedSale(row.idempotencyKey, {
+          customerId: created.customer.id,
+          customerName: created.customer.name,
+          customerPhone: created.customer.phone ?? rowToSend.customerPhone,
+          newDueCustomer: null,
+        });
+        rowToSend = {
+          ...rowToSend,
+          customerId: created.customer.id,
+          customerName: created.customer.name,
+          customerPhone: created.customer.phone ?? rowToSend.customerPhone,
+          newDueCustomer: null,
+        };
+      }
       // 60 seconds is enough for a cold start plus the sale; longer
       // than that the call is treated as failed, so the row comes
       // back to "failed" with Retry instead of sitting on

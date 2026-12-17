@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { registerSchema, type RegisterFormValues } from "@/lib/validation/auth";
 import { signUpAction } from "@/lib/server/auth-actions";
@@ -107,6 +108,8 @@ export default function RegisterPage() {
             <p>{notice}</p>
           </div>
         ) : null}
+
+        <GoogleAuthButton onError={setError} />
 
         <form
           onSubmit={handleSubmit(onSubmit)}

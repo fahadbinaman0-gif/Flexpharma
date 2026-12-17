@@ -197,6 +197,8 @@ export type CustomerRow = {
   phone: string | null;
   address: string | null;
   notes: string | null;
+  /** 'regular' | 'credit' (migration 0048); absent before it applies. */
+  customer_type?: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -730,10 +732,16 @@ export type Database = {
         Row: CustomerRow;
         Insert: Pick<CustomerRow, "organization_id" | "name"> &
           Partial<
-            Pick<CustomerRow, "phone" | "address" | "notes" | "is_active">
+            Pick<
+              CustomerRow,
+              "phone" | "address" | "notes" | "is_active" | "customer_type"
+            >
           >;
         Update: Partial<
-          Pick<CustomerRow, "name" | "phone" | "address" | "notes" | "is_active">
+          Pick<
+            CustomerRow,
+            "name" | "phone" | "address" | "notes" | "is_active" | "customer_type"
+          >
         >;
         Relationships: [
           {
