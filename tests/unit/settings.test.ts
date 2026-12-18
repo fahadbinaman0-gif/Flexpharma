@@ -451,7 +451,10 @@ describe("Settings — actions and page", () => {
     );
     expect(settingsPage).toContain("signOutAction");
     expect(settingsPage).toContain("<form");
-    expect(settingsPage).toContain("logoutDescription");
+    // Compact professional rows (owner 2026-12-17): no description
+    // lines on the Settings hub — icon + title + chevron only.
+    expect(settingsPage).not.toContain("logoutDescription");
+    expect(settingsPage).not.toContain("item.description");
     const adminLayout = readFileSync(
       path.resolve(__dirname, "../../src/app/(admin)/layout.tsx"),
       "utf8",
@@ -527,11 +530,12 @@ describe("Settings — actions and page", () => {
       ),
       "utf8",
     );
-    // A rounded pill with both languages always visible — বাংলা
-    // and EN — the active one a dark filled pill. The E-over-B
-    // mark left this toggle (it stays in the Settings hub card).
+    // A rounded pill with both languages always visible — EN and
+    // BN only, smaller (owner, 2026-12-17) — the active one a dark
+    // filled pill. The E-over-B mark left this toggle (it stays in
+    // the Settings hub card).
     expect(toggle).toContain("rounded-full bg-muted p-0.5");
-    expect(toggle).toContain("rounded-full px-2 py-0.5");
+    expect(toggle).toContain("rounded-full px-1.5 py-0.5");
     expect(toggle).toContain('"bg-foreground text-background"');
     expect(toggle).toContain("aria-pressed");
     expect(toggle).not.toContain("LanguageMark");
@@ -568,7 +572,7 @@ describe("Settings — actions and page", () => {
     expect(subPage("profile")).toContain("PharmacyProfileForm");
     expect(subPage("account")).toContain("AccountForm");
     expect(subPage("password")).toContain("ChangePasswordForm");
-    expect(subPage("preferences")).toContain("LanguageToggle");
+    expect(subPage("preferences")).toContain("PreferencesOptions");
     expect(subPage("subscription")).toContain("SubscriptionSection");
     expect(subPage("manage")).toContain('href: "/branches"');
     expect(subPage("manage")).toContain('href: "/staff"');

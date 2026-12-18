@@ -28,7 +28,6 @@ export default async function SettingsAccountPage() {
       <BackToSettingsLink />
       <PageHeader
         title={t.pages.settings.accountTitle}
-        description={t.pages.settings.accountDescription}
       />
       <Card>
         <CardContent className="pt-6">

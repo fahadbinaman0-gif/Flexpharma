@@ -68,7 +68,14 @@ describe("Brand link home", () => {
     // and the user said the header looked empty without it
     // (2026-12-04) — the name alone is not enough. The compact
     // language pill and the tighter spacing make room for both.
-    expect(topBar).toContain("size-8 shrink-0 rounded-md sm:size-9");
+    // max-w-none + object-contain and a shrink-0 link: with the bell
+    // added, a flex-1 min-w-0 link got narrower than the mark on a
+    // 360px phone and img max-width:100% squeezed the logo thin
+    // while its height stayed 32px (owner screenshot 2026-12-17).
+    expect(topBar).toContain(
+      "size-8 max-w-none shrink-0 rounded-md object-contain sm:size-9",
+    );
+    expect(topBar).toContain("mr-auto flex shrink-0 items-center");
     expect(topBar).toContain("min-h-16");
   });
 
@@ -78,7 +85,7 @@ describe("Brand link home", () => {
     // phone. The pill shows both languages on every width (user,
     // 2026-12-09, sample) — the old one-button-on-phones rule is
     // gone, and the profile is a circle, not a name chip.
-    expect(topBar).toContain("gap-2 border-b");
+    expect(topBar).toContain("gap-1 border-b");
     expect(topBar).toContain("px-3 py-2");
     const toggle = readFileSync(
       path.resolve(

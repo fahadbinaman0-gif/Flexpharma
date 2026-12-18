@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+/**
+ * Professional compact hub cards app-wide (owner, 2026-12-17):
+ * navigation/menu cards are icon + title + chevron rows with no
+ * description paragraphs, all through the one HubLinkCard.
+ */
+const read = (rel: string) =>
+  readFileSync(path.resolve(__dirname, "../..", rel), "utf8");
+
+describe("Hub cards — compact professional rows", () => {
+  it("the shared row is icon + title + chevron, no description", () => {
+    const card = read("src/components/layout/hub-link-card.tsx");
+    expect(card).toContain("ChevronRight");
+    expect(card).toContain("size-10");
+    expect(card).not.toContain("description:");
+  });
+
+  it("Settings, Manage, Reports and Directory use the shared row", () => {
+    for (const page of [
+      "src/app/(dashboard)/settings/page.tsx",
+      "src/app/(dashboard)/settings/manage/page.tsx",
+      "src/app/(dashboard)/reports/page.tsx",
+      "src/app/(dashboard)/directory/page.tsx",
+    ]) {
+      expect(read(page)).toContain("HubLinkCard");
+    }
+  });
+
+  it("Manage and Reports cards carry no description/body text", () => {
+    const manage = read("src/app/(dashboard)/settings/manage/page.tsx");
+    expect(manage).not.toContain("description:");
+    expect(manage).not.toContain("link.description");
+    expect(manage).toContain('href: "/branches"');
+    expect(manage).toContain('href: "/staff"');
+    expect(manage).toContain('href: "/medicines"');
+    const reports = read("src/app/(dashboard)/reports/page.tsx");
+    expect(reports).not.toContain("link.body");
+    expect(reports).not.toContain(".body,");
+    // Profit link stays Owner-only (cost.view).
+    expect(reports).toContain("canViewCost");
+  });
+
+  it("setup choices show no hint paragraphs", () => {
+    const setup = read("src/app/(dashboard)/setup/page.tsx");
+    expect(setup).not.toContain("catalogueHint");
+    expect(setup).not.toContain("shelfHint");
+    expect(setup).not.toContain("excelHint");
+    expect(setup).not.toContain("shelvesHint");
+    const dismiss = read("src/components/setup/dismiss-welcome-button.tsx");
+    expect(dismiss).not.toContain("lookAroundHint");
+  });
+});

@@ -19,7 +19,6 @@ export default async function SettingsInvoicePage() {
       <BackToSettingsLink />
       <PageHeader
         title={t.invoiceSettings.title}
-        description={t.invoiceSettings.description}
       />
       <InvoiceSettingsForm
         initial={resolveInvoiceSettings(organization.invoice_settings)}

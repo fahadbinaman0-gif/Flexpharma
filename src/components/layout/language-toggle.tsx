@@ -39,8 +39,9 @@ export function LanguageToggle() {
             router.refresh();
           }}
           aria-pressed={locale === item.code}
+          aria-label={item.label}
           className={cn(
-            "rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4 transition-colors",
+            "rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-4 transition-colors",
             locale === item.code
               ? "bg-foreground text-background"
               : "text-muted-foreground hover:text-foreground",

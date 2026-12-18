@@ -79,7 +79,7 @@ export default async function PublicLayout({
               alt="Flexpharma logo"
               width={36}
               height={36}
-              className="size-8 shrink-0 rounded-lg sm:size-9"
+              className="size-8 max-w-none shrink-0 rounded-lg object-contain sm:size-9"
             />
             <span className="leading-tight">
               <span className="block text-sm font-bold tracking-tight whitespace-nowrap sm:text-[15px]">

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { HubLinkCard } from "@/components/layout/hub-link-card";
 import {
   getExpiry,
   getLowStock,
@@ -61,7 +62,6 @@ export default async function ReportsPage() {
     {
       href: "/reports/sales",
       title: t.reports.links.sales.title,
-      body: t.reports.links.sales.body,
       icon: Receipt,
     },
     ...(canViewCost
@@ -69,7 +69,6 @@ export default async function ReportsPage() {
           {
             href: "/reports/profit",
             title: t.reports.links.profit.title,
-            body: t.reports.links.profit.body,
             icon: TrendingUp,
           },
         ]
@@ -77,39 +76,32 @@ export default async function ReportsPage() {
     {
       href: "/reports/purchases",
       title: t.reports.links.purchases.title,
-      body: t.reports.links.purchases.body,
       icon: ShoppingBag,
     },
     {
       href: "/reports/stock",
       title: t.reports.links.stock.title,
-      body: t.reports.links.stock.body,
       icon: Boxes,
     },
     {
       href: "/reports/expiry",
       title: t.reports.links.expiry.title,
-      body: t.reports.links.expiry.body,
       icon: CalendarClock,
     },
     {
       href: "/reports/suppliers",
       title: t.reports.links.suppliers.title,
-      body: t.reports.links.suppliers.body,
       icon: Truck,
     },
   ];
 
   return (
     <div>
-      <PageHeader
-        title={t.pages.reports.title}
-        description={t.pages.reports.description}
-      />
+      <PageHeader title={t.pages.reports.title} />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">
               {t.dashboard.salesToday}
             </p>
@@ -130,7 +122,7 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">
               {t.dashboard.salesThisMonth}
             </p>
@@ -146,7 +138,7 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">
               {t.dashboard.expiring30}
             </p>
@@ -164,7 +156,7 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">
               {t.reports.supplierOutstanding}
             </p>
@@ -183,7 +175,7 @@ export default async function ReportsPage() {
 
       {lowStock.length > 0 ? (
         <Card className="mb-4">
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="mb-3 text-sm font-medium">
               {t.reports.lowestStockNow}
             </p>
@@ -206,20 +198,12 @@ export default async function ReportsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {links.map((link) => (
-          <Link key={link.href} href={link.href}>
-            <Card className="h-full transition-colors hover:border-primary">
-              <CardContent className="pt-6">
-                <link.icon
-                  className="mb-3 size-5 text-brand-700"
-                  aria-hidden="true"
-                />
-                <p className="font-medium">{link.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {link.body}
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
+          <HubLinkCard
+            key={link.href}
+            href={link.href}
+            icon={link.icon}
+            title={link.title}
+          />
         ))}
       </div>
     </div>

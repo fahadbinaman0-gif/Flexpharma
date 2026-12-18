@@ -147,6 +147,10 @@ export function ShelfDetail({
     });
   };
 
+  const selectedCount = selections.filter(
+    (selection) => selection.ticked,
+  ).length;
+
   const reasonText = (reason: ShelfItemReason): string | null => {
     if (reason === "notTicked" || reason === "alreadyStocked") return null;
     return s.reasons[reason];
@@ -372,14 +376,21 @@ export function ShelfDetail({
         })}
       </ul>
 
-      <Button
-        type="button"
-        onClick={onSave}
-        disabled={isPending}
-        className="w-full sm:w-auto"
-      >
-        {isPending ? s.saving : s.saveShelf}
-      </Button>
+      {/* Sticky save bar: save after ticking even one medicine,
+          without scrolling to the very bottom (owner 2026-12-18). */}
+      <div className="sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+        <p className="min-w-0 text-sm font-medium" aria-live="polite">
+          {s.selectedCount.replace("{n}", String(selectedCount))}
+        </p>
+        <Button
+          type="button"
+          onClick={onSave}
+          disabled={isPending || selectedCount === 0}
+          className="shrink-0"
+        >
+          {isPending ? s.saving : s.saveShelf}
+        </Button>
+      </div>
     </div>
   );
 }

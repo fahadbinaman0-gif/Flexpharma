@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eye } from "lucide-react";
+import { ChevronRight, Eye } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { dismissWelcomeSetupAction } from "@/lib/server/shelf-setup-actions";
 
@@ -35,19 +35,15 @@ export function DismissWelcomeButton() {
       type="button"
       onClick={onClick}
       disabled={isPending || done}
-      className="flex min-w-0 items-start gap-3 rounded-2xl border bg-card p-4 text-left shadow-sm transition hover:border-brand-300 disabled:opacity-60 dark:hover:border-brand-800"
+      className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-brand-100 bg-gradient-to-b from-background via-background to-brand-50/25 p-4 text-left shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25),0_2px_8px_-2px_rgb(10_43_67/0.12)] transition-all hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-lg active:translate-y-0 disabled:opacity-60"
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
         <Eye className="size-5" aria-hidden="true" />
       </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold">
-          {isPending ? s.dismissing : s.lookAroundTitle}
-        </span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-          {s.lookAroundHint}
-        </span>
+      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+        {isPending ? s.dismissing : s.lookAroundTitle}
       </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
     </button>
   );
 }

@@ -16,7 +16,7 @@ export const LOCALE_COOKIE = "pharmacyos-language";
 
 export const LOCALES: { code: Locale; label: string; shortLabel: string }[] = [
   { code: "en", label: "English", shortLabel: "EN" },
-  { code: "bn", label: "বাংলা", shortLabel: "বাংলা" },
+  { code: "bn", label: "বাংলা", shortLabel: "BN" },
 ];
 
 const en = {
@@ -64,6 +64,14 @@ const en = {
     expandSidebar: "Expand sidebar",
     closeMenu: "Close menu",
     language: "Language",
+    notifications: "Notifications",
+    noNotifications: "No notifications",
+    notifLowStock: "{n} medicines low or out of stock",
+    notifExpiry: "{n} batches expired or expiring soon",
+    notifDues: "{n} customers owe {amount}",
+    notifRefills: "{n} prescription refills due",
+    notifAppointments: "{n} appointments today",
+    notifSubscription: "Subscription needs renewal",
     offlineBanner:
       "You're offline — some pages may not load until you're back online.",
     backToDashboard: "Back to dashboard",
@@ -746,6 +754,7 @@ const en = {
     notInCatalogue: "Not in the catalogue",
     tickLabel: "Stock {name}",
     saveShelf: "Save this shelf",
+    selectedCount: "{n} selected",
     saving: "Saving…",
     tickSomething: "Tick at least one medicine first.",
     resultTitle: "Shelf saved",
@@ -1982,6 +1991,14 @@ const bn: Dictionary = {
     expandSidebar: "সাইডবার বড় করুন",
     closeMenu: "মেনু বন্ধ করুন",
     language: "ভাষা",
+    notifications: "নোটিফিকেশন",
+    noNotifications: "কোনো নোটিফিকেশন নেই",
+    notifLowStock: "{n}টি ওষুধ কম বা শেষ",
+    notifExpiry: "{n}টি ব্যাচ মেয়াদ শেষ বা শীঘ্রই শেষ",
+    notifDues: "{n} জন কাস্টমারের বাকি {amount}",
+    notifRefills: "{n}টি প্রেসক্রিপশনের রিফিল বাকি",
+    notifAppointments: "আজ {n}টি অ্যাপয়েন্টমেন্ট",
+    notifSubscription: "সাবস্ক্রিপশন নবায়ন দরকার",
     offlineBanner:
       "আপনি অফলাইনে আছেন — কিছু পাতা অনলাইনে না ফিরলে লোড হবে না।",
     backToDashboard: "ড্যাশবোর্ডে ফিরুন",
@@ -2666,6 +2683,7 @@ const bn: Dictionary = {
     notInCatalogue: "ক্যাটালগে নেই",
     tickLabel: "{name} স্টক করুন",
     saveShelf: "এই তাক সংরক্ষণ করুন",
+    selectedCount: "{n}টি বাছাই করা",
     saving: "সংরক্ষণ হচ্ছে…",
     tickSomething: "আগে অন্তত একটি ঔষধে টিক দিন।",
     resultTitle: "তাক সংরক্ষিত হয়েছে",

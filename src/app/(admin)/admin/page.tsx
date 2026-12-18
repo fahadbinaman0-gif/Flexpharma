@@ -71,42 +71,36 @@ export default async function AdminHomePage() {
     {
       label: "Pharmacies",
       value: String(overview.total_pharmacies),
-      note: "Pharmacy organisations on the platform",
       icon: Store,
       href: "/admin/pharmacies",
     },
     {
       label: "On trial",
       value: String(trialCount),
-      note: "Pharmacies in their free trial",
       icon: Hourglass,
       href: "/admin/subscriptions",
     },
     {
       label: "Paid & active",
       value: String(activeCount),
-      note: "Pharmacies with an active paid plan",
       icon: BadgeCheck,
       href: "/admin/subscriptions",
     },
     {
       label: "Payments waiting",
       value: String(pendingPayments.length),
-      note: "Manual payments to verify or reject",
       icon: Clock,
       href: "/admin/subscriptions",
     },
     {
       label: "Verified revenue",
       value: formatBDT(verifiedRevenue),
-      note: "Total of verified manual payments",
       icon: Banknote,
       href: "/admin/subscriptions",
     },
     {
       label: "Users",
       value: String(overview.total_users),
-      note: "Signed-up accounts (includes test accounts)",
       icon: Users,
       href: "/admin/pharmacies",
     },
@@ -118,12 +112,8 @@ export default async function AdminHomePage() {
         <h1 className="text-2xl font-bold tracking-tight">
           Developer Panel
         </h1>
-        <p className="mt-1 text-sm leading-relaxed text-brand-100/80">
-          Platform administration for Flexpharma — your SaaS at a
-          glance. Tap any card to open what it describes.
-        </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map((stat) => (
           <Link
             key={stat.label}
@@ -146,9 +136,6 @@ export default async function AdminHomePage() {
                     className="size-5 text-brand-700 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100"
                     aria-hidden="true"
                   />
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {stat.note}
                 </p>
               </CardContent>
             </Card>

@@ -31,7 +31,7 @@ function Brand({
         alt="Flexpharma logo"
         width={36}
         height={36}
-        className="size-9 shrink-0 rounded-md"
+        className="size-9 max-w-none shrink-0 rounded-md object-contain"
       />
       {collapsed ? null : (
         <span className="flex min-w-0 flex-col leading-tight">

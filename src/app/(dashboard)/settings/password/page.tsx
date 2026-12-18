@@ -17,7 +17,6 @@ export default async function SettingsPasswordPage() {
       <BackToSettingsLink />
       <PageHeader
         title={t.pages.settings.changePasswordTitle}
-        description={t.pages.settings.changePasswordDescription}
       />
       <Card>
         <CardContent className="pt-6">

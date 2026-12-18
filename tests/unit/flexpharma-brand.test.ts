@@ -79,7 +79,7 @@ describe("Flexpharma brand rename", () => {
       "Flexpharma — Developer Panel",
     );
     expect(read("src/app/(admin)/admin/page.tsx")).toContain(
-      "Platform administration for Flexpharma",
+      "Developer Panel",
     );
   });
 

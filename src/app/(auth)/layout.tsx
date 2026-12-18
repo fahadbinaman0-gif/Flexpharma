@@ -47,7 +47,7 @@ export default async function AuthLayout({
             alt="Flexpharma logo"
             width={36}
             height={36}
-            className="size-9 shrink-0 rounded-md"
+            className="size-9 max-w-none shrink-0 rounded-md object-contain"
           />
           <span className="leading-tight">
             <span className="block text-[15px] font-bold tracking-tight">
@@ -90,7 +90,7 @@ export default async function AuthLayout({
               alt="Flexpharma logo"
               width={36}
               height={36}
-              className="size-9 shrink-0 rounded-md"
+              className="size-9 max-w-none shrink-0 rounded-md object-contain"
             />
             <span className="leading-tight">
               <span className="block text-[15px] font-bold tracking-tight">

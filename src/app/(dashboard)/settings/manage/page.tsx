@@ -1,13 +1,14 @@
-import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import { Database, GitBranch, Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { HubLinkCard } from "@/components/layout/hub-link-card";
 import { BackToSettingsLink } from "@/components/settings/back-to-settings-link";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
- * Settings sub-page — Manage (Branches, Staff, Demo data). This is
- * the Manage section the old Settings page had, now on its own page.
- * Owner only; the settings layout enforces settings.manage.
+ * Settings sub-page — Manage (Branches, Staff, Demo data).
+ * Compact professional rows like the Settings hub (owner,
+ * 2026-12-17: no description paragraphs). Owner only; the
+ * settings layout enforces settings.manage.
  */
 export default async function SettingsManagePage() {
   const t = await getServerDictionary();
@@ -15,40 +16,33 @@ export default async function SettingsManagePage() {
   const links = [
     {
       href: "/branches",
+      icon: GitBranch,
       title: t.pages.settings.branches,
-      description: t.branches.description,
     },
     {
       href: "/staff",
+      icon: Users,
       title: t.pages.settings.staff,
-      description: t.staff.description,
     },
     {
       href: "/medicines",
+      icon: Database,
       title: t.pages.settings.demoData,
-      description: t.pages.settings.demoDataDescription,
     },
   ];
 
   return (
     <div>
       <BackToSettingsLink />
-      <PageHeader
-        title={t.pages.settings.manageTitle}
-        description={t.pages.settings.manageDescription}
-      />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <PageHeader title={t.pages.settings.manageTitle} />
+      <div className="grid gap-3 sm:grid-cols-2">
         {links.map((link) => (
-          <Link key={link.href} href={link.href}>
-            <Card className="h-full transition-all hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-lg">
-              <CardContent className="pt-6">
-                <p className="font-medium">{link.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {link.description}
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
+          <HubLinkCard
+            key={link.href}
+            href={link.href}
+            icon={link.icon}
+            title={link.title}
+          />
         ))}
       </div>
     </div>

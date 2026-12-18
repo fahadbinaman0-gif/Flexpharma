@@ -76,7 +76,6 @@ describe("Brand theme — logo blue-teal", () => {
     expect(landingPage).toContain("bg-brand-950");
     expect(adminPage).toContain("bg-brand-950");
     expect(landingPage).toContain("text-brand-300");
-    expect(adminPage).toContain("text-brand-100/80");
   });
 
   it("colours the charts with the brand scale", () => {

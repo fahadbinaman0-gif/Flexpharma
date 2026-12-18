@@ -75,7 +75,7 @@ describe("R4 polish", () => {
 
   it("reports hub gives each report link an icon", () => {
     const page = read("src/app/(dashboard)/reports/page.tsx");
-    expect(page).toContain("<link.icon");
+    expect(page).toContain("icon={link.icon}");
     expect(page).toContain("TrendingUp");
     expect(page).toContain("CalendarClock");
   });
