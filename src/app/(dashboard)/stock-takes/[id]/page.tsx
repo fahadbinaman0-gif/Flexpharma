@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { StockTakeCounting } from "@/components/stock-takes/stock-take-counting";
 import { getStockTake } from "@/lib/server/stock-takes";
@@ -53,12 +51,7 @@ export default async function StockTakeDetailPage({
 
   return (
     <div>
-      <Button asChild variant="ghost" className="mb-2 -ml-2">
-        <Link href="/stock-takes">
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {s.backToStockTakes}
-        </Link>
-      </Button>
+      <BackLink href="/stock-takes" label={s.backToStockTakes} />
       <PageHeader
         title={take.name ?? s.unnamed}
         description={take.note ? `${statusLine} · ${take.note}` : statusLine}

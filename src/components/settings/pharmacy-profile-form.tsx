@@ -4,11 +4,15 @@ import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, UserRound } from "lucide-react";
+import { Building2, Clock, ImagePlus, Phone, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  SettingsField,
+  SettingsSaveBar,
+  SettingsSectionCard,
+} from "@/components/settings/settings-section";
 import { OpeningHoursField } from "@/components/settings/opening-hours-field";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
@@ -93,115 +97,121 @@ export function PharmacyProfileForm({
     label: string,
     input: React.ReactNode,
   ) => (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+    <SettingsField label={label} htmlFor={id} error={errors[id]?.message}>
       {input}
-      {errors[id] ? (
-        <p role="alert" className="text-xs text-destructive">
-          {errors[id]?.message}
-        </p>
-      ) : null}
-    </div>
+    </SettingsField>
   );
 
   const shownPhoto = avatarPreview ?? avatarUrl;
+  const settings = t.pages.settings;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
-        {shownPhoto ? (
-          <Image
-            src={shownPhoto}
-            alt=""
-            width={64}
-            height={64}
-            className="size-16 shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted">
-            <UserRound className="size-7 text-muted-foreground" aria-hidden="true" />
-          </span>
-        )}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="avatar">{t.pages.settings.pharmacyLogo}</Label>
-          <input
-            id="avatar"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="text-sm"
-            onChange={(e) => onAvatarChange(e.target.files?.[0] ?? null)}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t.pages.settings.logoHint}
-          </p>
-        </div>
-      </div>
-      {field(
-        "pharmacyName",
-        t.pages.settings.pharmacyName,
-        <Input id="pharmacyName" {...register("pharmacyName")} />,
-      )}
-      {field(
-        "phone",
-        t.pages.settings.phone,
-        <Input id="phone" inputMode="tel" {...register("phone")} />,
-      )}
-      {field(
-        "address",
-        t.pages.settings.address,
-        <Input id="address" {...register("address")} />,
-      )}
-      {field(
-        "drugLicense",
-        t.pages.settings.drugLicense,
-        <Input id="drugLicense" {...register("drugLicense")} />,
-      )}
-      {field(
-        "proprietor",
-        t.pages.settings.proprietor,
-        <Input id="proprietor" {...register("proprietor")} />,
-      )}
-      {field(
-        "email",
-        t.pages.settings.email,
-        <Input id="email" inputMode="email" {...register("email")} />,
-      )}
-      <Controller
-        name="openingHours"
-        control={control}
-        render={({ field }) => (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="openingHours">
-              {t.pages.settings.openingHours}
-            </Label>
-            <OpeningHoursField
-              id="openingHours"
-              value={field.value ?? ""}
-              onChange={field.onChange}
-              ariaInvalid={!!errors.openingHours}
+      <SettingsSectionCard icon={Building2} title={settings.profileTitle}>
+        <div className="flex items-center gap-4">
+          {shownPhoto ? (
+            <Image
+              src={shownPhoto}
+              alt=""
+              width={72}
+              height={72}
+              className="size-[72px] shrink-0 rounded-2xl object-cover ring-1 ring-border"
             />
-            {errors.openingHours ? (
-              <p role="alert" className="text-xs text-destructive">
-                {errors.openingHours.message}
-              </p>
-            ) : null}
+          ) : (
+            <span className="flex size-[72px] shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+              <UserRound className="size-8" aria-hidden="true" />
+            </span>
+          )}
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <span className="text-sm font-medium">{settings.pharmacyLogo}</span>
+            <Label
+              htmlFor="avatar"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors hover:border-brand-600 hover:text-brand-700"
+            >
+              <ImagePlus className="size-4" aria-hidden="true" />
+              {settings.chooseLogo}
+            </Label>
+            <input
+              id="avatar"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              onChange={(e) => onAvatarChange(e.target.files?.[0] ?? null)}
+            />
+            <p className="text-xs text-muted-foreground">{settings.logoHint}</p>
           </div>
-        )}
+        </div>
+        <div className="mt-4">
+          {field(
+            "pharmacyName",
+            settings.pharmacyName,
+            <Input id="pharmacyName" {...register("pharmacyName")} />,
+          )}
+        </div>
+      </SettingsSectionCard>
+
+      <SettingsSectionCard icon={Phone} title={settings.contactSection}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field(
+            "phone",
+            settings.phone,
+            <Input id="phone" inputMode="tel" {...register("phone")} />,
+          )}
+          {field(
+            "email",
+            settings.email,
+            <Input id="email" inputMode="email" {...register("email")} />,
+          )}
+        </div>
+        <div className="mt-4">
+          {field(
+            "address",
+            settings.address,
+            <Input id="address" {...register("address")} />,
+          )}
+        </div>
+      </SettingsSectionCard>
+
+      <SettingsSectionCard icon={Clock} title={settings.detailsSection}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field(
+            "drugLicense",
+            settings.drugLicense,
+            <Input id="drugLicense" {...register("drugLicense")} />,
+          )}
+          {field(
+            "proprietor",
+            settings.proprietor,
+            <Input id="proprietor" {...register("proprietor")} />,
+          )}
+        </div>
+        <Controller
+          name="openingHours"
+          control={control}
+          render={({ field }) => (
+            <SettingsField
+              label={settings.openingHours}
+              htmlFor="openingHours"
+              error={errors.openingHours?.message}
+              className="mt-4"
+            >
+              <OpeningHoursField
+                id="openingHours"
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                ariaInvalid={!!errors.openingHours}
+              />
+            </SettingsField>
+          )}
+        />
+      </SettingsSectionCard>
+
+      <SettingsSaveBar
+        pending={isPending}
+        saveLabel={t.common.save}
+        savingLabel={t.common.saving}
+        error={error}
+        savedLabel={saved ? t.common.saved : null}
       />
-      {error ? (
-        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          <CircleAlert className="size-4" aria-hidden="true" /> {error}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm text-brand-700">
-          {t.common.saved}
-        </p>
-      ) : null}
-      <div>
-        <Button type="submit" disabled={isPending}>
-          {isPending ? t.common.saving : t.common.save}
-        </Button>
-      </div>
     </form>
   );
 }

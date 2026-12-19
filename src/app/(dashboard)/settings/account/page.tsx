@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountForm } from "@/components/settings/account-form";
 import { BackToSettingsLink } from "@/components/settings/back-to-settings-link";
@@ -29,24 +28,20 @@ export default async function SettingsAccountPage() {
       <PageHeader
         title={t.pages.settings.accountTitle}
       />
-      <Card>
-        <CardContent className="pt-6">
-          <AccountForm
-            defaultValues={{
-              fullName: profile?.full_name ?? user.fullName ?? "",
-              phone: profile?.phone ?? "",
-              dateOfBirth: profile?.date_of_birth ?? "",
-              gender:
-                profile?.gender === "male" || profile?.gender === "female"
-                  ? profile.gender
-                  : "",
-              address: profile?.address ?? "",
-            }}
-            email={user.email ?? "—"}
-            role={role ?? "—"}
-          />
-        </CardContent>
-      </Card>
+      <AccountForm
+        defaultValues={{
+          fullName: profile?.full_name ?? user.fullName ?? "",
+          phone: profile?.phone ?? "",
+          dateOfBirth: profile?.date_of_birth ?? "",
+          gender:
+            profile?.gender === "male" || profile?.gender === "female"
+              ? profile.gender
+              : "",
+          address: profile?.address ?? "",
+        }}
+        email={user.email ?? "—"}
+        role={role ?? "—"}
+      />
     </div>
   );
 }

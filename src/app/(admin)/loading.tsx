@@ -8,9 +8,9 @@
 export default function AdminLoading() {
   return (
     <div aria-hidden="true">
-      <div className="mb-6 h-[104px] animate-pulse rounded-2xl bg-muted" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {["a", "b", "c", "d", "e", "f"].map((key) => (
+      <div className="mb-4 h-[168px] animate-pulse rounded-2xl bg-muted" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {["a", "b", "c", "d", "e", "f", "g2", "h2"].map((key) => (
           <div key={key} className="rounded-lg border bg-card p-4">
             <div className="h-4 w-24 animate-pulse rounded-md bg-muted" />
             <div className="mt-3 h-7 w-32 animate-pulse rounded-md bg-muted" />

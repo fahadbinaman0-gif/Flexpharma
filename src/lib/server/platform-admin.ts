@@ -16,6 +16,10 @@
  */
 import { createClient } from "@/lib/supabase/server";
 import {
+  adminDisplayState,
+  type AdminDisplayState,
+} from "@/lib/admin/display";
+import {
   AuthError,
   getCurrentUser,
   type CurrentUser,
@@ -134,6 +138,28 @@ export async function listSubscriptions(): Promise<SubscriptionListRow[]> {
     trial_ends_at: row.trial_ends_at,
     current_period_end: row.current_period_end,
   }));
+}
+
+/** A subscription row plus its derived display state (grace/locked). */
+export type AnnotatedSubscriptionRow = SubscriptionListRow & {
+  displayState: AdminDisplayState;
+  daysLeft: number | null;
+};
+
+/**
+ * Annotate subscription rows with the display state the admin acts
+ * on. Lives server-side because it reads the clock (Date.now() is
+ * forbidden during component render — same reason as
+ * listTrialsEndingSoon below).
+ */
+export function annotateSubscriptions(
+  rows: SubscriptionListRow[],
+): AnnotatedSubscriptionRow[] {
+  const now = new Date();
+  return rows.map((row) => {
+    const { state, daysLeft } = adminDisplayState(row, now);
+    return { ...row, displayState: state, daysLeft };
+  });
 }
 
 const MS_PER_DAY = 86_400_000;

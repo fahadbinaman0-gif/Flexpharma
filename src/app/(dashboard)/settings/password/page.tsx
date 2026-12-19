@@ -1,4 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
 import { BackToSettingsLink } from "@/components/settings/back-to-settings-link";
@@ -18,11 +17,7 @@ export default async function SettingsPasswordPage() {
       <PageHeader
         title={t.pages.settings.changePasswordTitle}
       />
-      <Card>
-        <CardContent className="pt-6">
-          <ChangePasswordForm />
-        </CardContent>
-      </Card>
+      <ChangePasswordForm />
     </div>
   );
 }

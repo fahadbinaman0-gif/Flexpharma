@@ -35,12 +35,12 @@ export function DismissWelcomeButton() {
       type="button"
       onClick={onClick}
       disabled={isPending || done}
-      className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-brand-100 bg-gradient-to-b from-background via-background to-brand-50/25 p-4 text-left shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25),0_2px_8px_-2px_rgb(10_43_67/0.12)] transition-all hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-lg active:translate-y-0 disabled:opacity-60"
+      className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-dashed bg-muted/40 p-4 text-left text-muted-foreground outline-none transition-colors hover:border-brand-300 hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-60 sm:col-span-2"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background text-muted-foreground">
         <Eye className="size-5" aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+      <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug">
         {isPending ? s.dismissing : s.lookAroundTitle}
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -14,13 +14,13 @@ describe("Hub cards — compact professional rows", () => {
   it("the shared row is icon + title + chevron, no description", () => {
     const card = read("src/components/layout/hub-link-card.tsx");
     expect(card).toContain("ChevronRight");
-    expect(card).toContain("size-10");
+    expect(card).toContain("size-11");
     expect(card).not.toContain("description:");
   });
 
   it("Settings, Manage, Reports and Directory use the shared row", () => {
     for (const page of [
-      "src/app/(dashboard)/settings/page.tsx",
+      "src/components/settings/settings-hub.tsx",
       "src/app/(dashboard)/settings/manage/page.tsx",
       "src/app/(dashboard)/reports/page.tsx",
       "src/app/(dashboard)/directory/page.tsx",
@@ -44,7 +44,7 @@ describe("Hub cards — compact professional rows", () => {
   });
 
   it("setup choices show no hint paragraphs", () => {
-    const setup = read("src/app/(dashboard)/setup/page.tsx");
+    const setup = read("src/components/setup/setup-welcome.tsx");
     expect(setup).not.toContain("catalogueHint");
     expect(setup).not.toContain("shelfHint");
     expect(setup).not.toContain("excelHint");

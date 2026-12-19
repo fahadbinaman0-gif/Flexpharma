@@ -1,7 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { LogOut } from "lucide-react";
+import { LogoutConfirmDialog } from "@/components/layout/logout-confirm-dialog";
 import { signOutAction } from "@/lib/server/auth-actions";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
@@ -21,13 +22,15 @@ export function LogoutButton({
   showLabel?: boolean;
 }) {
   const { t } = useLanguage();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   return (
+    <>
     <button
       type="button"
       disabled={isPending}
-      onClick={() => startTransition(() => signOutAction())}
+      onClick={() => setConfirmOpen(true)}
       title={t.common.logout}
       aria-label={t.common.logout}
       className={cn(
@@ -38,5 +41,12 @@ export function LogoutButton({
       <LogOut className="size-4 shrink-0" aria-hidden="true" />
       {showLabel ? <span>{t.common.logout}</span> : null}
     </button>
+    <LogoutConfirmDialog
+      open={confirmOpen}
+      pending={isPending}
+      onClose={() => setConfirmOpen(false)}
+      onConfirm={() => startTransition(() => signOutAction())}
+    />
+    </>
   );
 }

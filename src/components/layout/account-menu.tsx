@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { LogOut, Settings, UserRound } from "lucide-react";
+import { LogoutConfirmDialog } from "@/components/layout/logout-confirm-dialog";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { signOutAction } from "@/lib/server/auth-actions";
 
@@ -38,6 +39,7 @@ export function AccountMenu({
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -132,9 +134,10 @@ export function AccountMenu({
                 type="button"
                 role="menuitem"
                 disabled={isPending}
-                onClick={() =>
-                  startTransition(() => signOutAction())
-                }
+                onClick={() => {
+                  close();
+                  setConfirmOpen(true);
+                }}
                 className={`${itemClassName} text-red-600 disabled:cursor-not-allowed disabled:opacity-70 dark:text-red-400`}
               >
                 <LogOut className="size-4 shrink-0" aria-hidden="true" />
@@ -144,6 +147,12 @@ export function AccountMenu({
           </>
         ) : null}
       </span>
+      <LogoutConfirmDialog
+        open={confirmOpen}
+        pending={isPending}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => startTransition(() => signOutAction())}
+      />
     </div>
   );
 }

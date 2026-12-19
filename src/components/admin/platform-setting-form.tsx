@@ -46,10 +46,10 @@ export function PlatformSettingForm({
   }
 
   return (
-    <div className="flex flex-col gap-2 border-b py-4 first:pt-0 last:border-0 last:pb-0 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-md">
-        <p className="text-sm font-medium">{label}</p>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-[15px] font-semibold leading-snug">{label}</p>
+        <p className="text-xs text-muted-foreground">{description}</p>
         {error ? (
           <p className="mt-1 text-sm text-destructive" role="alert">
             {error}

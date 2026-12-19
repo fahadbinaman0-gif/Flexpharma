@@ -3,7 +3,8 @@ import { AuthError, requirePermission } from "@/lib/server/membership";
 import { listBranches } from "@/lib/server/inventory";
 import { getMyPlan } from "@/lib/server/plan-limits";
 import { PLANS } from "@/lib/subscriptions/plans";
-import { Card, CardContent } from "@/components/ui/card";
+import { GitBranch, Plus } from "lucide-react";
+import { SettingsSectionCard } from "@/components/settings/settings-section";
 import { PageHeader } from "@/components/layout/page-header";
 import { BranchForm } from "@/components/branches/branch-form";
 import { BranchTable } from "@/components/branches/branch-table";
@@ -42,34 +43,53 @@ export default async function BranchesPage() {
   const limits = PLANS[plan];
   const t = await getServerDictionary();
 
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t.branches.title}
-        description={t.branches.description}
-      />
+  const usageText = t.branches.usage
+    .replace("{count}", String(branches.length))
+    .replace(
+      "{max}",
+      limits.maxBranches === null
+        ? t.branches.unlimited
+        : String(limits.maxBranches),
+    )
+    .replace("{plan}", limits.name);
+  const usagePct =
+    limits.maxBranches === null
+      ? null
+      : Math.min(100, Math.round((branches.length / limits.maxBranches) * 100));
 
-      <Card>
-        <CardContent className="pt-6">
-          <p className="text-sm font-medium">
-            {t.branches.usage
-              .replace("{count}", String(branches.length))
-              .replace(
-                "{max}",
-                limits.maxBranches === null
-                  ? t.branches.unlimited
-                  : String(limits.maxBranches),
-              )
-              .replace("{plan}", limits.name)}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            {t.branches.defaultNote}
-          </p>
-          <div className="mt-4">
-            <BranchForm />
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t.branches.title} />
+
+      <SettingsSectionCard icon={GitBranch} title={usageText}>
+        {usagePct !== null ? (
+          <div
+            className="h-2 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-valuenow={branches.length}
+            aria-valuemax={limits.maxBranches ?? undefined}
+            aria-label={usageText}
+          >
+            <div
+              className={
+                usagePct >= 100
+                  ? "h-full rounded-full bg-red-500"
+                  : usagePct >= 80
+                    ? "h-full rounded-full bg-amber-500"
+                    : "h-full rounded-full bg-brand-600"
+              }
+              style={{ width: `${usagePct}%` }}
+            />
           </div>
-        </CardContent>
-      </Card>
+        ) : null}
+        <p className="mt-3 text-sm text-muted-foreground">
+          {t.branches.defaultNote}
+        </p>
+      </SettingsSectionCard>
+
+      <SettingsSectionCard icon={Plus} title={t.branches.createBranch}>
+        <BranchForm />
+      </SettingsSectionCard>
 
       <BranchTable branches={branches} />
     </div>

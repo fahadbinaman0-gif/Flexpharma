@@ -8,7 +8,8 @@ import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import { listStaff } from "@/lib/server/staff";
 import { getMyPlan } from "@/lib/server/plan-limits";
 import { PLANS } from "@/lib/subscriptions/plans";
-import { Card, CardContent } from "@/components/ui/card";
+import { LayoutGrid, UserPlus, Users } from "lucide-react";
+import { SettingsSectionCard } from "@/components/settings/settings-section";
 import { PageHeader } from "@/components/layout/page-header";
 import { ModuleAccessForm } from "@/components/staff/module-access-form";
 import { StaffCreateForm } from "@/components/staff/staff-create-form";
@@ -65,48 +66,56 @@ export default async function StaffPage() {
     ) as Record<Permission, boolean>;
   };
 
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t.staff.title}
-        description={t.staff.description}
-      />
+  const usageText = t.staff.usage
+    .replace("{count}", String(counted))
+    .replace(
+      "{max}",
+      limits.maxUsers === null ? t.staff.unlimited : String(limits.maxUsers),
+    )
+    .replace("{plan}", limits.name);
+  const usagePct =
+    limits.maxUsers === null
+      ? null
+      : Math.min(100, Math.round((counted / limits.maxUsers) * 100));
 
-      <Card>
-        <CardContent className="pt-6">
-          <p className="text-sm font-medium">
-            {t.staff.usage
-              .replace("{count}", String(counted))
-              .replace(
-                "{max}",
-                limits.maxUsers === null
-                  ? t.staff.unlimited
-                  : String(limits.maxUsers),
-              )
-              .replace("{plan}", limits.name)}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            {t.staff.addDescription}
-          </p>
-          <div className="mt-4">
-            <StaffCreateForm />
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t.staff.title} />
+
+      <SettingsSectionCard icon={Users} title={usageText}>
+        {usagePct !== null ? (
+          <div
+            className="h-2 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-valuenow={counted}
+            aria-valuemax={limits.maxUsers ?? undefined}
+            aria-label={usageText}
+          >
+            <div
+              className={
+                usagePct >= 100
+                  ? "h-full rounded-full bg-red-500"
+                  : usagePct >= 80
+                    ? "h-full rounded-full bg-amber-500"
+                    : "h-full rounded-full bg-brand-600"
+              }
+              style={{ width: `${usagePct}%` }}
+            />
           </div>
-        </CardContent>
-      </Card>
+        ) : null}
+      </SettingsSectionCard>
+
+      <SettingsSectionCard icon={UserPlus} title={t.staff.addTitle}>
+        <StaffCreateForm />
+      </SettingsSectionCard>
 
       <StaffTable members={members} currentUserId={ctx.user.id} />
 
-      <div>
-        <h2 className="mb-3 text-base font-semibold">
-          {t.moduleAccess.title}
-        </h2>
-        <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          {t.moduleAccess.description}
-        </p>
+      <SettingsSectionCard icon={LayoutGrid} title={t.moduleAccess.title}>
         <ModuleAccessForm
           initial={{ manager: accessFor("manager"), staff: accessFor("staff") }}
         />
-      </div>
+      </SettingsSectionCard>
     </div>
   );
 }

@@ -64,7 +64,7 @@ describe("invoice settings", () => {
   });
 
   it("the Settings hub links to an Invoice page with six toggles and a preview", () => {
-    const hub = read("src/app/(dashboard)/settings/page.tsx");
+    const hub = read("src/components/settings/settings-hub.tsx");
     expect(hub).toContain('"/settings/invoice"');
     expect(hub).toContain("t.pages.settings.invoiceTitle");
     const page = read("src/app/(dashboard)/settings/invoice/page.tsx");

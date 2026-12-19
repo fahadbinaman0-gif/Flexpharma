@@ -3,11 +3,15 @@
 import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert } from "lucide-react";
+import { CircleUserRound, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  SettingsField,
+  SettingsReadOnlyRow,
+  SettingsSaveBar,
+  SettingsSectionCard,
+} from "@/components/settings/settings-section";
 import { DateOfBirthField } from "@/components/settings/date-of-birth-field";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
@@ -70,102 +74,90 @@ export function AccountForm({
   const settings = t.pages.settings;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="fullName">{settings.fullName}</Label>
-        <Input id="fullName" {...register("fullName")} />
-        {errors.fullName ? (
-          <p role="alert" className="text-xs text-destructive">
-            {errors.fullName?.message}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="phone">{settings.phone}</Label>
-        <Input
-          id="phone"
-          type="tel"
-          inputMode="tel"
-          placeholder="01712345678"
-          {...register("phone")}
-        />
-        {errors.phone ? (
-          <p role="alert" className="text-xs text-destructive">
-            {errors.phone?.message}
-          </p>
-        ) : null}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="dateOfBirth">{settings.dateOfBirth}</Label>
-          <Controller
-            name="dateOfBirth"
-            control={control}
-            render={({ field: { value, onChange } }) => (
-              <DateOfBirthField
-                id="dateOfBirth"
-                value={value ?? ""}
-                onChange={onChange}
-                ariaInvalid={Boolean(errors.dateOfBirth)}
-              />
-            )}
-          />
-          {errors.dateOfBirth ? (
-            <p role="alert" className="text-xs text-destructive">
-              {errors.dateOfBirth?.message}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="gender">{settings.gender}</Label>
-          <select
-            id="gender"
-            aria-invalid={Boolean(errors.gender)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            {...register("gender")}
+      <SettingsSectionCard
+        icon={CircleUserRound}
+        title={settings.personalSection}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SettingsField
+            label={settings.fullName}
+            htmlFor="fullName"
+            error={errors.fullName?.message}
           >
-            <option value="">—</option>
-            <option value="male">{settings.male}</option>
-            <option value="female">{settings.female}</option>
-          </select>
-          {errors.gender ? (
-            <p role="alert" className="text-xs text-destructive">
-              {errors.gender?.message}
-            </p>
-          ) : null}
+            <Input id="fullName" {...register("fullName")} />
+          </SettingsField>
+          <SettingsField
+            label={settings.phone}
+            htmlFor="phone"
+            error={errors.phone?.message}
+          >
+            <Input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="01712345678"
+              {...register("phone")}
+            />
+          </SettingsField>
+          <SettingsField
+            label={settings.dateOfBirth}
+            htmlFor="dateOfBirth"
+            error={errors.dateOfBirth?.message}
+          >
+            <Controller
+              name="dateOfBirth"
+              control={control}
+              render={({ field: { value, onChange } }) => (
+                <DateOfBirthField
+                  id="dateOfBirth"
+                  value={value ?? ""}
+                  onChange={onChange}
+                  ariaInvalid={Boolean(errors.dateOfBirth)}
+                />
+              )}
+            />
+          </SettingsField>
+          <SettingsField
+            label={settings.gender}
+            htmlFor="gender"
+            error={errors.gender?.message}
+          >
+            <select
+              id="gender"
+              aria-invalid={Boolean(errors.gender)}
+              className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
+              {...register("gender")}
+            >
+              <option value="">—</option>
+              <option value="male">{settings.male}</option>
+              <option value="female">{settings.female}</option>
+            </select>
+          </SettingsField>
         </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="address">{settings.address}</Label>
-        <Input id="address" {...register("address")} />
-        {errors.address ? (
-          <p role="alert" className="text-xs text-destructive">
-            {errors.address?.message}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label>{settings.email}</Label>
-        <p className="text-sm">{email}</p>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label>{settings.role}</Label>
-        <p className="text-sm capitalize">{role}</p>
-      </div>
-      {error ? (
-        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          <CircleAlert className="size-4" aria-hidden="true" /> {error}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm text-brand-700">
-          {t.common.saved}
-        </p>
-      ) : null}
-      <div>
-        <Button type="submit" disabled={isPending}>
-          {isPending ? t.common.saving : t.common.save}
-        </Button>
-      </div>
+        <SettingsField
+          label={settings.address}
+          htmlFor="address"
+          error={errors.address?.message}
+          className="mt-4"
+        >
+          <Input id="address" {...register("address")} />
+        </SettingsField>
+      </SettingsSectionCard>
+
+      <SettingsSectionCard icon={ShieldCheck} title={settings.accountSection}>
+        <div className="divide-y">
+          <SettingsReadOnlyRow label={settings.email} value={email} />
+          <SettingsReadOnlyRow label={settings.role} value={role} badge />
+        </div>
+      </SettingsSectionCard>
+
+      <SettingsSaveBar
+        pending={isPending}
+        saveLabel={t.common.save}
+        savingLabel={t.common.saving}
+        error={error}
+        savedLabel={saved ? t.common.saved : null}
+      />
     </form>
   );
 }

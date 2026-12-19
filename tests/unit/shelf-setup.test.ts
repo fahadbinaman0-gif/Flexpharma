@@ -111,7 +111,7 @@ describe("SHELVES data integrity", () => {
       "first-aid": 11,
       hospital: 45,
     });
-    const page = read("src/app/(dashboard)/setup/page.tsx");
+    const page = read("src/components/setup/setup-welcome.tsx");
     expect(page).toContain("shelf.items.length");
   });
 });
@@ -301,7 +301,7 @@ describe("shelf setup wiring (static)", () => {
   });
 
   it("welcome choices link to catalogue, shelves and import", () => {
-    const page = read("src/app/(dashboard)/setup/page.tsx");
+    const page = read("src/components/setup/setup-welcome.tsx");
     expect(page).toContain('href="/medicines/catalog"');
     expect(page).toContain('href="/medicines/import"');
     expect(page).toContain("DismissWelcomeButton");

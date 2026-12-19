@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { ActionResult } from "@/lib/server/auth-actions";
@@ -36,8 +36,21 @@ export function DemoBox({ demoCount }: { demoCount: number }) {
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-brand-100 bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
-      <p>{t.inventory.demoNote}</p>
+    <div className="mt-6 rounded-2xl border bg-card p-4 shadow-sm">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+          <Database className="size-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1 text-[15px] font-semibold">
+          {t.pages.settings.demoData}
+        </span>
+        {demoCount > 0 ? (
+          <span className="shrink-0 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+            {demoCount}
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">{t.inventory.demoNote}</p>
       {error ? (
         <div
           role="alert"
@@ -64,10 +77,7 @@ export function DemoBox({ demoCount }: { demoCount: number }) {
             disabled={isPending}
             onClick={() => run(removeDemoDataAction)}
           >
-            {t.inventory.removeDemoCount.replace(
-              "{n}",
-              String(demoCount),
-            )}
+            {t.inventory.removeDemoCount.replace("{n}", String(demoCount))}
           </Button>
         )}
       </div>

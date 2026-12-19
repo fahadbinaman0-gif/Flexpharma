@@ -21,7 +21,7 @@ const landingPage = readFileSync(
   "utf8",
 );
 const adminPage = readFileSync(
-  path.resolve(__dirname, "../../src/app/(admin)/admin/page.tsx"),
+  path.resolve(__dirname, "../../src/components/admin/admin-overview.tsx"),
   "utf8",
 );
 const salesChart = readFileSync(
@@ -74,7 +74,7 @@ describe("Brand theme — logo blue-teal", () => {
 
   it("paints the dark hero bands with the brand token", () => {
     expect(landingPage).toContain("bg-brand-950");
-    expect(adminPage).toContain("bg-brand-950");
+    expect(adminPage).toContain("to-brand-950");
     expect(landingPage).toContain("text-brand-300");
   });
 
@@ -102,7 +102,7 @@ describe("Brand theme — logo blue-teal", () => {
     const accountForm = readFileSync(
       path.resolve(
         __dirname,
-        "../../src/components/settings/account-form.tsx",
+        "../../src/components/settings/settings-section.tsx",
       ),
       "utf8",
     );
@@ -112,7 +112,7 @@ describe("Brand theme — logo blue-teal", () => {
     expect(inventoryPage).not.toContain("emerald");
     expect(kpiCard).toContain('"bg-brand-50 text-brand-700"');
     expect(kpiCard).not.toContain("emerald");
-    expect(accountForm).toContain('className="text-sm text-brand-700"');
+    expect(accountForm).toContain("font-medium text-brand-700");
     expect(accountForm).not.toContain("green-700");
   });
 });

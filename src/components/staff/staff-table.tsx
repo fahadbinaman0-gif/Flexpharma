@@ -1,3 +1,4 @@
+import { Mail, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,7 +27,7 @@ export async function StaffTable({
   if (members.length === 0) {
     return (
       <Card>
-        <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <CardContent className="p-5 text-sm text-muted-foreground">
           {t.staff.noStaff}
         </CardContent>
       </Card>
@@ -47,87 +48,60 @@ export async function StaffTable({
         ? t.staff.statuses.invited
         : t.staff.statuses.disabled;
 
+  const roleLabel = (role: StaffMember["role"]) =>
+    role === "owner"
+      ? t.staff.owner
+      : role === "manager"
+        ? t.staff.roles.manager
+        : t.staff.roles.staff;
+
   return (
-    <Card>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b text-muted-foreground">
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.staff.name}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.staff.email}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.staff.role}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.staff.status}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                <span className="sr-only">{t.common.actions}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((member) => (
-              <tr key={member.membershipId} className="border-b last:border-0">
-                <td className="px-4 py-3 font-medium">
+    <div className="grid gap-3 sm:grid-cols-2">
+      {members.map((member) => (
+        <Card key={member.membershipId}>
+          <CardContent className="flex h-full flex-col gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+                <UserRound className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold">
                   {member.fullName ?? "—"}
-                </td>
-                <td className="px-4 py-3">{member.email}</td>
-                <td className="px-4 py-3">
-                  {member.role === "owner"
-                    ? t.staff.owner
-                    : member.role === "manager"
-                      ? t.staff.roles.manager
-                      : t.staff.roles.staff}
-                </td>
-                <td className="px-4 py-3">
-                  <Badge variant={statusVariant(member.status)}>
-                    {statusLabel(member.status)}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">
-                  {member.userId === currentUserId ? null : (
-                    <span className="flex flex-wrap items-start gap-2">
-                      <StaffResetPasswordForm userId={member.userId} />
-                      {member.status === "active" ||
-                      member.status === "invited" ? (
-                        <form
-                          action={setStaffStatusFormAction.bind(
-                            null,
-                            member.userId,
-                            "disabled",
-                          )}
-                        >
-                          <Button type="submit" variant="secondary" size="sm">
-                            {t.staff.deactivate}
-                          </Button>
-                        </form>
-                      ) : null}
-                      {member.status === "disabled" ? (
-                        <form
-                          action={setStaffStatusFormAction.bind(
-                            null,
-                            member.userId,
-                            "active",
-                          )}
-                        >
-                          <Button type="submit" variant="secondary" size="sm">
-                            {t.staff.reactivate}
-                          </Button>
-                        </form>
-                      ) : null}
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+                </span>
+                <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                  <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{member.email}</span>
+                </span>
+              </span>
+              <Badge variant={statusVariant(member.status)}>
+                {statusLabel(member.status)}
+              </Badge>
+            </div>
+            <span className="self-start rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+              {roleLabel(member.role)}
+            </span>
+            {member.userId === currentUserId ? null : (
+              <span className="mt-auto flex flex-wrap items-start gap-2">
+                <StaffResetPasswordForm userId={member.userId} />
+                {member.status === "active" || member.status === "invited" ? (
+                  <form action={setStaffStatusFormAction.bind(null, member.userId, "disabled")}>
+                    <Button type="submit" variant="secondary" size="sm">
+                      {t.staff.deactivate}
+                    </Button>
+                  </form>
+                ) : null}
+                {member.status === "disabled" ? (
+                  <form action={setStaffStatusFormAction.bind(null, member.userId, "active")}>
+                    <Button type="submit" variant="secondary" size="sm">
+                      {t.staff.reactivate}
+                    </Button>
+                  </form>
+                ) : null}
+              </span>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   );
 }

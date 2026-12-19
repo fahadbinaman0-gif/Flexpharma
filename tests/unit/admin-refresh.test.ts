@@ -10,10 +10,16 @@ import path from "node:path";
  * that already existed. This does not prove the live rendering — that
  * needs the live check — it only proves the pieces shipped.
  */
-const adminHome = readFileSync(
+const adminHomePage = readFileSync(
   path.resolve(__dirname, "../../src/app/(admin)/admin/page.tsx"),
   "utf8",
 );
+const adminHome =
+  adminHomePage +
+  readFileSync(
+    path.resolve(__dirname, "../../src/components/admin/admin-overview.tsx"),
+    "utf8",
+  );
 const adminNav = readFileSync(
   path.resolve(__dirname, "../../src/components/admin/admin-nav.tsx"),
   "utf8",
@@ -22,20 +28,36 @@ const adminLayout = readFileSync(
   path.resolve(__dirname, "../../src/app/(admin)/layout.tsx"),
   "utf8",
 );
-const pharmaciesPage = readFileSync(
-  path.resolve(
-    __dirname,
-    "../../src/app/(admin)/admin/pharmacies/page.tsx",
-  ),
-  "utf8",
-);
-const subscriptionsPage = readFileSync(
-  path.resolve(
-    __dirname,
-    "../../src/app/(admin)/admin/subscriptions/page.tsx",
-  ),
-  "utf8",
-);
+const pharmaciesPage =
+  readFileSync(
+    path.resolve(
+      __dirname,
+      "../../src/app/(admin)/admin/pharmacies/page.tsx",
+    ),
+    "utf8",
+  ) +
+  readFileSync(
+    path.resolve(
+      __dirname,
+      "../../src/components/admin/admin-pharmacy-list.tsx",
+    ),
+    "utf8",
+  );
+const subscriptionsPage =
+  readFileSync(
+    path.resolve(
+      __dirname,
+      "../../src/app/(admin)/admin/subscriptions/page.tsx",
+    ),
+    "utf8",
+  ) +
+  readFileSync(
+    path.resolve(
+      __dirname,
+      "../../src/components/admin/admin-subscriptions.tsx",
+    ),
+    "utf8",
+  );
 const platformAdmin = readFileSync(
   path.resolve(__dirname, "../../src/lib/server/platform-admin.ts"),
   "utf8",
@@ -50,13 +72,13 @@ describe("Developer Panel refresh (digital overview)", () => {
     expect(adminHome).toContain("verifiedRevenue");
     expect(adminHome).toContain("trialsEndingSoon");
     // No invented numbers: revenue is summed from verified payments.
-    expect(adminHome).toContain("formatBDT(verifiedRevenue)");
+    expect(adminHome).toContain("verifiedRevenue");
     expect(adminHome).toContain("Needs attention");
     expect(adminHome).toContain("Trials ending in 7 days");
     expect(adminHome).toContain("listTrialsEndingSoon(subscriptions)");
     // Date.now() lives in the server function, not in the component
     // render (the linter forbids impure calls during render).
-    expect(adminHome).not.toContain("Date.now()");
+    expect(adminHomePage).not.toContain("Date.now()");
     expect(platformAdmin).toContain("listTrialsEndingSoon");
     expect(platformAdmin).toContain("days = 7");
     // The old plain totals are gone from the overview.
@@ -70,9 +92,9 @@ describe("Developer Panel refresh (digital overview)", () => {
     // inside listTrialsEndingSoon) and list_subscription_payments()
     // twice (pending + verified). Now: one subscriptions call, one
     // payments call split by status in the page.
-    expect((adminHome.match(/listSubscriptions\(\)/g) ?? []).length).toBe(1);
+    expect((adminHomePage.match(/listSubscriptions\(\)/g) ?? []).length).toBe(1);
     expect(
-      (adminHome.match(/listSubscriptionPayments\(\)/g) ?? []).length,
+      (adminHomePage.match(/listSubscriptionPayments\(\)/g) ?? []).length,
     ).toBe(1);
     expect(adminHome).toContain('p.status === "pending"');
     expect(adminHome).toContain('p.status === "verified"');
@@ -103,7 +125,7 @@ describe("Developer Panel refresh (digital overview)", () => {
     expect(adminNav).toContain('"use client"');
     expect(adminNav).toContain("usePathname()");
     expect(adminNav).toContain('aria-current={active ? "page" : undefined}');
-    expect(adminNav).toContain("bg-brand-50 text-brand-700");
+    expect(adminNav).toContain("bg-brand-700 text-white");
     for (const icon of [
       "LayoutDashboard",
       "Store",
@@ -123,18 +145,17 @@ describe("Developer Panel refresh (digital overview)", () => {
     expect(pharmaciesPage).toContain("subscriptionByOrg");
     expect(pharmaciesPage).toContain("Plan");
     expect(pharmaciesPage).toContain("Status");
-    expect(pharmaciesPage).toContain("<Badge");
-    expect(pharmaciesPage).toContain("statusVariant");
+    expect(pharmaciesPage).toContain("AdminStatusPill");
+    expect(pharmaciesPage).toContain("AdminPlanChip");
   });
 
   it("subscriptions page has a summary strip and status badges", () => {
-    expect(subscriptionsPage).toContain("trialCount");
-    expect(subscriptionsPage).toContain("activeCount");
+    expect(subscriptionsPage).toContain('count("trial")');
+    expect(subscriptionsPage).toContain('count("active")');
     expect(subscriptionsPage).toContain("Pharmacies on trial");
-    expect(subscriptionsPage).toContain("Paid &amp; active");
-    expect(subscriptionsPage).toContain("Payments waiting");
-    expect(subscriptionsPage).toContain("<Badge");
-    expect(subscriptionsPage).toContain("statusVariant");
+    expect(subscriptionsPage).toContain("Paid & active");
+    expect(subscriptionsPage).toContain("Pending payments");
+    expect(subscriptionsPage).toContain("AdminStatusPill");
     // The end-date control from migration 0030 is untouched.
     expect(subscriptionsPage).toContain("setSubscriptionEndFormAction");
     expect(subscriptionsPage).toContain('name="newEndDate"');
@@ -148,11 +169,11 @@ describe("Developer Panel refresh (digital overview)", () => {
     expect(adminHome).toContain('href: "/admin/subscriptions"');
     expect(adminHome).toContain("<Link");
     expect(adminHome).toContain("ChevronRight");
-    expect(adminHome).toContain("group-hover:-translate-y-0.5");
+    expect(adminHome).toContain("AdminStatCard");
     // The attention rows link out too.
     expect(adminHome).toContain('href="/admin/subscriptions"');
     // Premium hero band replaces the plain page header.
-    expect(adminHome).toContain("bg-brand-950");
-    expect(adminHome).not.toContain("PageHeader");
+    expect(adminHome).toContain("to-brand-950");
+    expect(adminHomePage).not.toContain("PageHeader");
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useFieldArray, Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Plus, Trash2 } from "lucide-react";
@@ -79,6 +79,18 @@ export function PurchaseForm({
   const [mismatch, setMismatch] = useState<InvoiceTotalComparison | null>(
     null,
   );
+  const mismatchRef = useRef<HTMLDivElement>(null);
+
+  // The sticky bar lets the owner submit from anywhere in a long
+  // item list, so bring the mismatch panel to them when it appears.
+  useEffect(() => {
+    if (mismatch) {
+      mismatchRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [mismatch]);
 
   const {
     register,
@@ -451,27 +463,9 @@ export function PurchaseForm({
           </p>
         </div>
       ) : null}
-      <div>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() =>
-            append({
-              medicineId: "",
-              batchNo: "",
-              expiryDate: "",
-              quantity: 1,
-              purchasePrice: 0,
-              sellingPrice: 0,
-            })
-          }
-        >
-          <Plus className="size-4" aria-hidden="true" /> {p.addItem}
-        </Button>
-      </div>
-
       {mismatch && mismatch.differencePaisa !== null ? (
         <div
+          ref={mismatchRef}
           role="alert"
           className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed"
         >
@@ -523,13 +517,51 @@ export function PurchaseForm({
         </div>
       ) : null}
 
-      <Button
-        type="submit"
-        className="w-full sm:w-auto"
-        disabled={isPending || mismatch !== null}
-      >
-        {isPending ? "…" : p.addPurchase}
-      </Button>
+      {/* Sticky action bar: item count, running total, Add item and
+          save from anywhere in the long item list, no scroll to the
+          bottom (owner 2026-12-18). */}
+      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+        <div className="min-w-0" aria-live="polite">
+          <p className="text-sm font-medium">
+            {p.itemCount.replace("{n}", String(fields.length))}
+          </p>
+          <p className="text-sm font-semibold">
+            {formatBDT(liveComparison.linesTotalPaisa / 100, locale)}
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-11 px-3"
+            onClick={() =>
+              append(
+                {
+                  medicineId: "",
+                  batchNo: "",
+                  expiryDate: "",
+                  quantity: 1,
+                  purchasePrice: 0,
+                  sellingPrice: 0,
+                },
+                {
+                  shouldFocus: true,
+                  focusName: `items.${fields.length}.medicineId`,
+                },
+              )
+            }
+          >
+            <Plus className="size-4" aria-hidden="true" /> {p.addItem}
+          </Button>
+          <Button
+            type="submit"
+            className="h-11 px-3"
+            disabled={isPending || mismatch !== null}
+          >
+            {isPending ? "…" : p.addPurchase}
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }

@@ -521,45 +521,7 @@ export function StockTakeCounting({
                   {s.ownerManagerApplies}
                 </p>
               ) : null}
-              {confirming === "apply" ? (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950">
-                  <p className="text-sm font-semibold">{s.applyTitle}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {s.applyBody}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      className="h-11"
-                      disabled={isPending}
-                      onClick={() =>
-                        startTransition(async () => {
-                          const result = await applyStockTakeAction(take.id);
-                          setConfirming(null);
-                          if (!result.ok) {
-                            setError(result.error);
-                          } else {
-                            setError(null);
-                            setMessage(result.message ?? null);
-                            router.refresh();
-                          }
-                        })
-                      }
-                    >
-                      {isPending ? s.applying : s.applyConfirmButton}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="h-11"
-                      disabled={isPending}
-                      onClick={() => setConfirming(null)}
-                    >
-                      {t.common.cancel}
-                    </Button>
-                  </div>
-                </div>
-              ) : confirming === "discard" ? (
+              {confirming === "discard" ? (
                 <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
                   <p className="text-sm leading-relaxed text-destructive">
                     {s.discardConfirm}
@@ -593,17 +555,6 @@ export function StockTakeCounting({
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {canApply ? (
-                    <Button
-                      type="button"
-                      className="h-12"
-                      disabled={summary.batchesCounted === 0}
-                      onClick={() => setConfirming("apply")}
-                    >
-                      <ClipboardCheck className="size-4" aria-hidden="true" />
-                      {s.applyButton}
-                    </Button>
-                  ) : null}
                   <Button
                     type="button"
                     variant="secondary"
@@ -619,6 +570,73 @@ export function StockTakeCounting({
           ) : null}
         </CardContent>
       </Card>
+
+      {/* Sticky action bar: counted progress + Apply from anywhere in
+          the long counting list, no scroll to the bottom
+          (owner 2026-12-18). The apply confirmation lives in the bar
+          itself so it is visible wherever Apply was tapped. */}
+      {isDraft ? (
+        <div className="sticky bottom-3 z-20 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+          {confirming === "apply" ? (
+            <div>
+              <p className="text-sm font-semibold">{s.applyTitle}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {s.applyBody}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  className="h-11"
+                  disabled={isPending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const result = await applyStockTakeAction(take.id);
+                      setConfirming(null);
+                      if (!result.ok) {
+                        setError(result.error);
+                      } else {
+                        setError(null);
+                        setMessage(result.message ?? null);
+                        router.refresh();
+                      }
+                    })
+                  }
+                >
+                  {isPending ? s.applying : s.applyConfirmButton}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11"
+                  disabled={isPending}
+                  onClick={() => setConfirming(null)}
+                >
+                  {t.common.cancel}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 text-sm font-medium" aria-live="polite">
+                {s.countedProgress
+                  .replace("{counted}", String(summary.batchesCounted))
+                  .replace("{total}", String(summary.batchesTotal))}
+              </p>
+              {canApply ? (
+                <Button
+                  type="button"
+                  className="h-11 shrink-0"
+                  disabled={summary.batchesCounted === 0}
+                  onClick={() => setConfirming("apply")}
+                >
+                  <ClipboardCheck className="size-4" aria-hidden="true" />
+                  {s.applyButton}
+                </Button>
+              ) : null}
+            </div>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

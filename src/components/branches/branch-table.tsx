@@ -1,3 +1,4 @@
+import { GitBranch, MapPin, Phone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,7 +19,7 @@ export async function BranchTable({ branches }: { branches: BranchRow[] }) {
   if (branches.length === 0) {
     return (
       <Card>
-        <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <CardContent className="p-5 text-sm text-muted-foreground">
           {t.branches.noBranches}
         </CardContent>
       </Card>
@@ -26,55 +27,39 @@ export async function BranchTable({ branches }: { branches: BranchRow[] }) {
   }
 
   return (
-    <Card>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b text-muted-foreground">
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.branches.branchName}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.branches.addressHeader}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.branches.phoneHeader}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                {t.branches.defaultHeader}
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                <span className="sr-only">{t.common.actions}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {branches.map((branch) => (
-              <tr key={branch.id} className="border-b last:border-0">
-                <td className="px-4 py-3 font-medium">{branch.name}</td>
-                <td className="px-4 py-3">{branch.address ?? "—"}</td>
-                <td className="px-4 py-3">{branch.phone ?? "—"}</td>
-                <td className="px-4 py-3">
-                  {branch.is_default ? (
-                    <Badge>{t.branches.defaultBadge}</Badge>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3">
-                  {branch.is_default ? null : (
-                    <form
-                      action={setDefaultBranchFormAction.bind(null, branch.id)}
-                    >
-                      <Button type="submit" variant="secondary" size="sm">
-                        {t.branches.setDefault}
-                      </Button>
-                    </form>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {branches.map((branch) => (
+        <Card key={branch.id} className={branch.is_default ? "border-brand-600" : undefined}>
+          <CardContent className="flex h-full flex-col gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+                <GitBranch className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                {branch.name}
+              </span>
+              {branch.is_default ? <Badge>{t.branches.defaultBadge}</Badge> : null}
+            </div>
+            <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              <span className="flex min-w-0 items-center gap-2">
+                <MapPin className="size-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{branch.address ?? "—"}</span>
+              </span>
+              <span className="flex min-w-0 items-center gap-2">
+                <Phone className="size-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{branch.phone ?? "—"}</span>
+              </span>
+            </div>
+            {!branch.is_default ? (
+              <form action={setDefaultBranchFormAction.bind(null, branch.id)} className="mt-auto">
+                <Button type="submit" variant="secondary" size="sm" className="w-full sm:w-auto">
+                  {t.branches.setDefault}
+                </Button>
+              </form>
+            ) : null}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   );
 }

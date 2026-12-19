@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { getLowStock, getStockValue } from "@/lib/server/reports";
 import { getCurrentRole } from "@/lib/server/membership";
@@ -29,6 +30,7 @@ export default async function StockReportPage() {
 
   return (
     <div>
+      <BackLink href="/reports" label={t.reports.backToReports} />
       <PageHeader
         title={t.reports.links.stock.title}
         description={t.reports.stockDesc}

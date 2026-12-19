@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { ReportFilterForm } from "@/components/reports/report-filter-form";
 import { getExpensesByCategory, getProfit } from "@/lib/server/reports";
@@ -44,6 +45,7 @@ export default async function ProfitReportPage({
 
   return (
     <div>
+      <BackLink href="/reports" label={t.reports.backToReports} />
       <PageHeader
         title={t.reports.links.profit.title}
         description={t.reports.profitDesc

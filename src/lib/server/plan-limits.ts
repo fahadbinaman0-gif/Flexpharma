@@ -38,3 +38,41 @@ export async function checkMedicineLimit(): Promise<string | null> {
     `Upgrade your plan to add more.`
   );
 }
+
+export type PlanUsage = {
+  users: number | null;
+  medicines: number | null;
+  branches: number | null;
+};
+
+/**
+ * Current usage vs plan limits for the Subscription page. Counts
+ * match the enforcement checks: active medicines only, memberships
+ * active + invited. A failed count is null (row shows limit only) —
+ * the page never breaks over a usage number.
+ */
+export async function getMyPlanUsage(): Promise<PlanUsage> {
+  const { organization } = await requireMembership();
+  const supabase = await createClient();
+  const [users, medicines, branches] = await Promise.all([
+    supabase
+      .from("memberships")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", organization.id)
+      .in("status", ["active", "invited"]),
+    supabase
+      .from("medicines")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", organization.id)
+      .eq("is_active", true),
+    supabase
+      .from("branches")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", organization.id),
+  ]);
+  return {
+    users: users.error ? null : users.count,
+    medicines: medicines.error ? null : medicines.count,
+    branches: branches.error ? null : branches.count,
+  };
+}

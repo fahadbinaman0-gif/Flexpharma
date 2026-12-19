@@ -1,12 +1,22 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { CircleAlert, QrCode } from "lucide-react";
+import {
+  Eye,
+  MapPin,
+  Phone,
+  QrCode,
+  Receipt,
+  ScrollText,
+  UserRound,
+  Mail,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  SettingsSaveBar,
+  SettingsSectionCard,
+} from "@/components/settings/settings-section";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   type InvoiceSettings,
@@ -60,37 +70,37 @@ export function InvoiceSettingsForm({
   const rows: {
     key: InvoiceSettingKey;
     label: string;
-    description: string;
+    icon: LucideIcon;
   }[] = [
     {
       key: "show_address",
+      icon: MapPin,
       label: t.invoiceSettings.showAddress.label,
-      description: t.invoiceSettings.showAddress.description,
     },
     {
       key: "show_phone",
+      icon: Phone,
       label: t.invoiceSettings.showPhone.label,
-      description: t.invoiceSettings.showPhone.description,
     },
     {
       key: "show_drug_license",
+      icon: ScrollText,
       label: t.invoiceSettings.showDrugLicense.label,
-      description: t.invoiceSettings.showDrugLicense.description,
     },
     {
       key: "show_proprietor",
+      icon: UserRound,
       label: t.invoiceSettings.showProprietor.label,
-      description: t.invoiceSettings.showProprietor.description,
     },
     {
       key: "show_email",
+      icon: Mail,
       label: t.invoiceSettings.showEmail.label,
-      description: t.invoiceSettings.showEmail.description,
     },
     {
       key: "show_qr",
+      icon: QrCode,
       label: t.invoiceSettings.showQr.label,
-      description: t.invoiceSettings.showQr.description,
     },
   ];
 
@@ -110,98 +120,84 @@ export function InvoiceSettingsForm({
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col gap-3">
-              {rows.map(({ key, label, description }) => (
-                <div key={key} className="flex items-start gap-3">
-                  <Input
-                    type="checkbox"
-                    id={`invoice.${key}`}
-                    name={key}
-                    checked={settings[key]}
-                    onChange={(event) =>
-                      setSettings((current) => ({
-                        ...current,
-                        [key]: event.target.checked,
-                      }))
-                    }
-                    className="mt-0.5 size-4 shrink-0"
-                  />
-                  <div>
-                    <Label htmlFor={`invoice.${key}`}>{label}</Label>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-xs text-muted-foreground">
-              {t.invoiceSettings.alwaysShown}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <h3 className="text-sm font-semibold">
-              {t.invoiceSettings.previewTitle}
-            </h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {t.invoiceSettings.previewDescription}
-            </p>
-            <div className="mt-4 text-center text-sm">
-              <p className="text-base font-bold uppercase tracking-wide">
-                {t.sales.invoice}
-              </p>
-              <p className="text-base font-bold">{pharmacy.name}</p>
-              {settings.show_address
-                ? line(pharmacy.address, "")
-                : null}
-              {settings.show_phone ? (
-                <p className="text-muted-foreground">{pharmacy.phone}</p>
-              ) : null}
-              {settings.show_drug_license
-                ? line(
-                    pharmacy.drug_license_no,
-                    t.sales.drugLicense,
-                  )
-                : null}
-              {settings.show_proprietor
-                ? line(pharmacy.proprietor_name, t.sales.proprietor)
-                : null}
-              {settings.show_email ? line(pharmacy.email, "") : null}
-              {settings.show_qr ? (
-                <span className="mt-3 inline-flex size-24 flex-col items-center justify-center gap-1 rounded-xl border text-muted-foreground">
-                  <QrCode className="size-8" aria-hidden="true" />
-                  <span className="text-xs">
-                    {t.invoiceSettings.showQr.label}
-                  </span>
-                </span>
-              ) : null}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      {error ? (
-        <p
-          role="alert"
-          className="flex items-center gap-2 text-sm text-destructive"
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <SettingsSectionCard
+          icon={Receipt}
+          title={t.pages.settings.showOnInvoice}
         >
-          <CircleAlert className="size-4" aria-hidden="true" /> {error}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm text-brand-700">
-          {t.common.saved}
-        </p>
-      ) : null}
-      <div>
-        <Button type="submit" disabled={isPending}>
-          {isPending ? t.common.saving : t.common.save}
-        </Button>
+          <div className="divide-y">
+            {rows.map(({ key, label, icon: Icon }) => (
+              <label
+                key={key}
+                htmlFor={`invoice.${key}`}
+                className="flex cursor-pointer items-center gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+                  <Icon className="size-[18px]" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 text-[15px] font-medium">
+                  {label}
+                </span>
+                <input
+                  type="checkbox"
+                  id={`invoice.${key}`}
+                  name={key}
+                  checked={settings[key]}
+                  onChange={(event) =>
+                    setSettings((current) => ({
+                      ...current,
+                      [key]: event.target.checked,
+                    }))
+                  }
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="relative h-6 w-11 shrink-0 rounded-full bg-muted transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-focus-visible:ring-offset-2"
+                />
+              </label>
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-muted-foreground">
+            {t.invoiceSettings.alwaysShown}
+          </p>
+        </SettingsSectionCard>
+
+        <SettingsSectionCard icon={Eye} title={t.invoiceSettings.previewTitle}>
+          <div className="rounded-2xl border border-dashed bg-muted/40 px-4 py-5 text-center text-sm">
+            <p className="text-base font-bold uppercase tracking-wide">
+              {t.sales.invoice}
+            </p>
+            <p className="mt-1 text-base font-bold">{pharmacy.name}</p>
+            {settings.show_address ? line(pharmacy.address, "") : null}
+            {settings.show_phone ? (
+              <p className="text-muted-foreground">{pharmacy.phone}</p>
+            ) : null}
+            {settings.show_drug_license
+              ? line(pharmacy.drug_license_no, t.sales.drugLicense)
+              : null}
+            {settings.show_proprietor
+              ? line(pharmacy.proprietor_name, t.sales.proprietor)
+              : null}
+            {settings.show_email ? line(pharmacy.email, "") : null}
+            {settings.show_qr ? (
+              <span className="mt-3 inline-flex size-24 flex-col items-center justify-center gap-1 rounded-xl border bg-background text-muted-foreground">
+                <QrCode className="size-8" aria-hidden="true" />
+                <span className="text-xs">
+                  {t.invoiceSettings.showQr.label}
+                </span>
+              </span>
+            ) : null}
+          </div>
+        </SettingsSectionCard>
       </div>
+      <SettingsSaveBar
+        pending={isPending}
+        saveLabel={t.common.save}
+        savingLabel={t.common.saving}
+        error={error}
+        savedLabel={saved ? t.common.saved : null}
+      />
     </form>
   );
 }

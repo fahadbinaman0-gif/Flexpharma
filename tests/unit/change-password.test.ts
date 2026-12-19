@@ -23,7 +23,7 @@ const changeForm = readFileSync(
   "utf8",
 );
 const settingsPage = readFileSync(
-  path.resolve(__dirname, "../../src/app/(dashboard)/settings/page.tsx"),
+  path.resolve(__dirname, "../../src/components/settings/settings-hub.tsx"),
   "utf8",
 );
 const passwordPage = readFileSync(

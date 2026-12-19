@@ -4,9 +4,6 @@ import { useState, useTransition, type FormEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { TOGGLEABLE_MODULES, MODULE_LABEL_KEYS } from "@/lib/modules";
 import { saveModuleAccessAction } from "@/lib/server/module-access-actions";
@@ -50,50 +47,63 @@ export function ModuleAccessForm({
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         {roles.map(({ role, heading }) => (
-          <Card key={role}>
-            <CardContent className="pt-6">
-              <h3 className="mb-4 text-sm font-semibold">{heading}</h3>
-              <div className="flex flex-col gap-3">
-                {TOGGLEABLE_MODULES.map((module) => {
-                  const info =
-                    t.moduleAccess.modules[MODULE_LABEL_KEYS[module]];
-                  return (
-                    <div key={module} className="flex items-start gap-3">
-                      <Input
-                        type="checkbox"
-                        id={`${role}.${module}`}
-                        name={`${role}.${module}`}
-                        defaultChecked={initial[role][module]}
-                        className="mt-0.5 size-4 shrink-0"
-                      />
-                      <div>
-                        <Label htmlFor={`${role}.${module}`}>{info.label}</Label>
-                        <p className="text-xs leading-relaxed text-muted-foreground">
-                          {info.description}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
+          <div key={role} className="rounded-2xl border p-4">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+              <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+                {heading}
+              </span>
+            </h3>
+            <div className="divide-y">
+              {TOGGLEABLE_MODULES.map((module) => {
+                const info = t.moduleAccess.modules[MODULE_LABEL_KEYS[module]];
+                return (
+                  <label
+                    key={module}
+                    htmlFor={`${role}.${module}`}
+                    className="flex cursor-pointer items-center gap-3 py-2.5 first:pt-1 last:pb-0"
+                  >
+                    <span className="min-w-0 flex-1 text-[15px] font-medium">
+                      {info.label}
+                    </span>
+                    <input
+                      type="checkbox"
+                      id={`${role}.${module}`}
+                      name={`${role}.${module}`}
+                      defaultChecked={initial[role][module]}
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative h-6 w-11 shrink-0 rounded-full bg-muted transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-focus-visible:ring-offset-2"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          </div>
         ))}
       </div>
-      {error ? (
-        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          <CircleAlert className="size-4" aria-hidden="true" /> {error}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm text-brand-700">
-          {t.common.saved}
-        </p>
-      ) : null}
-      <div>
-        <Button type="submit" disabled={isPending}>
+      {/* Sticky save bar: save after toggling any module, without
+          scrolling past both role cards to the very bottom. The
+          error/saved result shows here too, wherever Save was tapped. */}
+      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+        <div className="min-w-0 flex-1" aria-live="polite">
+          {error ? (
+            <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+              <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">{error}</span>
+            </p>
+          ) : saved ? (
+            <p role="status" className="text-sm font-medium text-brand-700">
+              {t.common.saved}
+            </p>
+          ) : (
+            <p className="truncate text-sm font-medium">{t.moduleAccess.title}</p>
+          )}
+        </div>
+        <Button type="submit" disabled={isPending} className="shrink-0">
           {isPending ? t.common.saving : t.common.save}
         </Button>
       </div>

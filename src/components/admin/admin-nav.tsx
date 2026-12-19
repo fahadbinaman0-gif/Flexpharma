@@ -37,10 +37,10 @@ export function AdminNav() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium",
+              "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ring-1 ring-inset transition",
               active
-                ? "bg-brand-50 text-brand-700"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-brand-700 text-white ring-brand-700 shadow-sm"
+                : "text-muted-foreground ring-transparent hover:bg-muted hover:text-foreground",
             )}
           >
             <item.icon className="size-4" aria-hidden="true" />

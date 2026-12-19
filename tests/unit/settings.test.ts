@@ -20,10 +20,17 @@ const settingsActions = readFileSync(
   path.resolve(__dirname, "../../src/lib/server/settings-actions.ts"),
   "utf8",
 );
-const settingsPage = readFileSync(
-  path.resolve(__dirname, "../../src/app/(dashboard)/settings/page.tsx"),
-  "utf8",
-);
+// Hub presentation lives in SettingsHub (owner, 2026-12-19); the
+// page supplies real plan/language values and the sign-out action.
+const settingsPage =
+  readFileSync(
+    path.resolve(__dirname, "../../src/app/(dashboard)/settings/page.tsx"),
+    "utf8",
+  ) +
+  readFileSync(
+    path.resolve(__dirname, "../../src/components/settings/settings-hub.tsx"),
+    "utf8",
+  );
 const migration0001 = readFileSync(
   path.resolve(
     __dirname,
@@ -271,8 +278,8 @@ describe("Settings — actions and page", () => {
     for (const id of ["drugLicense", "proprietor", "email", "openingHours"]) {
       expect(form).toContain(`"${id}"`);
     }
-    expect(form).toContain("t.pages.settings.drugLicense");
-    expect(form).toContain("t.pages.settings.openingHours");
+    expect(form).toContain("settings.drugLicense");
+    expect(form).toContain("settings.openingHours");
   });
 
   it("opening hours is picked from time dropdowns, not typed free text", () => {
@@ -450,7 +457,10 @@ describe("Settings — actions and page", () => {
       '!allowedPermissions?.includes("settings.manage")',
     );
     expect(settingsPage).toContain("signOutAction");
-    expect(settingsPage).toContain("<form");
+    // Confirm dialog first (owner, 2026-12-19): the hub row opens
+    // it instead of submitting a form straight to sign-out.
+    expect(settingsPage).toContain("SettingsLogoutRow");
+    expect(settingsPage).not.toContain("<form action={signOutAction}");
     // Compact professional rows (owner 2026-12-17): no description
     // lines on the Settings hub — icon + title + chevron only.
     expect(settingsPage).not.toContain("logoutDescription");
@@ -551,7 +561,7 @@ describe("Settings — actions and page", () => {
     expect(settingsPage).toContain('href: "/settings/account"');
     expect(settingsPage).toContain('href: "/settings/password"');
     expect(settingsPage).toContain('href: "/settings/preferences"');
-    expect(settingsPage).toContain('href: "/settings/subscription"');
+    expect(settingsPage).toContain('href="/settings/subscription"');
     expect(settingsPage).toContain('href: "/settings/manage"');
   });
 

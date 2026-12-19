@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ChangeEvent } from "react";
+import { useEffect, useState, useTransition, type ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -38,14 +38,12 @@ const formSchema = z.object({
 
 type FormValues = z.input<typeof formSchema>;
 
-const PLAN_PRICES: Record<FormValues["plan"], string> = {
-  starter: "৳499 / month",
-  standard: "৳799 / month",
-  professional: "৳1,499 / month",
-  business: "৳2,499+ / month",
-};
-
-export function SubscriptionPaymentForm() {
+export function SubscriptionPaymentForm({
+  selectedPlan,
+}: {
+  /** Plan picked on the plan cards above; syncs plan + amount. */
+  selectedPlan?: SubscriptionPlan;
+}) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -58,13 +56,20 @@ export function SubscriptionPaymentForm() {
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      plan: "starter",
-      amount: 499,
+      plan: selectedPlan ?? "starter",
+      amount: PLANS[selectedPlan ?? "starter"].priceMonthly,
       method: "bkash",
       trxId: "",
       note: "",
     },
   });
+
+  // A plan card tap above fills this form's plan and amount.
+  useEffect(() => {
+    if (!selectedPlan) return;
+    setValue("plan", selectedPlan);
+    setValue("amount", PLANS[selectedPlan].priceMonthly);
+  }, [selectedPlan, setValue]);
 
   const onSubmit = (values: FormValues) => {
     setError(null);
@@ -91,11 +96,6 @@ export function SubscriptionPaymentForm() {
         </div>
       ) : null}
 
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {t.subscription.payNoteStart} Starter {PLAN_PRICES.starter}, Standard{" "}
-        {PLAN_PRICES.standard}, Professional {PLAN_PRICES.professional},
-        Business {PLAN_PRICES.business}.
-      </p>
 
       {/*
         Where to send the money (user, 2026-12-04): 01862685903 is

@@ -21,13 +21,21 @@ const subscriptionActions = readFileSync(
   path.resolve(__dirname, "../../src/lib/server/subscription-actions.ts"),
   "utf8",
 );
-const subscriptionsPage = readFileSync(
-  path.resolve(
-    __dirname,
-    "../../src/app/(admin)/admin/subscriptions/page.tsx",
-  ),
-  "utf8",
-);
+const subscriptionsPage =
+  readFileSync(
+    path.resolve(
+      __dirname,
+      "../../src/app/(admin)/admin/subscriptions/page.tsx",
+    ),
+    "utf8",
+  ) +
+  readFileSync(
+    path.resolve(
+      __dirname,
+      "../../src/components/admin/admin-subscriptions.tsx",
+    ),
+    "utf8",
+  );
 const endDateField = readFileSync(
   path.resolve(__dirname, "../../src/components/admin/end-date-field.tsx"),
   "utf8",

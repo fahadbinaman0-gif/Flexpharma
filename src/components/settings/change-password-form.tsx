@@ -4,10 +4,13 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import {
+  SettingsField,
+  SettingsSaveBar,
+  SettingsSectionCard,
+} from "@/components/settings/settings-section";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
@@ -59,74 +62,64 @@ export function ChangePasswordForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="currentPassword">
-          {t.pages.settings.currentPassword}
-        </Label>
-        <PasswordInput
-          id="currentPassword"
-          autoComplete="current-password"
-          aria-invalid={Boolean(errors.currentPassword)}
-          {...register("currentPassword")}
-        />
-        {errors.currentPassword ? (
-          <p role="alert" className="text-xs text-destructive">
-            {errors.currentPassword.message}
-          </p>
-        ) : null}
-        <Link
-          href="/forgot-password"
-          className="self-start text-sm font-medium text-brand-700 hover:underline"
-        >
-          {t.pages.settings.forgotCurrentPassword}
-        </Link>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="newPassword">{t.pages.settings.newPassword}</Label>
-        <PasswordInput
-          id="newPassword"
-          autoComplete="new-password"
-          aria-invalid={Boolean(errors.password)}
-          {...register("password")}
-        />
-        {errors.password ? (
-          <p role="alert" className="text-xs text-destructive">
-            {errors.password.message}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="confirmNewPassword">{t.auth.confirmPassword}</Label>
-        <PasswordInput
-          id="confirmNewPassword"
-          autoComplete="new-password"
-          aria-invalid={Boolean(errors.confirmPassword)}
-          {...register("confirmPassword")}
-        />
-        {errors.confirmPassword ? (
-          <p role="alert" className="text-xs text-destructive">
-            {errors.confirmPassword.message}
-          </p>
-        ) : null}
-      </div>
-      {error ? (
-        <p
-          role="alert"
-          className="flex items-center gap-2 text-sm text-destructive"
-        >
-          <CircleAlert className="size-4" aria-hidden="true" /> {error}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm text-brand-700">
-          {t.pages.settings.passwordChanged}
-        </p>
-      ) : null}
-      <div>
-        <Button type="submit" disabled={isPending}>
-          {isPending ? t.common.saving : t.common.save}
-        </Button>
-      </div>
+      <SettingsSectionCard
+        icon={KeyRound}
+        title={t.pages.settings.changePasswordTitle}
+      >
+        <div className="flex flex-col gap-4">
+          <SettingsField
+            label={t.pages.settings.currentPassword}
+            htmlFor="currentPassword"
+            error={errors.currentPassword?.message}
+          >
+            <PasswordInput
+              id="currentPassword"
+              autoComplete="current-password"
+              aria-invalid={Boolean(errors.currentPassword)}
+              {...register("currentPassword")}
+            />
+            <Link
+              href="/forgot-password"
+              className="self-start text-sm font-medium text-brand-700 hover:underline dark:text-brand-300"
+            >
+              {t.pages.settings.forgotCurrentPassword}
+            </Link>
+          </SettingsField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SettingsField
+              label={t.pages.settings.newPassword}
+              htmlFor="newPassword"
+              error={errors.password?.message}
+            >
+              <PasswordInput
+                id="newPassword"
+                autoComplete="new-password"
+                aria-invalid={Boolean(errors.password)}
+                {...register("password")}
+              />
+            </SettingsField>
+            <SettingsField
+              label={t.auth.confirmPassword}
+              htmlFor="confirmNewPassword"
+              error={errors.confirmPassword?.message}
+            >
+              <PasswordInput
+                id="confirmNewPassword"
+                autoComplete="new-password"
+                aria-invalid={Boolean(errors.confirmPassword)}
+                {...register("confirmPassword")}
+              />
+            </SettingsField>
+          </div>
+        </div>
+      </SettingsSectionCard>
+      <SettingsSaveBar
+        pending={isPending}
+        saveLabel={t.common.save}
+        savingLabel={t.common.saving}
+        error={error}
+        savedLabel={saved ? t.pages.settings.passwordChanged : null}
+      />
     </form>
   );
 }

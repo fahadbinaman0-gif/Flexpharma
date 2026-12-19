@@ -18,8 +18,11 @@ describe("subscription payment amount follows the plan (user, 2026-12-05)", () =
     expect(form).toContain('"amount",');
     expect(form).toContain("PLANS[");
     expect(form).toContain(".priceMonthly");
-    // The default is still Starter's amount.
-    expect(form).toContain("amount: 499");
+    // The default is the card-selected plan's price, Starter when
+    // no plan card selection is passed (2026-12-18).
+    expect(form).toContain(
+      'amount: PLANS[selectedPlan ?? "starter"].priceMonthly',
+    );
   });
 
   it("every plan has a monthly price to fill in", () => {

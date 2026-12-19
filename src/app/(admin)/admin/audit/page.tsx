@@ -1,10 +1,22 @@
+import {
+  BadgeCheck,
+  CalendarClock,
+  ScrollText,
+  Settings,
+  X,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { AdminEmpty } from "@/components/admin/admin-ui";
 import { listPlatformAuditLog } from "@/lib/server/platform-admin";
 import { formatDateTimeBD } from "@/lib/dates";
 import { formatBDT } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
-/** Developer Panel — Audit log (Step 5). Newest first, latest 100. */
+/**
+ * Developer Panel — Audit log (professional pass, owner
+ * 2026-12-19). Card rows, newest first, latest 100.
+ */
 export default async function AdminAuditPage() {
   const rows = await listPlatformAuditLog(100);
 
@@ -12,71 +24,84 @@ export default async function AdminAuditPage() {
     <div>
       <PageHeader
         title="Audit log"
-        description="Every platform-admin action, newest first. Payment verifications, rejections and setting changes are recorded here."
+        description="Every platform-admin action, newest first."
       />
 
       {rows.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No admin actions recorded yet. The first entry appears when a
-            subscription payment is verified or rejected, or a platform
-            setting is changed.
-          </CardContent>
-        </Card>
+        <AdminEmpty>No admin actions recorded yet.</AdminEmpty>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Time
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Admin
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Action
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Details
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="border-b last:border-0">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {formatDateTimeBD(row.created_at)}
-                    </td>
-                    <td className="px-4 py-3">{row.actor_email ?? "—"}</td>
-                    <td className="px-4 py-3 font-medium">
-                      {humanAction(row.action)}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+        <div className="space-y-3">
+          {rows.map((row) => {
+            const meta = actionMeta(row.action);
+            return (
+              <Card key={row.id}>
+                <CardContent className="flex items-start gap-3 p-4">
+                  <span
+                    className={cn(
+                      "flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset",
+                      meta.className,
+                    )}
+                  >
+                    <meta.icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold leading-snug">
+                      {meta.label}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
                       {formatDetails(row.details)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                    </p>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                      {row.actor_email ?? "—"} ·{" "}
+                      {formatDateTimeBD(row.created_at)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
       )}
     </div>
   );
 }
 
-function humanAction(action: string): string {
+function actionMeta(action: string) {
   switch (action) {
     case "subscription_payment.verified":
-      return "Payment verified";
+      return {
+        label: "Payment verified",
+        icon: BadgeCheck,
+        className:
+          "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900",
+      };
     case "subscription_payment.rejected":
-      return "Payment rejected";
+      return {
+        label: "Payment rejected",
+        icon: X,
+        className:
+          "bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-900",
+      };
     case "platform_setting.updated":
-      return "Setting changed";
+      return {
+        label: "Setting changed",
+        icon: Settings,
+        className:
+          "bg-brand-50 text-brand-700 ring-brand-100 dark:bg-brand-950/60 dark:text-brand-300 dark:ring-brand-900",
+      };
+    case "subscription_end_changed":
+      return {
+        label: "End date changed",
+        icon: CalendarClock,
+        className:
+          "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900",
+      };
     default:
-      return action;
+      return {
+        label: action,
+        icon: ScrollText,
+        className: "bg-muted text-muted-foreground ring-border",
+      };
   }
 }
 
@@ -91,6 +116,9 @@ function formatDetails(details: Record<string, unknown> | null): string {
   }
   if (typeof details.key === "string" && details.value !== undefined) {
     return `${details.key} = ${String(details.value)}`;
+  }
+  if (typeof details.new_end === "string") {
+    return `New end ${formatDateTimeBD(details.new_end)}`;
   }
   return JSON.stringify(details);
 }
