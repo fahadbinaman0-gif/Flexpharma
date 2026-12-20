@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import { listBranches } from "@/lib/server/inventory";
 import { requirePermission } from "@/lib/server/membership";
@@ -16,6 +17,7 @@ export default async function NewExpensePage() {
   const t = await getServerDictionary();
   return (
     <div>
+      <BackLink href="/expenses" label={t.expenses.backToExpenses} />
       <PageHeader
         title={t.expenses.addExpense}
         description={t.expenses.newDesc}

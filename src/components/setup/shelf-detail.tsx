@@ -13,12 +13,20 @@ import { ExpiryDateField } from "@/components/medicines/expiry-date-field";
 import { todayDhakaISO } from "@/lib/dates";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { medicineDisplayName } from "@/lib/search";
+import { shortCompanyName } from "@/lib/medicine-labels";
 import {
   planShelfSelections,
   type ShelfItemReason,
 } from "@/lib/shelf-setup";
 import type { ShelfRowView, ShelfSetupResult } from "@/lib/server/shelf-setup";
 import { submitShelfAction } from "@/lib/server/shelf-setup-actions";
+import { formatBDT } from "@/lib/money";
+import {
+  defaultPackSize,
+  entryPriceToPiece,
+  piecePriceToEntry,
+  piecesPerStrip,
+} from "@/lib/strip-pricing";
 
 interface RowFields {
   ticked: boolean;
@@ -61,8 +69,16 @@ export function ShelfDetail({
         {
           ticked: false,
           quantity: "",
+          // Strip entry: catalog retail is per piece, field shows strip.
           sellingPrice:
-            row.retailPrice === null ? "" : String(row.retailPrice),
+            row.retailPrice === null
+              ? ""
+              : String(
+                  piecePriceToEntry(
+                    row.retailPrice,
+                    piecesPerStrip(defaultPackSize(row.dosageForm)),
+                  ),
+                ),
           purchasePrice: "",
           expiryDate: "",
         },
@@ -81,11 +97,25 @@ export function ShelfDetail({
       [itemId]: { ...prev[itemId], ...patch },
     }));
 
-  const selections = rows.map((row) => ({
-    itemId: row.itemId,
-    state: row.state,
-    ...fields[row.itemId],
-  }));
+  const piecesForRow = (row: ShelfRowView) =>
+    piecesPerStrip(defaultPackSize(row.dosageForm));
+  // Entered strip prices converted to per-piece before planning
+  // and submitting — server/storage stay per piece.
+  const selections = rows.map((row) => {
+    const entered = fields[row.itemId];
+    const pieces = piecesForRow(row);
+    const convert = (value: string) =>
+      value.trim() === "" || !pieces
+        ? value
+        : String(entryPriceToPiece(Number(value) || 0, pieces));
+    return {
+      itemId: row.itemId,
+      state: row.state,
+      ...entered,
+      sellingPrice: convert(entered.sellingPrice),
+      purchasePrice: convert(entered.purchasePrice),
+    };
+  });
 
   const onSave = () => {
     setError(null);
@@ -235,6 +265,7 @@ export function ShelfDetail({
       <ul className="space-y-3">
         {rows.map((row) => {
           const rowFields = fields[row.itemId];
+          const stripPieces = piecesForRow(row);
           const disabled =
             row.state === "stocked" || row.state === "unresolved";
           const name = medicineDisplayName(row.brandName, row.strength);
@@ -268,7 +299,7 @@ export function ShelfDetail({
                         {[
                           row.genericName,
                           row.dosageForm,
-                          row.manufacturer,
+                          shortCompanyName(row.manufacturer),
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -310,7 +341,7 @@ export function ShelfDetail({
                           </div>
                           <div className="flex min-w-0 flex-col gap-1.5">
                             <Label htmlFor={`selling-${row.itemId}`}>
-                              {inv.sellingPrice}
+                              {stripPieces ? inv.sellingPriceStrip : inv.sellingPrice}
                             </Label>
                             <Input
                               id={`selling-${row.itemId}`}
@@ -326,11 +357,16 @@ export function ShelfDetail({
                                 })
                               }
                             />
+                            {stripPieces ? (
+                              <p className="text-xs text-muted-foreground">
+                                = {formatBDT(entryPriceToPiece(Number(rowFields.sellingPrice) || 0, stripPieces))} / {t.pos.piece}
+                              </p>
+                            ) : null}
                           </div>
                           {canViewCost ? (
                             <div className="flex min-w-0 flex-col gap-1.5">
                               <Label htmlFor={`purchase-${row.itemId}`}>
-                                {inv.purchasePrice}
+                                {stripPieces ? inv.purchasePriceStrip : inv.purchasePrice}
                               </Label>
                               <Input
                                 id={`purchase-${row.itemId}`}
@@ -346,6 +382,11 @@ export function ShelfDetail({
                                   })
                                 }
                               />
+                              {stripPieces ? (
+                                <p className="text-xs text-muted-foreground">
+                                  = {formatBDT(entryPriceToPiece(Number(rowFields.purchasePrice) || 0, stripPieces))} / {t.pos.piece}
+                                </p>
+                              ) : null}
                             </div>
                           ) : null}
                           <div className="flex min-w-0 flex-col gap-1.5">

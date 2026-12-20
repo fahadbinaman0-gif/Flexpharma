@@ -13,6 +13,7 @@ type Props = {
   value: number;
   min: number;
   max: number;
+  unit?: string;
 };
 
 /**
@@ -27,6 +28,7 @@ export function PlatformSettingForm({
   value,
   min,
   max,
+  unit = "days",
 }: Props) {
   const [current, setCurrent] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +70,7 @@ export function PlatformSettingForm({
           className="w-24"
           disabled={pending}
         />
-        <span className="text-sm text-muted-foreground">days</span>
+        <span className="text-sm text-muted-foreground">{unit}</span>
         <Button
           type="button"
           size="sm"

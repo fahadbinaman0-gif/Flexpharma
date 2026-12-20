@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, ShieldCheck, UserRound, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,11 +30,15 @@ export function StaffCreateForm() {
   const {
     register,
     handleSubmit,
+    setValue,
+    control,
     formState: { errors },
   } = useForm<CreateStaffFormValues>({
     resolver: zodResolver(createStaffSchema),
     defaultValues: { name: "", email: "", role: "staff", password: "" },
   });
+
+  const role = useWatch({ control, name: "role" });
 
   const onSubmit = (values: CreateStaffFormValues) => {
     setError(null);
@@ -52,7 +56,7 @@ export function StaffCreateForm() {
 
   const p = t.staff;
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3" noValidate>
       {error ? (
         <div
           role="alert"
@@ -63,7 +67,7 @@ export function StaffCreateForm() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="name">{p.name}</Label>
           <Input
@@ -94,16 +98,31 @@ export function StaffCreateForm() {
           ) : null}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="role">{p.role}</Label>
-          <select
-            id="role"
-            aria-invalid={Boolean(errors.role)}
-            {...register("role")}
-            className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
-          >
-            <option value="manager">{p.roles.manager}</option>
-            <option value="staff">{p.roles.staff}</option>
-          </select>
+          <Label>{p.role}</Label>
+          <input type="hidden" {...register("role")} />
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label={p.role}>
+            {(
+              [
+                ["staff", p.roles.staff, UserRound],
+                ["manager", p.roles.manager, ShieldCheck],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={role === value}
+                onClick={() => setValue("role", value)}
+                className={
+                  role === value
+                    ? "flex h-9 items-center justify-center gap-1.5 rounded-lg bg-background text-sm font-semibold shadow-sm"
+                    : "flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm text-muted-foreground"
+                }
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
           {errors.role ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.role.message}
@@ -129,7 +148,8 @@ export function StaffCreateForm() {
         </div>
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full sm:w-auto" disabled={isPending}>
+        <UserPlus className="size-4" aria-hidden="true" />
         {isPending ? p.adding : p.add}
       </Button>
     </form>

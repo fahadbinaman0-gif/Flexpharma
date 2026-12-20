@@ -16,6 +16,7 @@ import {
   searchCatalog,
 } from "@/lib/server/catalog";
 import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
+import { defaultPackSize } from "@/lib/strip-pricing";
 import type { ActionResult } from "@/lib/server/auth-actions";
 
 /**
@@ -67,6 +68,7 @@ export async function addCatalogMedicineAction(
       strength: entry.strength,
       dosage_form: entry.dosage_form,
       manufacturer: entry.manufacturer,
+      pack_size: defaultPackSize(entry.dosage_form),
       data_source: "catalog",
       last_verified_at: new Date().toISOString(),
     })

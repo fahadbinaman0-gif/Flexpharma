@@ -11,9 +11,13 @@ import { PLANS } from "@/lib/subscriptions/plans";
 import { LayoutGrid, UserPlus, Users } from "lucide-react";
 import { SettingsSectionCard } from "@/components/settings/settings-section";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { ModuleAccessForm } from "@/components/staff/module-access-form";
 import { StaffCreateForm } from "@/components/staff/staff-create-form";
 import { StaffTable } from "@/components/staff/staff-table";
+import { StaffInviteCard } from "@/components/staff/staff-invite-card";
+import { listStaffInvites } from "@/lib/server/staff-invites";
+import { Mail } from "lucide-react";
 import { getServerDictionary } from "@/lib/i18n/server";
 import type { Permission } from "@/lib/server/permissions";
 
@@ -42,11 +46,13 @@ export default async function StaffPage() {
   }
 
   const members = await listStaff();
+  const invites = await listStaffInvites(ctx.organization.id);
   const plan = await getMyPlan();
   const limits = PLANS[plan];
-  const counted = members.filter(
-    (m) => m.status === "active" || m.status === "invited",
-  ).length;
+  const counted =
+    members.filter((m) => m.status === "active" || m.status === "invited")
+      .length +
+    (invites?.filter((i) => i.status === "pending").length ?? 0);
   const t = await getServerDictionary();
 
   // Owner-controlled module access (migration 0027): the effective
@@ -80,9 +86,23 @@ export default async function StaffPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <BackLink
+        href="/settings/manage"
+        label={t.pages.settings.backToManage}
+        className="mb-0 self-start"
+      />
       <PageHeader title={t.staff.title} />
 
       <SettingsSectionCard icon={Users} title={usageText}>
+        <p className="mb-2 text-2xl font-bold leading-none">
+          {counted}
+          <span className="text-sm font-medium text-muted-foreground">
+            {" / "}
+            {limits.maxUsers === null ? t.staff.unlimited : limits.maxUsers}
+            {" · "}
+            {limits.name}
+          </span>
+        </p>
         {usagePct !== null ? (
           <div
             className="h-2 overflow-hidden rounded-full bg-muted"
@@ -104,6 +124,12 @@ export default async function StaffPage() {
           </div>
         ) : null}
       </SettingsSectionCard>
+
+      {invites !== null ? (
+        <SettingsSectionCard icon={Mail} title={t.staff.inviteTitle}>
+          <StaffInviteCard invites={invites} />
+        </SettingsSectionCard>
+      ) : null}
 
       <SettingsSectionCard icon={UserPlus} title={t.staff.addTitle}>
         <StaffCreateForm />

@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { AppointmentStatusActions } from "@/components/appointments/appointment-status-actions";
 import { AppointmentForm } from "@/components/appointments/appointment-form";
@@ -85,9 +84,11 @@ export default async function AppointmentDetailPage({
         title={row.patient_name}
         description={`${formatDateBD(row.appointment_at, locale)} · ${formatTimeBD(row.appointment_at, locale)}`}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/appointments">{a.backToAppointments}</Link>
-          </Button>
+          <BackLink
+            href="/appointments"
+            label={a.backToAppointments}
+            className="mb-0"
+          />
         }
       />
 

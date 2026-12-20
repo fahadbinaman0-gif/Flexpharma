@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { medicineDisplayName } from "@/lib/search";
 import { formatBDT } from "@/lib/money";
 import type { SaleItemWithMedicine } from "@/lib/server/sales";
 import {
@@ -131,10 +132,10 @@ export function SaleReturnForm({
                 <tr key={item.id} className="border-b last:border-0">
                   <td className="px-4 py-3">
                     <span className="font-medium">
-                      {item.medicines.brand_name}
-                      {item.medicines.strength
-                        ? ` ${item.medicines.strength}`
-                        : ""}
+                      {medicineDisplayName(
+                        item.medicines.brand_name,
+                        item.medicines.strength,
+                      )}
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       {p.batch} {item.batch_no}

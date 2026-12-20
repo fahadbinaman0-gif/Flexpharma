@@ -15,6 +15,7 @@ import {
 } from "@/lib/barcode-link";
 import { formatBDT } from "@/lib/money";
 import { medicineDisplayName } from "@/lib/search";
+import { shortCompanyName } from "@/lib/medicine-labels";
 import {
   getCachedSearch,
   searchCacheKey,
@@ -295,7 +296,7 @@ export function BarcodeLinkDialog({
                     const detail = [
                       medicine.generic_name,
                       medicine.dosage_form,
-                      medicine.manufacturer,
+                      shortCompanyName(medicine.manufacturer),
                     ]
                       .filter(Boolean)
                       .join(" · ");
@@ -370,7 +371,7 @@ export function BarcodeLinkDialog({
                           const detail = [
                             row.generic_name,
                             row.dosage_form,
-                            row.manufacturer,
+                            shortCompanyName(row.manufacturer),
                           ]
                             .filter(Boolean)
                             .join(" · ");

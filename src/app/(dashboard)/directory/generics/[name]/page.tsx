@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { DirectoryPagination } from "@/components/directory/pagination";
 import { AddStockButton } from "@/components/medicines/add-stock-button";
 import { addCatalogMedicineFormAction } from "@/lib/server/catalog-actions";
@@ -100,11 +101,11 @@ export default async function DirectoryGenericPage({
           total.toLocaleString("en-US"),
         )}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/directory/generics">
-              {t.directory.backToGenerics}
-            </Link>
-          </Button>
+          <BackLink
+            href="/directory/generics"
+            label={t.directory.backToGenerics}
+            className="mb-0"
+          />
         }
       />
 

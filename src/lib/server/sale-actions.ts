@@ -13,6 +13,8 @@ import {
   verifyBranchOwnership,
 } from "@/lib/server/membership";
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
+import { saveDueCustomer } from "@/lib/server/due-customer";
+import { dueCustomerSchema } from "@/lib/validation/customers";
 import type { ActionResult } from "@/lib/server/auth-actions";
 
 /**
@@ -58,6 +60,15 @@ export async function createSaleAction(
     customerPhone: formData.get("customerPhone"),
     customerId: formData.get("customerId"),
     idempotencyKey: keyRaw,
+    // Due sale to a new customer: details ride with the sale so
+    // customer + sale complete in one request (2026-12-19).
+    newDueCustomer: formData.get("dueCustomerName")
+      ? {
+          name: String(formData.get("dueCustomerName") ?? ""),
+          phone: String(formData.get("dueCustomerPhone") ?? ""),
+          address: String(formData.get("dueCustomerAddress") ?? ""),
+        }
+      : null,
   });
   if (!result.ok) return { ok: false, error: result.error };
   // The sale ends on its invoice, not the sale page and not the
@@ -90,6 +101,7 @@ export async function syncOfflineSaleAction(payload: {
   customerPhone: string;
   customerId: string | null;
   idempotencyKey: string;
+  newDueCustomer?: { name: string; phone: string; address: string } | null;
 }): Promise<
   | { ok: true; saleId: string }
   | { ok: false; error: string }
@@ -192,6 +204,9 @@ async function runCreateSale(input: {
   customerPhone: unknown;
   customerId: unknown;
   idempotencyKey: string;
+  // Due sale to a new customer (2026-12-19): save/reuse the
+  // Credit customer and ring the sale in this one request.
+  newDueCustomer?: { name: string; phone: string; address: string } | null;
   // True only for the offline sync (migration 0041): a sale that
   // already happened at the counter stands even if the stock ran
   // out meanwhile — the shortfall goes negative on the earliest
@@ -208,8 +223,6 @@ async function runCreateSale(input: {
         "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
     };
   }
-  const ctx = await requirePermission("pos.sell");
-  await requireUsableSubscription();
   const parsed = saleSchema.safeParse({
     branchId: input.branchId,
     items: input.items,
@@ -223,10 +236,85 @@ async function runCreateSale(input: {
   if (!parsed.success) {
     return { ok: false, error: "Check the sale — some details are missing or invalid." };
   }
-  await verifyBranchOwnership(parsed.data.branchId);
+  const dueParsed = input.newDueCustomer
+    ? dueCustomerSchema.safeParse(input.newDueCustomer)
+    : null;
+  if (dueParsed && !dueParsed.success) {
+    return {
+      ok: false,
+      error: "Due sale needs the customer name, a valid phone and address.",
+    };
+  }
+  // Permission, subscription and branch checks in parallel: they
+  // share the per-request cached user/membership, so the counter
+  // waits for the slowest one, not the sum of all three
+  // ("Completing sale…" slow, owner 2026-12-19). A new due
+  // customer also needs customers.manage — checked here, in the
+  // same request, with the friendly refusal the standalone
+  // customer save used to return.
+  const [ctx, canManageCustomers] = await Promise.all([
+    requirePermission("pos.sell"),
+    dueParsed
+      ? requirePermission("customers.manage").then(
+          () => true,
+          () => false,
+        )
+      : Promise.resolve(true),
+    requireUsableSubscription(),
+    verifyBranchOwnership(parsed.data.branchId),
+  ]);
+  if (dueParsed && !canManageCustomers) {
+    return {
+      ok: false,
+      error:
+        "You cannot add a new due customer — ask the owner, or pick an existing customer.",
+    };
+  }
   const idempotencyKey =
     /^[0-9a-f-]{36}$/i.test(input.idempotencyKey) ? input.idempotencyKey : randomUUID();
   const supabase = await createClient();
+  if (dueParsed) {
+    // One transaction (migration 0052): reuse-or-create the
+    // Credit customer by phone, then create_sale against them.
+    // Any failure falls back to the two-step server path below in
+    // this same request — the transaction rolled back, the
+    // idempotency key is unchanged, and the fallback reuses the
+    // customer by phone, so nothing is recorded twice. This also
+    // keeps the sale working before 0052 is applied.
+    const { data: dueData, error: dueError } = await supabase.rpc(
+      "create_sale_with_due_customer",
+      {
+        p_organization_id: ctx.organization.id,
+        p_branch_id: parsed.data.branchId,
+        p_items: saleItemsToRpc(parsed.data.items),
+        p_discount: parsed.data.discount,
+        p_payment_method: parsed.data.paymentMethod,
+        p_paid_amount: parsed.data.paidAmount,
+        p_idempotency_key: idempotencyKey,
+        p_allow_negative: input.allowNegative ?? false,
+        p_customer_name: dueParsed.data.name,
+        p_customer_phone: dueParsed.data.phone,
+        p_customer_address: dueParsed.data.address,
+      },
+    );
+    const dueSaleId =
+      !dueError && dueData && typeof dueData === "object"
+        ? (dueData as { sale_id?: unknown }).sale_id
+        : null;
+    if (typeof dueSaleId === "string" && dueSaleId) {
+      revalidatePath("/pos");
+      revalidatePath("/sales");
+      revalidatePath("/inventory");
+      revalidatePath("/customers");
+      return { ok: true, saleId: dueSaleId };
+    }
+    const saved = await saveDueCustomer(ctx.organization.id, dueParsed.data);
+    if (!saved.ok) return { ok: false, error: saved.error };
+    parsed.data.customerId = saved.customer.id;
+    parsed.data.customerName = saved.customer.name;
+    parsed.data.customerPhone = saved.customer.phone ?? dueParsed.data.phone;
+    revalidatePath("/customers");
+  }
   const { data, error } = await supabase.rpc("create_sale", {
     p_organization_id: ctx.organization.id,
     p_branch_id: parsed.data.branchId,

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { listDirectoryForms } from "@/lib/server/directory";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -19,9 +19,11 @@ export default async function DirectoryFormsPage() {
       <PageHeader
         title={t.directory.forms}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/directory">{t.directory.backToDirectory}</Link>
-          </Button>
+          <BackLink
+            href="/directory"
+            label={t.directory.backToDirectory}
+            className="mb-0"
+          />
         }
       />
 

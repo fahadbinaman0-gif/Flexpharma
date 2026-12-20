@@ -20,7 +20,7 @@ describe("POS medicine edit", () => {
     unit: "",
     minStock: 10,
     batches: {
-      [batchId]: { sellingPrice: 120, purchasePrice: 0 },
+      [batchId]: { sellingPrice: 120, purchasePrice: 0, quantity: 30, expiryDate: "2028-12-06" },
     },
   };
 
@@ -32,13 +32,13 @@ describe("POS medicine edit", () => {
     expect(
       posMedicineEditSchema.safeParse({
         ...base,
-        batches: { [batchId]: { sellingPrice: 0, purchasePrice: 0 } },
+        batches: { [batchId]: { sellingPrice: 0, purchasePrice: 0, quantity: 30, expiryDate: "2028-12-06" } },
       }).success,
     ).toBe(false);
     expect(
       posMedicineEditSchema.safeParse({
         ...base,
-        batches: { [batchId]: { sellingPrice: 120, purchasePrice: 0 } },
+        batches: { [batchId]: { sellingPrice: 120, purchasePrice: 0, quantity: 30, expiryDate: "2028-12-06" } },
       }).success,
     ).toBe(true);
     expect(

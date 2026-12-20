@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { DirectoryPagination } from "@/components/directory/pagination";
 import {
   DIRECTORY_PAGE_SIZE,
@@ -76,11 +76,11 @@ export default async function DirectoryCompanyPage({
           stats.medicines.toLocaleString("en-US"),
         )}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/directory/companies">
-              {t.directory.backToCompanies}
-            </Link>
-          </Button>
+          <BackLink
+            href="/directory/companies"
+            label={t.directory.backToCompanies}
+            className="mb-0"
+          />
         }
       />
 

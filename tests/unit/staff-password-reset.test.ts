@@ -124,7 +124,7 @@ describe("Staff password reset — table + form", () => {
       "<StaffResetPasswordForm userId={member.userId} />",
     );
     // The Owner's own row still has no actions at all.
-    expect(staffTable).toContain("member.userId === currentUserId ? null");
+    expect(staffTable).toContain("isYou ? null");
   });
 
   it("the form uses the eye-button password input and shows success", () => {

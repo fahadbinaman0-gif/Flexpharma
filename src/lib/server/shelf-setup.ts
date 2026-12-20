@@ -20,6 +20,7 @@ import { getMyPlan } from "@/lib/server/plan-limits";
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import { PLANS } from "@/lib/subscriptions/plans";
 import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
+import { defaultPackSize } from "@/lib/strip-pricing";
 
 /**
  * Welcome setup + shelf categories (server only).
@@ -430,6 +431,7 @@ export async function submitShelf(
           strength: entry.strength,
           dosage_form: entry.dosage_form,
           manufacturer: entry.manufacturer,
+          pack_size: defaultPackSize(entry.dosage_form),
           data_source: "catalog",
           last_verified_at: new Date().toISOString(),
         })

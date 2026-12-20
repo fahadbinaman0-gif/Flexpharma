@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ChevronDown, ChevronUp, CircleAlert, Minus, PackagePlus, Pencil, Plus, ScanBarcode, Search, Trash2 } from "lucide-react";
+import { Banknote, Check, ChevronDown, ChevronUp, CircleAlert, CreditCard, Minus, PackagePlus, Pencil, Plus, ScanBarcode, Search, ShoppingCart, Smartphone, Trash2, User, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,8 +23,14 @@ import {
   looksLikeBarcode,
   normalizeBarcode,
 } from "@/lib/barcode";
-import { formatBDT } from "@/lib/money";
-import { formatDateBD } from "@/lib/dates";
+import { formatBDT, formatBDTCompact } from "@/lib/money";
+import {
+  piecesPerStrip,
+  stripBreakdown,
+  stripPrice,
+  tapAddQuantity,
+} from "@/lib/strip-pricing";
+import { formatDateBD, formatMonthYearBD } from "@/lib/dates";
 import { belowCostTotalLoss, findBelowCostLines } from "@/lib/below-cost";
 import {
   orderPosDefaultList,
@@ -40,6 +46,11 @@ import {
   medicineMatchesQuery,
   medicineSearchRank,
 } from "@/lib/search";
+import {
+  shortCompanyName,
+  shortDosageFormLabel,
+  splitMedicineDisplayName,
+} from "@/lib/medicine-labels";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { primaryCoveredByStock } from "@/lib/primary-medicines";
 import {
@@ -55,10 +66,7 @@ import {
   searchCacheKey,
   setCachedSearch,
 } from "@/lib/search-cache";
-import {
-  createOrReuseDueCustomerAction,
-  searchCustomersAction,
-} from "@/lib/server/customer-actions";
+import { searchCustomersAction } from "@/lib/server/customer-actions";
 import {
   dueCustomerDetailsValid,
   type PosCustomerMode,
@@ -260,7 +268,7 @@ export function PosScreen({
   before completing the sale — see checkBelowCostAction. */
   canViewCost?: boolean;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const router = useRouter();
   // Offline counter (Phases 2–3): the same hook the banner uses, so
   // the screen and the banner never disagree about the connection.
@@ -653,16 +661,38 @@ export function PosScreen({
       .replace("{date}", formatDateBD(entry.fefoBatch.expiryDate));
   }
 
+  // Compact row expiry: "Exp Aug 2028" — the batch number stays in
+  // the cart/edit detail, not the list row (owner 2026-12-19).
+  function expLine(entry: SellableMedicine): string | null {
+    if (!entry.fefoBatch) return null;
+    return t.pos.expLine.replace(
+      "{date}",
+      formatMonthYearBD(entry.fefoBatch.expiryDate, locale),
+    );
+  }
+
+  // Tap adds one whole strip when the strip size is known
+  // (owner 2026-12-19), else 1 piece; capped at remaining
+  // stock. Every add path (row tap, Browse, Enter, barcode
+  // scan/link) funnels through here. Cart stepper stays
+  // piece-by-piece for loose sales.
   function addToCart(entry: SellableMedicine) {
     const index = items.findIndex((i) => i.medicineId === entry.medicine.id);
+    const current = index >= 0 ? Number(items[index].quantity) : 0;
+    const delta = tapAddQuantity(
+      entry.medicine.pack_size,
+      entry.availableQty,
+      current,
+    );
+    if (delta <= 0) return;
     if (index >= 0) {
-      const current = Number(items[index].quantity);
-      if (current < entry.availableQty) {
-        update(index, { medicineId: entry.medicine.id, quantity: current + 1 });
-      }
+      update(index, {
+        medicineId: entry.medicine.id,
+        quantity: current + delta,
+      });
       return;
     }
-    append({ medicineId: entry.medicine.id, quantity: 1 });
+    append({ medicineId: entry.medicine.id, quantity: delta });
   }
 
   function addMedicine(entry: SellableMedicine) {
@@ -670,145 +700,184 @@ export function PosScreen({
     setQuery("");
   }
 
-  // One dosage-form tile for every medicine row in the POS list: a
-  // soft brand tile with the form's icon (tablet → pill, syrup →
-  // droplets, injection → syringe…) so the counter can tell the kind
-  // of medicine at a glance, and the form's name written underneath
-  // the icon — "Tablet", "Capsule", "Injection" — the way the
-  // medicine directory the user showed writes it (2026-12-04). The
-  // form name is printed in the row too, so the label under the icon
-  // is a quick visual cue, capped at two lines.
+  // Compact dosage-form tile (owner 2026-12-19: rows chikon, sudhu
+  // important info): small icon, short form label under it — the
+  // full "Paediatric Drops" truncated to "Paedia…" (2026-12-20),
+  // so the label is shortened ("Drops") and may wrap two lines.
   function formTile(dosageForm: string | null) {
     const FormIcon = dosageFormIcon(dosageForm);
+    const label = shortDosageFormLabel(dosageForm);
     return (
-      <span className="flex w-12 shrink-0 flex-col items-center gap-0.5">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-          <FormIcon className="size-5" aria-hidden="true" />
+      <span className="flex w-11 shrink-0 flex-col items-center gap-0.5">
+        <span className="flex size-7 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+          <FormIcon className="size-4" aria-hidden="true" />
         </span>
-        {dosageForm ? (
-          <span className="line-clamp-2 w-full text-center text-[10px] leading-tight text-muted-foreground">
-            {dosageForm}
+        {label ? (
+          <span className="line-clamp-2 w-full break-words text-center text-[9px] leading-[1.05] text-muted-foreground">
+            {label}
           </span>
         ) : null}
       </span>
     );
   }
 
-  // One stocked-medicine row, shared by the quick list, the Browse
-  // dialog and their same-generic alternatives: tap adds to the cart
-  // (the quick list also clears the search; the dialog stays open).
-  // The Browse variant shows the in-cart mark; the quick variant
-  // does not. The pencil opens the same edit dialog in both.
-  // The row is stacked: icon + name + price on the first line, and
-  // the stock/batch line and the company line full-width underneath,
-  // indented under the name — on a phone the name got only ~125px
-  // when everything sat in one row, so long names wrapped to 4 lines
-  // and the row went ~200px tall (user, 2026-12-04). The pencil
-  // aligns with the name line (items-start on the row).
+  // Row text block (owner reference 2026-12-19, original layout):
+  // brand bold + strength smaller beside it, generic below, company
+  // below. Brand wraps to two lines instead of truncating to one
+  // letter on narrow phones (owner 2026-12-20). The strength is
+  // printed only when the brand does not already carry it
+  // ("Amotid 500" + "500 mg" showed twice, "mg" wrapping alone —
+  // owner screenshot 2026-12-20) and stays in one piece; the
+  // company shows its short recognisable name ("Square", not
+  // "Square Pharmace…"). Lines only when the data has them.
+  function rowText(
+    brand: string,
+    strength: string | null,
+    generic: string | null,
+    company: string | null,
+  ) {
+    const display = splitMedicineDisplayName(brand, strength);
+    const shortCompany = shortCompanyName(company);
+    return (
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 break-words leading-tight">
+          <span className="text-sm font-semibold">{display.name}</span>
+          {display.strength ? (
+            <span className="whitespace-nowrap text-xs text-muted-foreground">
+              {" "}
+              {display.strength}
+            </span>
+          ) : null}
+        </span>
+        {generic ? (
+          <span className="block truncate text-xs leading-tight text-muted-foreground">
+            {generic}
+          </span>
+        ) : null}
+        {shortCompany ? (
+          <span className="block truncate text-xs leading-tight text-muted-foreground">
+            {shortCompany}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+
+  // One stocked-medicine row, shared by quick list, Browse dialog
+  // and same-generic alternatives. Compact: icon+form left, text
+  // block middle, price/stock/expiry right, small pencil. Batch
+  // number stays in cart/edit detail. Tap adds to cart.
   function medicineRow(entry: SellableMedicine, inBrowse: boolean) {
     const inCart = items.find((i) => i.medicineId === entry.medicine.id);
+    // Strip (pata) price first when the pack size is known —
+    // pharmacists sell by the strip; piece price stays beside
+    // the stock count. Stock/money remain in pieces (owner
+    // 2026-12-19).
+    const pieces = piecesPerStrip(entry.medicine.pack_size);
     return (
-      <li key={entry.medicine.id} className="flex items-start gap-1">
+      <li key={entry.medicine.id} className="flex items-center gap-0.5">
         <button
           type="button"
           onClick={() => (inBrowse ? addToCart(entry) : addMedicine(entry))}
-          className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
+          className="flex min-h-[64px] min-w-0 flex-1 items-center gap-1 rounded-xl border border-transparent px-1 py-1 text-left transition hover:border-brand-100 hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
         >
           {formTile(entry.medicine.dosage_form)}
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">
-              {medicineDisplayName(
-                entry.medicine.brand_name,
-                entry.medicine.strength,
-              )}
-              {entry.medicine.dosage_form ? ` · ${entry.medicine.dosage_form}` : ""}
+          {rowText(
+            entry.medicine.brand_name,
+            entry.medicine.strength,
+            entry.medicine.generic_name,
+            entry.medicine.manufacturer,
+          )}
+          {/* Fixed narrow price column (owner 2026-12-20): the wide
+              "৳650.00 / strip" chip squeezed the name to one letter
+              on phones. Compact price, piece/stock/expiry stacked
+              small — the name column keeps the remaining width. */}
+          <span className="flex w-[88px] shrink-0 flex-col items-end gap-0.5 text-right">
+            <span className="flex max-w-full items-center gap-1">
+              {inBrowse && inCart ? (
+                <Check className="size-4 shrink-0 text-brand-700" aria-hidden="true" />
+              ) : null}
+              <span className="min-w-0 truncate whitespace-nowrap rounded-full bg-brand-50 px-1 py-0.5 text-[11px] font-bold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+                {pieces
+                  ? `${formatBDTCompact(stripPrice(entry.unitPrice, pieces), locale)}/${t.pos.strip}`
+                  : formatBDTCompact(entry.unitPrice, locale)}
+              </span>
             </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
-            {inBrowse && inCart ? (
-              <Check className="size-4 text-brand-700" aria-hidden="true" />
+            {pieces ? (
+              <span className="text-[11px] leading-tight text-muted-foreground">
+                {`${formatBDTCompact(entry.unitPrice, locale)}/${t.pos.piece}`}
+              </span>
             ) : null}
-            <span className="text-sm font-semibold text-brand-700">
-              {formatBDT(entry.unitPrice)}
+            <span className="text-[11px] leading-tight text-muted-foreground">
+              {t.pos.inStock.replace("{n}", String(entry.availableQty))}
+              {inBrowse && inCart
+                ? ` · ${t.pos.inCart.replace("{n}", String(inCart.quantity))}`
+                : ""}
             </span>
+            {expLine(entry) ? (
+              <span className="text-[11px] leading-tight text-muted-foreground">
+                {expLine(entry)}
+              </span>
+            ) : null}
           </span>
-          <span className="block w-full pl-14 text-xs text-muted-foreground">
-            {t.pos.inStock.replace("{n}", String(entry.availableQty))}
-            {batchLine(entry) ? ` · ${batchLine(entry)}` : ""}
-            {inBrowse && inCart
-              ? ` · ${t.pos.inCart.replace("{n}", String(inCart.quantity))}`
-              : ""}
-          </span>
-          {entry.medicine.manufacturer ? (
-            <span className="block w-full pl-14 text-xs text-muted-foreground">
-              {entry.medicine.manufacturer}
-            </span>
-          ) : null}
         </button>
         {canEditMedicine || canEditPrices ? (
           <Button
             type="button"
             variant="ghost"
             size="icon"
+            className="size-7 shrink-0"
             aria-label={`${t.inventory.editMedicine}: ${entry.medicine.brand_name}`}
             onClick={() => setEditingMedicine(entry)}
           >
-            <Pencil className="h-4 w-4" />
+            <Pencil className="h-3.5 w-3.5" />
           </Button>
         ) : null}
       </li>
     );
   }
 
-  // The pharmacy's own medicines with no sellable stock, in the same
-  // list and the same shape as the stocked rows: the name, and
-  // underneath it "0 in stock" instead of "107 in stock". Tapping
-  // the row opens the add-to-stock card for that medicine, where the
-  // remaining details (quantity, prices, batch, expiry) are filled
-  // in and saved. A role that may not add stock still sees the rows,
-  // as plain text — the card never opens for them.
+  // Own medicines with no sellable stock, same compact shape.
+  // Tap opens add-to-stock; no permission = plain text.
   function outOfStockRow(medicine: MedicineRow) {
     const inner = (
       <>
         {formTile(medicine.dosage_form)}
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">
-            {medicineDisplayName(medicine.brand_name, medicine.strength)}
-            {medicine.dosage_form ? ` · ${medicine.dosage_form}` : ""}
+        {rowText(
+          medicine.brand_name,
+          medicine.strength,
+          medicine.generic_name,
+          medicine.manufacturer,
+        )}
+        <span className="flex w-[84px] shrink-0 flex-col items-end gap-0.5 text-right">
+          <span className="flex items-center justify-end gap-1 text-xs font-medium leading-tight text-brand-700">
+            <PackagePlus className="size-4 shrink-0" aria-hidden="true" />
+            {t.inventory.addStock}
+          </span>
+          <span className="text-[11px] leading-tight text-muted-foreground">
+            {t.pos.inStock.replace("{n}", "0")}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand-700">
-          <PackagePlus className="size-4" aria-hidden="true" />
-          {t.inventory.addStock}
-        </span>
-        <span className="block w-full pl-14 text-xs text-muted-foreground">
-          {t.pos.inStock.replace("{n}", "0")}
-        </span>
-        {medicine.manufacturer ? (
-          <span className="block w-full pl-14 text-xs text-muted-foreground">
-            {medicine.manufacturer}
-          </span>
-        ) : null}
       </>
     );
     if (!(canAddStock ?? false)) {
       return (
-        <li key={medicine.id} className="flex items-center gap-1">
-          <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2">
+        <li key={medicine.id} className="flex items-center gap-0.5">
+          <span className="flex min-h-[64px] min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1 py-1.5">
             {inner}
           </span>
         </li>
       );
     }
     return (
-      <li key={medicine.id} className="flex items-center gap-1">
+      <li key={medicine.id} className="flex items-center gap-0.5">
         <button
           type="button"
           onClick={() => {
             setStockRetailPrice(null);
             setStockMedicine(medicine);
           }}
-          className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
+          className="flex min-h-[64px] min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1 py-1.5 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
         >
           {inner}
         </button>
@@ -872,36 +941,39 @@ export function PosScreen({
         </li>
       ) : null;
     const stockRows = shown.map((entry) => (
-      <li key={entry.id} className="flex flex-wrap items-center gap-1">
+      <li
+        key={entry.id}
+        className="flex min-h-[64px] items-center gap-1.5 px-1 py-1.5"
+      >
         {formTile(entry.dosage_form)}
-        <span className="min-w-[180px] flex-1 px-2 py-2">
-          <span className="block text-sm font-medium">
-            {medicineDisplayName(entry.brand_name, entry.strength)}
-            {entry.dosage_form ? ` · ${entry.dosage_form}` : ""}
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            {entry.generic_name ?? ""}
-            {entry.manufacturer ? ` · ${entry.manufacturer}` : ""}
-            {entry.retail_price !== null
-              ? ` · ${formatBDT(entry.retail_price)}`
-              : ""}
-          </span>
-          <span className="block text-xs font-medium text-amber-600 dark:text-amber-400">
+        {rowText(
+          entry.brand_name,
+          entry.strength,
+          entry.generic_name,
+          entry.manufacturer,
+        )}
+        <span className="flex w-[88px] shrink-0 flex-col items-end gap-0.5 text-right">
+          {entry.retail_price !== null ? (
+            <span className="max-w-full truncate whitespace-nowrap rounded-full bg-brand-50 px-1 py-0.5 text-[11px] font-bold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+              {formatBDTCompact(entry.retail_price, locale)}
+            </span>
+          ) : null}
+          <span className="text-[11px] font-medium leading-tight text-amber-600 dark:text-amber-400">
             {t.pos.outOfStock}
           </span>
+          {canAddStock ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="ml-auto h-8 shrink-0 px-2 text-xs"
+              onClick={() => setStockEntry(entry)}
+            >
+              <PackagePlus className="size-3.5" aria-hidden="true" />{" "}
+              {t.inventory.addStock}
+            </Button>
+          ) : null}
         </span>
-        {canAddStock ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="ml-auto"
-            onClick={() => setStockEntry(entry)}
-          >
-            <PackagePlus className="size-4" aria-hidden="true" />{" "}
-            {t.inventory.addStock}
-          </Button>
-        ) : null}
       </li>
     ));
     return inBrowse ? (
@@ -1299,43 +1371,34 @@ export function PosScreen({
       return;
     }
     startTransition(async () => {
-      // Due sale to a new customer: save (or reuse by phone) the
-      // Credit customer first, then ring the sale against them. If
-      // saving fails the sale does not go through — medicine must
-      // not leave on due with nobody owing it. A retry after a
-      // failed sale reuses the same customer by phone.
-      let customerId = values.customerId ?? "";
-      let customerName = values.customerName ?? "";
-      let customerPhone = values.customerPhone ?? "";
-      if (dueNewCustomerReady) {
-        const saved = await createOrReuseDueCustomerAction({
-          name: dueName.trim(),
-          phone: duePhone.trim(),
-          address: dueAddress.trim(),
-        });
-        if (!saved.ok) {
-          setError(saved.error);
-          return;
-        }
-        customerId = saved.customer.id;
-        customerName = saved.customer.name;
-        customerPhone = saved.customer.phone ?? duePhone.trim();
-        toast.success(
-          (saved.reused ? t.pos.dueCustomerReused : t.pos.dueCustomerSaved).replace(
-            "{name}",
-            saved.customer.name,
-          ),
-        );
-      }
+      // Due sale to a new customer (one-step, 2026-12-19): the
+      // customer details ride with the sale — the server saves
+      // (or reuses by phone) the Credit customer and rings the
+      // sale in the same request, so the counter waits once, not
+      // twice. If saving fails the sale does not go through —
+      // medicine must not leave on due with nobody owing it. A
+      // retry after a failed sale reuses the same customer by
+      // phone.
       const formData = new FormData();
       formData.set("branchId", values.branchId);
       formData.set("items", JSON.stringify(values.items));
       formData.set("discount", String(values.discount));
       formData.set("paymentMethod", values.paymentMethod);
       formData.set("paidAmount", String(paid));
-      formData.set("customerName", customerName);
-      formData.set("customerPhone", customerPhone);
-      formData.set("customerId", customerId);
+      formData.set(
+        "customerName",
+        dueNewCustomerReady ? dueName.trim() : (values.customerName ?? ""),
+      );
+      formData.set(
+        "customerPhone",
+        dueNewCustomerReady ? duePhone.trim() : (values.customerPhone ?? ""),
+      );
+      formData.set("customerId", dueNewCustomerReady ? "" : (values.customerId ?? ""));
+      if (dueNewCustomerReady) {
+        formData.set("dueCustomerName", dueName.trim());
+        formData.set("dueCustomerPhone", duePhone.trim());
+        formData.set("dueCustomerAddress", dueAddress.trim());
+      }
       formData.set("idempotencyKey", idempotencyKey);
       const result = await createSaleAction(formData);
       if (!result.ok) setError(result.error);
@@ -1357,7 +1420,7 @@ export function PosScreen({
         className="grid gap-4 lg:grid-cols-5"
       >
       <input type="hidden" {...register("customerId")} />
-      <div className="space-y-4 lg:col-span-3">
+      <div className="min-w-0 space-y-4 lg:col-span-3">
         <Card>
           <CardContent className="space-y-3 pt-6">
             {/*
@@ -1402,7 +1465,7 @@ export function PosScreen({
             </div>
             <div className="flex gap-2">
               <div className="relative min-w-0 flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-700" />
                 <Input
                   ref={searchRef}
                   id="pos-search"
@@ -1420,14 +1483,14 @@ export function PosScreen({
                   }}
                   onKeyDown={onSearchKeyDown}
                   placeholder="Paracetamol, Amoxicillin, barcode…"
-                  className="pl-9"
+                  className="h-12 rounded-2xl pl-10 text-base shadow-sm"
                   autoComplete="off"
                 />
               </div>
               <Button
                 type="button"
                 variant="outline"
-                className="shrink-0 border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+                className="h-12 shrink-0 rounded-2xl border-brand-300 px-4 text-brand-700 shadow-sm hover:bg-brand-50 hover:text-brand-800"
                 onClick={() => setScanOpen(true)}
                 aria-label={t.barcode.scan}
               >
@@ -1715,34 +1778,60 @@ export function PosScreen({
 
         <Card>
           <CardContent className="pt-6">
-            <h2 className="mb-3 text-sm font-medium">{t.pos.cart}</h2>
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100 dark:bg-brand-950">
+                <ShoppingCart className="size-5" aria-hidden="true" />
+              </span>
+              <h2 className="text-base font-semibold">{t.pos.cart}</h2>
+              {fields.length > 0 ? (
+                <span className="ml-auto rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+                  {t.pos.cartCount.replace("{n}", String(fields.length))} · {formatBDT(subtotal)}
+                </span>
+              ) : null}
+            </div>
             {fields.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.pos.cartEmpty}</p>
+              <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-brand-200 bg-brand-50/40 px-4 py-8 text-center dark:bg-brand-950/30">
+                <ShoppingCart className="size-8 text-brand-300" aria-hidden="true" />
+                <p className="text-sm font-medium">{t.pos.cartEmpty}</p>
+                <p className="text-xs text-muted-foreground">{t.pos.cartEmptyHint}</p>
+              </div>
             ) : (
-              <ul className="divide-y">
+              <ul className="space-y-2">
                 {fields.map((field, index) => {
                   const entry = priceByMedicine.get(field.medicineId);
                   if (!entry) return null;
                   const item = items[index];
                   const belowCost = belowCostByMedicine.get(field.medicineId);
+                  const pieces = piecesPerStrip(entry.medicine.pack_size);
+                  const qty = Number(item?.quantity ?? 1);
+                  const breakdown = pieces
+                    ? stripBreakdown(qty, pieces)
+                    : null;
                   return (
                     <li
                       key={field.id}
                       className={
                         belowCost
-                          ? "flex items-center gap-2 rounded-lg bg-red-50 px-2 py-2 dark:bg-red-950/40"
-                          : "flex items-center gap-2 py-2"
+                          ? "flex flex-col gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2.5 dark:border-red-900 dark:bg-red-950/40"
+                          : "flex flex-col gap-2 rounded-2xl border border-brand-100 bg-background px-3 py-2.5 shadow-sm"
                       }
                     >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">
+                      {/* Tidy cart card (owner 2026-12-19): name +
+                          price left, line total right on the same
+                          line; controls in one calm row below. */}
+                      <span className="flex min-w-0 items-start justify-between gap-3">
+                        <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
                           {medicineDisplayName(
                             entry.medicine.brand_name,
                             entry.medicine.strength,
                           )}
                         </span>
                         <span className="block text-xs text-muted-foreground">
-                          {formatBDT(entry.unitPrice)} {t.pos.each} ·{" "}
+                          {pieces
+                            ? `${formatBDT(stripPrice(entry.unitPrice, pieces))} / ${t.pos.strip} · ${formatBDT(entry.unitPrice)} / ${t.pos.piece}`
+                            : `${formatBDT(entry.unitPrice)} ${t.pos.each}`}{" "}
+                          ·{" "}
                           {t.pos.inStock.replace(
                             "{n}",
                             String(entry.availableQty),
@@ -1761,42 +1850,72 @@ export function PosScreen({
                             )}
                           </span>
                         ) : null}
+                        </span>
+                        <span className="shrink-0 text-sm font-bold tabular-nums">
+                          {formatBDT(saleLineTotal(Number(item?.quantity ?? 1), entry.unitPrice))}
+                        </span>
                       </span>
-                      <span className="flex items-center gap-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                      <span className="flex items-center gap-0.5 rounded-full border border-brand-100 bg-brand-50/60 p-0.5 dark:bg-brand-950/40">
                         <Button
                           type="button"
-                          variant="secondary"
+                          variant="ghost"
                           size="icon"
+                          className="size-8 rounded-full"
                           aria-label={t.pos.decreaseQty}
                           onClick={() => changeQty(index, -1)}
                         >
                           <Minus className="h-4 w-4" />
                         </Button>
-                        <span className="w-8 text-center text-sm font-medium">
+                        <span className="w-8 text-center text-sm font-bold tabular-nums">
                           {item?.quantity ?? 1}
                         </span>
                         <Button
                           type="button"
-                          variant="secondary"
+                          variant="ghost"
                           size="icon"
+                          className="size-8 rounded-full"
                           aria-label={t.pos.increaseQty}
                           onClick={() => changeQty(index, 1)}
                         >
                           <Plus className="h-4 w-4" />
                         </Button>
                       </span>
-                      <span className="w-20 text-right text-sm font-medium">
-                        {formatBDT(saleLineTotal(Number(item?.quantity ?? 1), entry.unitPrice))}
-                      </span>
+                      {pieces && breakdown ? (
+                        <span className="flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            className="h-8 rounded-full px-2.5 text-xs font-semibold"
+                            disabled={qty >= entry.availableQty}
+                            onClick={() =>
+                              changeQty(
+                                index,
+                                Math.min(pieces, entry.availableQty - qty),
+                              )
+                            }
+                          >
+                            {t.pos.addStrip}
+                          </Button>
+                          <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+                            {breakdown.strips > 0
+                              ? `= ${breakdown.strips} ${t.pos.strip}${breakdown.rest > 0 ? ` + ${breakdown.rest} ${t.pos.piece}` : ""}`
+                              : `= ${qty} ${t.pos.piece}`}
+                          </span>
+                        </span>
+                      ) : null}
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
+                        className="ml-auto size-8 rounded-full text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
                         aria-label={t.pos.removeFromCart}
                         onClick={() => remove(index)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
+                      </span>
                     </li>
                   );
                 })}
@@ -1809,10 +1928,15 @@ export function PosScreen({
         </Card>
       </div>
 
-      <div className="space-y-4 lg:col-span-2">
+      <div className="min-w-0 space-y-4 lg:col-span-2">
         <Card>
           <CardContent className="space-y-4 pt-6">
-            <h2 className="text-sm font-medium">{t.pos.customer}</h2>
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100 dark:bg-brand-950">
+                <User className="size-5" aria-hidden="true" />
+              </span>
+              <h2 className="text-base font-semibold">{t.pos.customer}</h2>
+            </div>
             {/* Customer-type selector (owner, 2026-12-16): Walk-in
                 pays in full; Regular picks an existing customer;
                 Due picks one or takes name + phone + address for a
@@ -2004,6 +2128,12 @@ export function PosScreen({
 
         <Card>
           <CardContent className="space-y-4 pt-6">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100 dark:bg-brand-950">
+                <Wallet className="size-5" aria-hidden="true" />
+              </span>
+              <h2 className="text-base font-semibold">{t.pos.paymentTitle}</h2>
+            </div>
             <div>
               <Label htmlFor="pos-discount">{t.pos.discount}</Label>
               <Input
@@ -2020,7 +2150,7 @@ export function PosScreen({
 
             <div>
               <Label>{t.pos.paymentMethod}</Label>
-              <div className="mt-1 grid grid-cols-3 gap-2">
+              <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3">
                 {PAYMENT_METHODS.map((method) => (
                   <button
                     key={method}
@@ -2032,7 +2162,16 @@ export function PosScreen({
                         : "rounded-xl border border-brand-200 bg-white px-2 py-2 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950"
                     }
                   >
-                    {t.purchases[method]}
+                    <span className="flex items-center justify-center gap-1.5">
+                      {method === "cash" ? (
+                        <Banknote className="size-4" aria-hidden="true" />
+                      ) : method === "card" ? (
+                        <CreditCard className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Smartphone className="size-4" aria-hidden="true" />
+                      )}
+                      {t.purchases[method]}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -2066,7 +2205,7 @@ export function PosScreen({
               ) : null}
             </div>
 
-            <dl className="space-y-1 border-t pt-3 text-sm">
+            <dl className="space-y-1.5 rounded-2xl border border-brand-100 bg-brand-50/50 p-3.5 text-sm dark:bg-brand-950/30">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t.pos.subtotal}</dt>
                 <dd className="font-medium">{formatBDT(subtotal)}</dd>
@@ -2075,7 +2214,7 @@ export function PosScreen({
                 <dt className="text-muted-foreground">{t.pos.discountLine}</dt>
                 <dd className="font-medium">− {formatBDT(discount)}</dd>
               </div>
-              <div className="flex justify-between text-base font-bold">
+              <div className="flex justify-between border-t border-brand-100 pt-2 text-lg font-extrabold">
                 <dt>{t.pos.totalToPay}</dt>
                 <dd>{formatBDT(total)}</dd>
               </div>
@@ -2215,15 +2354,17 @@ export function PosScreen({
               </div>
             ) : null}
 
+            <div className={fields.length > 0 ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 -mx-1 rounded-2xl border bg-card/95 p-2 shadow-lg backdrop-blur" : "-mx-1 rounded-2xl border bg-card/95 p-2 shadow-sm"}>
             <Button
               type="submit"
-              className="w-full"
+              className="h-12 w-full rounded-xl text-base font-semibold"
               disabled={isPending || !canComplete}
             >
               {isPending
                 ? t.pos.completingSale
                 : `${online ? t.pos.completeSale : t.pos.queueSale} · ${formatBDT(total)}`}
             </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -2388,6 +2529,7 @@ export function PosScreen({
             setEditingMedicine(null);
             router.refresh();
           }}
+          onChanged={() => router.refresh()}
         />
       ) : null}
       {stockEntry ? (
@@ -2411,6 +2553,7 @@ export function PosScreen({
             dosage_form: stockMedicine.dosage_form,
             manufacturer: stockMedicine.manufacturer,
             retail_price: stockRetailPrice,
+            pack_size: stockMedicine.pack_size,
           }}
           branchId={saleBranchId}
           medicineId={stockMedicine.id}

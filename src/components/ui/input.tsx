@@ -1,10 +1,11 @@
 import * as React from "react";
+import { normalizeLeadingZeros } from "@/lib/number-input";
 import { cn } from "@/lib/utils";
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className, type, onChange, ...props }, ref) => {
     return (
       <input
         type={type}
@@ -13,6 +14,18 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           className,
         )}
         ref={ref}
+        onChange={(event) => {
+          // Money/quantity fields often start pre-filled with 0;
+          // typing a new number must replace it, not append after it
+          // ("050" -> "50"). Decimals and empty stay as typed.
+          if (type === "number") {
+            const normalized = normalizeLeadingZeros(event.target.value);
+            if (normalized !== event.target.value) {
+              event.target.value = normalized;
+            }
+          }
+          onChange?.(event);
+        }}
         {...props}
       />
     );

@@ -119,6 +119,11 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
 }
 
 export async function signOutAction(): Promise<void> {
+  const { cookies } = await import("next/headers");
+  (await cookies()).delete({
+    name: "flexpharma-developer-session",
+    path: "/admin",
+  });
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();

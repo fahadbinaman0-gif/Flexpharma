@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,12 @@ import {
   type BatchPriceFormValues,
 } from "@/lib/validation/inventory";
 import { updateBatchPriceAction } from "@/lib/server/inventory-actions";
+import { formatBDT } from "@/lib/money";
+import {
+  entryPriceToPiece,
+  piecePriceToEntry,
+  piecesPerStrip,
+} from "@/lib/strip-pricing";
 
 /**
  * Change a batch's selling price — the price POS charges for that
@@ -24,23 +30,28 @@ import { updateBatchPriceAction } from "@/lib/server/inventory-actions";
 export function BatchPriceForm({
   batchId,
   currentPrice,
+  packSize,
 }: {
   batchId: string;
   currentPrice: number;
+  packSize?: string | null;
 }) {
+  // Strip entry when pieces-per-strip is known (owner 2026-12-20).
+  const stripPieces = piecesPerStrip(packSize);
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<BatchPriceFormValues>({
     resolver: zodResolver(batchPriceSchema),
     defaultValues: {
       batchId,
-      sellingPrice: currentPrice,
+      sellingPrice: piecePriceToEntry(currentPrice, stripPieces),
     },
   });
 
@@ -49,7 +60,11 @@ export function BatchPriceForm({
     startTransition(async () => {
       const formData = new FormData();
       for (const [key, value] of Object.entries(values)) {
-        formData.set(key, String(value ?? ""));
+        const stored =
+          key === "sellingPrice"
+            ? entryPriceToPiece(Number(value), stripPieces)
+            : value;
+        formData.set(key, String(stored ?? ""));
       }
       const result = await updateBatchPriceAction(formData);
       if (!result.ok) setError(result.error);
@@ -57,6 +72,7 @@ export function BatchPriceForm({
     });
   };
 
+  const watchedSellingPrice = useWatch({ control, name: "sellingPrice" });
   const inv = t.inventory;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
@@ -72,7 +88,7 @@ export function BatchPriceForm({
 
       <input type="hidden" {...register("batchId")} />
       <div className="flex flex-col gap-2">
-        <Label htmlFor="sellingPrice">{inv.sellingPrice}</Label>
+        <Label htmlFor="sellingPrice">{stripPieces ? inv.sellingPriceStrip : inv.sellingPrice}</Label>
         <Input
           id="sellingPrice"
           type="number"
@@ -82,6 +98,11 @@ export function BatchPriceForm({
           aria-invalid={Boolean(errors.sellingPrice)}
           {...register("sellingPrice")}
         />
+        {stripPieces ? (
+          <p className="text-xs text-muted-foreground">
+            = {formatBDT(entryPriceToPiece(Number(watchedSellingPrice) || 0, stripPieces))} / {t.pos.piece}
+          </p>
+        ) : null}
         {errors.sellingPrice ? (
           <p role="alert" className="text-xs text-destructive">
             {errors.sellingPrice.message}

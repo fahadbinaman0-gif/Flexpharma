@@ -65,18 +65,31 @@ export async function listBranches(): Promise<BranchRow[]> {
 export type BatchWithMedicine = InventoryBatchRow & {
   medicines: Pick<
     MedicineRow,
-    "brand_name" | "generic_name" | "strength" | "dosage_form" | "min_stock"
+    "brand_name" | "generic_name" | "strength" | "dosage_form" | "min_stock" | "pack_size"
   >;
 };
 
 export async function listBatches(): Promise<BatchWithMedicine[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
+  // Removed batches (migration 0053) never list again — POS,
+  // inventory, medicine page and the edit dialog all read here.
+  // Before 0053 applies the column is missing and the filter
+  // errors; fall back to the unfiltered list (a removed batch's
+  // stock is already 0, so it cannot sell either way).
+  const filtered = await supabase
     .from("inventory_batches")
-    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock)")
+    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock, pack_size)")
     .eq("organization_id", organization.id)
+    .is("removed_at", null)
     .order("expiry_date", { ascending: true });
+  const { data, error } = filtered.error
+    ? await supabase
+        .from("inventory_batches")
+        .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock, pack_size)")
+        .eq("organization_id", organization.id)
+        .order("expiry_date", { ascending: true })
+    : filtered;
   if (error || !data) return [];
   // The joined `medicines(...)` select can carry a query-error branch;
   // RLS + the org filter above already guarantee the shape.
@@ -90,7 +103,7 @@ export async function getBatch(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("inventory_batches")
-    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock)")
+    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock, pack_size)")
     .eq("id", batchId)
     .eq("organization_id", organization.id)
     .single();

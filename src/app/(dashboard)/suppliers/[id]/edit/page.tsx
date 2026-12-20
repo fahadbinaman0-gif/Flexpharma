@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { SupplierForm } from "@/components/purchases/supplier-form";
 import { getSupplier } from "@/lib/server/purchases";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -24,9 +23,11 @@ export default async function EditSupplierPage({
         title={t.purchases.editSupplier}
         description={supplier.name}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href={`/suppliers/${supplier.id}`}>Back to supplier</Link>
-          </Button>
+          <BackLink
+            href={`/suppliers/${supplier.id}`}
+            label={t.purchases.backToSupplier}
+            className="mb-0"
+          />
         }
       />
       <Card>

@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { CustomerForm } from "@/components/customers/customer-form";
 import { getCustomer } from "@/lib/server/customers";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -23,9 +22,11 @@ export default async function EditCustomerPage({
         title={t.customers.editCustomer}
         description={customer.name}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href={`/customers/${customer.id}`}>{customer.name}</Link>
-          </Button>
+          <BackLink
+            href={`/customers/${customer.id}`}
+            label={t.customers.backToCustomer}
+            className="mb-0"
+          />
         }
       />
       <Card>

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { AddStockButton } from "@/components/medicines/add-stock-button";
 import { addCatalogMedicineFormAction } from "@/lib/server/catalog-actions";
 import {
@@ -89,9 +90,11 @@ export default async function DirectoryBrandPage({
                 </Link>
               </Button>
             ) : null}
-            <Button variant="secondary" asChild>
-              <Link href="/directory/brands">{t.directory.backToBrands}</Link>
-            </Button>
+            <BackLink
+              href="/directory/brands"
+              label={t.directory.backToBrands}
+              className="mb-0"
+            />
           </div>
         }
       />

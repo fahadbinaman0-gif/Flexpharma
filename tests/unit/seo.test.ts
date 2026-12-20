@@ -33,7 +33,11 @@ describe("Flexpharma SEO", () => {
       ["src/app/(public)/terms/page.tsx", 'canonical: "/terms"'],
     ];
     for (const [file, canonical] of pages) {
-      expect(read(file)).toContain("export const metadata: Metadata");
+      // Pricing uses generateMetadata so its description carries the
+      // editable plan prices (owner, 2026-12-19).
+      expect(read(file)).toMatch(
+        /export const metadata: Metadata|export async function generateMetadata/,
+      );
       expect(read(file)).toContain(canonical);
     }
     // The sub-pages carry their own titles, not the landing's.
@@ -54,7 +58,7 @@ describe("Flexpharma SEO", () => {
     // The offer price comes from PLANS, never hardcoded (the
     // landing test forbids literal prices in this file).
     expect(landing).toContain("Math.min(");
-    expect(landing).toContain("PLANS[code].priceMonthly");
+    expect(landing).toContain("prices[code]");
     expect(landing).not.toContain('price: "499"');
     expect(landing).toContain('priceCurrency: "BDT"');
     // No social links: the Facebook/Instagram pages are not opened

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { ShiftPanel } from "@/components/sales/shift-panel";
 import { listShiftHistory } from "@/lib/server/shifts";
 import { listBranches } from "@/lib/server/inventory";
@@ -51,12 +51,7 @@ export default async function ShiftHistoryPage({
         title={s.title}
         description={s.pageDescription}
         actions={
-          <Button variant="outline" asChild>
-            <Link href="/pos">
-              <ArrowLeft aria-hidden="true" />
-              {t.pages.pos.title}
-            </Link>
-          </Button>
+          <BackLink href="/pos" label={t.sales.backToPos} className="mb-0" />
         }
       />
       {branches.length > 1 && branch ? (

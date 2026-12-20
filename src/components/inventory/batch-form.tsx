@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,8 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ExpiryMonthYearField } from "@/components/inventory/expiry-month-year-field";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { medicineDisplayName } from "@/lib/search";
 import { batchSchema, type BatchFormValues } from "@/lib/validation/inventory";
 import { addBatchAction } from "@/lib/server/inventory-actions";
+import { formatBDT } from "@/lib/money";
+import { entryPriceToPiece, piecesPerStrip } from "@/lib/strip-pricing";
 import type { BranchRow, MedicineRow } from "@/lib/supabase/database.types";
 
 /**
@@ -54,8 +57,16 @@ export function BatchForm({
     setError(null);
     startTransition(async () => {
       const formData = new FormData();
+      const pieces = piecesPerStrip(
+        medicines.find((m) => m.id === values.medicineId)?.pack_size,
+      );
       for (const [key, value] of Object.entries(values)) {
-        formData.set(key, String(value));
+        // Strip entry: typed strip price stored per piece.
+        const stored =
+          key === "purchasePrice" || key === "sellingPrice"
+            ? entryPriceToPiece(Number(value), pieces)
+            : value;
+        formData.set(key, String(stored));
       }
       const result = await addBatchAction(formData);
       if (!result.ok) setError(result.error);
@@ -79,6 +90,14 @@ export function BatchForm({
     </div>
   );
 
+  // Strip entry (owner 2026-12-20): prices typed per strip when
+  // pieces-per-strip is known, per-piece equivalent underneath.
+  const watchedMedicineId = useWatch({ control, name: "medicineId" });
+  const watchedSellingPrice = useWatch({ control, name: "sellingPrice" });
+  const watchedPurchasePrice = useWatch({ control, name: "purchasePrice" });
+  const stripPieces = piecesPerStrip(
+    medicines.find((m) => m.id === watchedMedicineId)?.pack_size,
+  );
   const inv = t.inventory;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
@@ -105,8 +124,7 @@ export function BatchForm({
             <option value="">—</option>
             {medicines.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.brand_name}
-                {m.strength ? ` ${m.strength}` : ""}
+                {medicineDisplayName(m.brand_name, m.strength)}
               </option>
             ))}
           </select>,
@@ -150,13 +168,27 @@ export function BatchForm({
         )}
         {field(
           "purchasePrice",
-          inv.purchasePrice,
-          <Input id="purchasePrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("purchasePrice")} />,
+          stripPieces ? inv.purchasePriceStrip : inv.purchasePrice,
+          <>
+            <Input id="purchasePrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("purchasePrice")} />
+            {stripPieces ? (
+              <p className="text-xs text-muted-foreground">
+                = {formatBDT(entryPriceToPiece(Number(watchedPurchasePrice) || 0, stripPieces))} / {t.pos.piece}
+              </p>
+            ) : null}
+          </>,
         )}
         {field(
           "sellingPrice",
-          inv.sellingPrice,
-          <Input id="sellingPrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("sellingPrice")} />,
+          stripPieces ? inv.sellingPriceStrip : inv.sellingPrice,
+          <>
+            <Input id="sellingPrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("sellingPrice")} />
+            {stripPieces ? (
+              <p className="text-xs text-muted-foreground">
+                = {formatBDT(entryPriceToPiece(Number(watchedSellingPrice) || 0, stripPieces))} / {t.pos.piece}
+              </p>
+            ) : null}
+          </>,
         )}
         {field(
           "quantity",

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { AppRole } from "@/lib/supabase/database.types";
 import {
@@ -24,11 +25,16 @@ import { isToggleableModule } from "@/lib/modules";
 
 export type ModuleAccessMap = Partial<Record<Permission, boolean>>;
 
-/** Read the stored overrides for one role (empty when never touched). */
-export async function getModuleAccess(
-  organizationId: string,
-  role: AppRole,
-): Promise<ModuleAccessMap> {
+/**
+ * Read the stored overrides for one role (empty when never touched).
+ * Cached per request: layout, sidebar and the action guard all ask
+ * in the same request, and each ask was a database round trip.
+ */
+export const getModuleAccess = cache(
+  async (
+    organizationId: string,
+    role: AppRole,
+  ): Promise<ModuleAccessMap> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("organization_module_access")
@@ -36,12 +42,13 @@ export async function getModuleAccess(
     .eq("organization_id", organizationId)
     .eq("role", role);
   if (error || !data) return {};
-  const map: ModuleAccessMap = {};
-  for (const row of data) {
-    map[row.module as Permission] = row.enabled;
-  }
-  return map;
-}
+    const map: ModuleAccessMap = {};
+    for (const row of data) {
+      map[row.module as Permission] = row.enabled;
+    }
+    return map;
+  },
+);
 
 /**
  * The effective check: Owner always allowed; Manager / Staff follow

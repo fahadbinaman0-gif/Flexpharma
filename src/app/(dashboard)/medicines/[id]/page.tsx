@@ -4,6 +4,9 @@ import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
+import { getServerDictionary } from "@/lib/i18n/server";
+import { medicineDisplayName } from "@/lib/search";
 import { BatchForm } from "@/components/inventory/batch-form";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
@@ -46,16 +49,14 @@ export default async function MedicineDetailPage({
   // stock only.
   const canViewCost = canPerform(role, "cost.view");
   const totalStock = batches.reduce((sum, b) => sum + b.quantity_on_hand, 0);
+  const t = await getServerDictionary();
 
   return (
     <div>
+      <BackLink href="/medicines" label={t.inventory.backToMedicines} />
       <PageHeader
-        title={medicine.brand_name}
-        description={[
-          medicine.generic_name,
-          medicine.strength,
-          medicine.dosage_form,
-        ]
+        title={medicineDisplayName(medicine.brand_name, medicine.strength)}
+        description={[medicine.generic_name, medicine.dosage_form]
           .filter(Boolean)
           .join(" · ")}
         actions={
@@ -172,11 +173,6 @@ export default async function MedicineDetailPage({
           </Button>
         </form>
       ) : null}
-      <p className="mt-4">
-        <Link href="/medicines" className="text-sm text-brand-700 hover:underline">
-          ← Back to medicines
-        </Link>
-      </p>
     </div>
   );
 }

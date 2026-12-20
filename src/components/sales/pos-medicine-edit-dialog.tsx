@@ -1,25 +1,32 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, ScanBarcode } from "lucide-react";
+import { CircleAlert, ScanBarcode, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialog";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { formatDateBD } from "@/lib/dates";
+import { medicineDisplayName } from "@/lib/search";
 import {
   posMedicineEditSchema,
   type PosMedicineEditValues,
 } from "@/lib/validation/inventory";
 import {
   listBatchesForMedicineAction,
+  removeBatchAction,
   updatePosMedicineAction,
   type PosBatchRow,
 } from "@/lib/server/inventory-actions";
+import { formatBDT } from "@/lib/money";
+import {
+  entryPriceToPiece,
+  piecePriceToEntry,
+  piecesPerStrip,
+} from "@/lib/strip-pricing";
 import type { MedicineRow } from "@/lib/supabase/database.types";
 
 /**
@@ -39,6 +46,7 @@ export function PosMedicineEditDialog({
   canViewCost,
   onClose,
   onSaved,
+  onChanged,
 }: {
   medicine: MedicineRow;
   canEditMedicine?: boolean;
@@ -49,15 +57,19 @@ export function PosMedicineEditDialog({
   canViewCost?: boolean;
   onClose: () => void;
   onSaved: () => void;
+  /** Refresh behind the dialog (batch removed) without closing it. */
+  onChanged?: () => void;
 }) {
   const { t } = useLanguage();
   const [batches, setBatches] = useState<PosBatchRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanOpen, setScanOpen] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const {
     register,
+    control,
     handleSubmit,
     getValues,
     setValue,
@@ -80,6 +92,11 @@ export function PosMedicineEditDialog({
     },
   });
 
+  // Strip entry follows the pieces-per-strip field live, so
+  // correcting 10 → 7 re-reads the batch prices as 7-piece strips.
+  const watchedPackSize = useWatch({ control, name: "packSize" });
+  const watchedBatches = useWatch({ control, name: "batches" });
+  const stripPieces = piecesPerStrip(watchedPackSize);
   useEffect(() => {
     if (!canEditPrices) return;
     let cancelled = false;
@@ -92,11 +109,21 @@ export function PosMedicineEditDialog({
           rows.map((row) => [
             row.id,
             {
-              sellingPrice: row.sellingPrice,
+              // Strip entry (owner 2026-12-20): field shows the
+              // strip price when pieces-per-strip is known.
+              sellingPrice: piecePriceToEntry(
+                row.sellingPrice,
+                piecesPerStrip(medicine.pack_size),
+              ),
               // Hidden cost arrives as null: seed 0 so the form
               // still validates, and never send it back — the
               // server keeps the recorded price (see the action).
-              purchasePrice: row.purchasePrice ?? 0,
+              purchasePrice: piecePriceToEntry(
+                row.purchasePrice ?? 0,
+                piecesPerStrip(medicine.pack_size),
+              ),
+              quantity: row.quantityOnHand,
+              expiryDate: row.expiryDate,
             },
           ]),
         ),
@@ -105,7 +132,7 @@ export function PosMedicineEditDialog({
     return () => {
       cancelled = true;
     };
-  }, [medicine.id, canEditPrices, getValues, reset]);
+  }, [medicine.id, medicine.pack_size, canEditPrices, getValues, reset]);
 
   const onSubmit = (values: PosMedicineEditValues) => {
     setError(null);
@@ -129,12 +156,14 @@ export function PosMedicineEditDialog({
       }
       if (canEditPrices) {
         for (const [batchId, prices] of Object.entries(values.batches ?? {})) {
-          formData.set(`batch-${batchId}-sellingPrice`, String(prices.sellingPrice));
+          formData.set(`batch-${batchId}-sellingPrice`, String(entryPriceToPiece(Number(prices.sellingPrice), stripPieces)));
+          formData.set(`batch-${batchId}-quantity`, String(prices.quantity));
+          formData.set(`batch-${batchId}-expiryDate`, String(prices.expiryDate));
           // Cost is sent only when this role may see it: without
           // cost.view the server keeps the recorded purchase price
           // and ignores any submitted value.
           if (canViewCost) {
-            formData.set(`batch-${batchId}-purchasePrice`, String(prices.purchasePrice));
+            formData.set(`batch-${batchId}-purchasePrice`, String(entryPriceToPiece(Number(prices.purchasePrice), stripPieces)));
           }
         }
       }
@@ -145,6 +174,21 @@ export function PosMedicineEditDialog({
       }
       toast.success(t.common.saved);
       onSaved();
+    });
+  };
+
+  const onRemoveBatch = (batch: PosBatchRow) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await removeBatchAction(batch.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setBatches((rows) => rows?.filter((row) => row.id !== batch.id) ?? rows);
+      setConfirmRemoveId(null);
+      toast.success(t.inventory.batchRemoved);
+      onChanged?.();
     });
   };
 
@@ -196,8 +240,8 @@ export function PosMedicineEditDialog({
       <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[85vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
         <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
           <h2 className="text-base font-semibold">
-            {inv.editMedicine} — {medicine.brand_name}
-            {medicine.strength ? ` ${medicine.strength}` : ""}
+            {inv.editMedicine} —{" "}
+            {medicineDisplayName(medicine.brand_name, medicine.strength)}
           </h2>
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             {t.common.cancel}
@@ -252,7 +296,7 @@ export function PosMedicineEditDialog({
                     </p>
                   ) : null}
                 </div>
-                {medicineField("packSize", inv.packSize)}
+                {medicineField("packSize", inv.piecesPerStrip)}
                 {medicineField("unit", inv.unit)}
                 {medicineField("minStock", inv.minStock, {
                   type: "number",
@@ -274,14 +318,51 @@ export function PosMedicineEditDialog({
                   <ul className="space-y-3">
                     {batches.map((batch) => (
                       <li key={batch.id} className="rounded-xl border border-brand-100 bg-background p-3 shadow-sm">
-                        <p className="text-sm font-medium">
-                          {t.dashboard.batch} {batch.batchNo} ·{" "}
-                          {t.inventory.expiresOn.replace(
-                            "{date}",
-                            formatDateBD(batch.expiryDate),
-                          )}{" "}
-                          · {t.pos.inStock.replace("{n}", String(batch.quantityOnHand))}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="min-w-0 truncate text-sm font-semibold">
+                            {t.dashboard.batch} {batch.batchNo}
+                          </p>
+                          <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
+                            {t.pos.inStock.replace("{n}", String(batch.quantityOnHand))}
+                          </span>
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-3">
+                          <div className="flex flex-col gap-2">
+                            <Label htmlFor={`pos-edit-batch-${batch.id}-quantity`}>
+                              {inv.quantity}
+                            </Label>
+                            <Input
+                              id={`pos-edit-batch-${batch.id}-quantity`}
+                              type="number"
+                              min="0"
+                              step="1"
+                              inputMode="numeric"
+                              aria-invalid={Boolean(errors.batches?.[batch.id]?.quantity)}
+                              {...register(`batches.${batch.id}.quantity`)}
+                            />
+                            {errors.batches?.[batch.id]?.quantity ? (
+                              <p role="alert" className="text-xs text-destructive">
+                                {errors.batches?.[batch.id]?.quantity?.message}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="flex flex-col gap-2">
+                            <Label htmlFor={`pos-edit-batch-${batch.id}-expiryDate`}>
+                              {inv.expiryDate}
+                            </Label>
+                            <Input
+                              id={`pos-edit-batch-${batch.id}-expiryDate`}
+                              type="date"
+                              aria-invalid={Boolean(errors.batches?.[batch.id]?.expiryDate)}
+                              {...register(`batches.${batch.id}.expiryDate`)}
+                            />
+                            {errors.batches?.[batch.id]?.expiryDate ? (
+                              <p role="alert" className="text-xs text-destructive">
+                                {errors.batches?.[batch.id]?.expiryDate?.message}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
                         <div
                           className={
                             canViewCost
@@ -292,7 +373,7 @@ export function PosMedicineEditDialog({
                           {canViewCost ? (
                             <div className="flex flex-col gap-2">
                               <Label htmlFor={`pos-edit-batch-${batch.id}-purchasePrice`}>
-                                {inv.purchasePrice}
+                                {stripPieces ? inv.purchasePriceStrip : inv.purchasePrice}
                               </Label>
                               <Input
                                 id={`pos-edit-batch-${batch.id}-purchasePrice`}
@@ -305,6 +386,11 @@ export function PosMedicineEditDialog({
                                 )}
                                 {...register(`batches.${batch.id}.purchasePrice`)}
                               />
+                              {stripPieces ? (
+                                <p className="text-xs text-muted-foreground">
+                                  = {formatBDT(entryPriceToPiece(Number(watchedBatches?.[batch.id]?.purchasePrice) || 0, stripPieces))} / {t.pos.piece}
+                                </p>
+                              ) : null}
                               {errors.batches?.[batch.id]?.purchasePrice ? (
                                 <p role="alert" className="text-xs text-destructive">
                                   {errors.batches?.[batch.id]?.purchasePrice?.message}
@@ -314,7 +400,7 @@ export function PosMedicineEditDialog({
                           ) : null}
                           <div className="flex flex-col gap-2">
                             <Label htmlFor={`pos-edit-batch-${batch.id}-sellingPrice`}>
-                              {inv.sellingPrice}
+                              {stripPieces ? inv.sellingPriceStrip : inv.sellingPrice}
                             </Label>
                             <Input
                               id={`pos-edit-batch-${batch.id}-sellingPrice`}
@@ -327,6 +413,11 @@ export function PosMedicineEditDialog({
                               )}
                               {...register(`batches.${batch.id}.sellingPrice`)}
                             />
+                            {stripPieces ? (
+                              <p className="text-xs text-muted-foreground">
+                                = {formatBDT(entryPriceToPiece(Number(watchedBatches?.[batch.id]?.sellingPrice) || 0, stripPieces))} / {t.pos.piece}
+                              </p>
+                            ) : null}
                             {errors.batches?.[batch.id]?.sellingPrice ? (
                               <p role="alert" className="text-xs text-destructive">
                                 {errors.batches?.[batch.id]?.sellingPrice?.message}
@@ -334,6 +425,45 @@ export function PosMedicineEditDialog({
                             ) : null}
                           </div>
                         </div>
+                        {confirmRemoveId === batch.id ? (
+                          <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                            <p className="text-sm text-destructive">
+                              {inv.removeBatchConfirm.replace("{batch}", batch.batchNo)}
+                            </p>
+                            <div className="mt-2 flex justify-end gap-2">
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setConfirmRemoveId(null)}
+                              >
+                                {t.common.cancel}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={isPending}
+                                onClick={() => onRemoveBatch(batch)}
+                              >
+                                {inv.removeBatch}
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mt-3 flex justify-end">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => setConfirmRemoveId(batch.id)}
+                            >
+                              <Trash2 aria-hidden="true" />
+                              {inv.removeBatch}
+                            </Button>
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

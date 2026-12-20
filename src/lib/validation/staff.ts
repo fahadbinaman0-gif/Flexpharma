@@ -57,3 +57,22 @@ export type ResetStaffPasswordFormValues = z.input<
 
 /** Status changes the Owner can make from the Staff page. */
 export const staffStatusSchema = z.enum(["active", "disabled"]);
+
+/** Staff invite by email (owner 2026-12-20). */
+export const inviteStaffSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email address")
+    .max(255),
+  role: staffRoleSchema,
+});
+
+export type InviteStaffFormValues = z.input<typeof inviteStaffSchema>;
+
+/** Invitee sets own name + password on the join page. */
+export const joinStaffSchema = z.object({
+  name: z.string().trim().min(1, "Enter your name").max(100),
+  password: staffPasswordSchema,
+});

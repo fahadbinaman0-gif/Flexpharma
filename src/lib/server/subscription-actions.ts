@@ -1,12 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { requireMembership, requirePermission } from "@/lib/server/membership";
-import { requirePlatformAdmin } from "@/lib/server/platform-admin";
+import {
+  ADMIN_DATA_TAG,
+  adminDb,
+  requirePlatformAdmin,
+} from "@/lib/server/platform-admin";
 import type { ActionResult } from "@/lib/server/auth-actions";
 
 /**
@@ -105,7 +109,7 @@ export async function verifySubscriptionPaymentAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   await requirePlatformAdmin();
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { error } = await supabase.rpc("verify_subscription_payment", {
     p_payment_id: paymentId,
     p_approve: approve,
@@ -116,6 +120,7 @@ export async function verifySubscriptionPaymentAction(
       error: safeDbError(error.message, "Could not update the payment."),
     };
   }
+  updateTag(ADMIN_DATA_TAG);
   revalidatePath("/admin/subscriptions");
   redirect("/admin/subscriptions");
 }
@@ -139,7 +144,7 @@ export async function setSubscriptionEndAction(
   if (!parsed.success) {
     return { ok: false, error: "Enter a valid end date." };
   }
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { error } = await supabase.rpc("set_subscription_end", {
     p_organization_id: parsed.data.organizationId,
     p_new_end_date: parsed.data.newEndDate,
@@ -150,6 +155,7 @@ export async function setSubscriptionEndAction(
       error: safeDbError(error.message, "Could not change the end date."),
     };
   }
+  updateTag(ADMIN_DATA_TAG);
   revalidatePath("/admin/subscriptions");
   redirect("/admin/subscriptions");
 }

@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   customerSchema,
-  dueCustomerSchema,
   duePaymentSchema,
 } from "@/lib/validation/customers";
 import {
@@ -23,7 +22,8 @@ import {
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import type { ActionResult } from "@/lib/server/auth-actions";
 import type { CustomerRow } from "@/lib/supabase/database.types";
-import { customerTypeOf, sameBdPhone, type CustomerType } from "@/lib/customers";
+import { customerTypeOf, type CustomerType } from "@/lib/customers";
+import { saveDueCustomer, type DueCustomerResult } from "@/lib/server/due-customer";
 
 /**
  * Phase 16 Server Actions: customers.
@@ -278,24 +278,16 @@ export async function recordDuePaymentAction(
   redirectWithToast(`/sales/${parsed.data.saleId}`);
 }
 
-export type DueCustomerResult =
-  | {
-      ok: true;
-      customer: PickedCustomerRow;
-      /** True when an existing customer with this phone was reused. */
-      reused: boolean;
-    }
-  | { ok: false; error: string };
+export type { DueCustomerResult };
 
 /**
- * POS Due sale with a new customer (owner, 2026-12-16): the counter
- * types name + phone + address under the Due selector and the
- * customer is saved as Credit when the sale completes. Same phone
- * already in this pharmacy → that customer is reused (type set to
- * Credit, address refreshed, reactivated if needed) instead of a
- * duplicate. Permission and RLS are the same as creating a customer
- * from the Customers page (customers.manage, owner/manager insert
- * policy); organization always comes from the membership.
+ * POS Due sale with a new customer (owner, 2026-12-16): save (or
+ * reuse by phone) the Credit customer. The counter sale and the
+ * offline sync now fold this into the sale request itself
+ * (one-step due sale, 2026-12-19); this action stays as the
+ * standalone entry with the same permission and subscription
+ * checks (customers.manage, owner/manager insert policy);
+ * organization always comes from the membership.
  */
 export async function createOrReuseDueCustomerAction(input: {
   name: string;
@@ -320,96 +312,7 @@ export async function createOrReuseDueCustomerAction(input: {
         "You cannot add a new due customer — ask the owner, or pick an existing customer.",
     };
   }
-  const parsed = dueCustomerSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Due sale needs the customer name, a valid phone and address.",
-    };
-  }
-  const supabase = await createClient();
-  // Phone is free text in the table, so match on the last 9 digits
-  // loosely, then confirm with sameBdPhone in code.
-  const digits = parsed.data.phone.replace(/\D/g, "");
-  const tail = digits.slice(-9);
-  const { data: candidates } = await supabase
-    .from("customers")
-    .select("*")
-    .eq("organization_id", ctx.organization.id)
-    .ilike("phone", `%${tail}%`)
-    .limit(25);
-  const existing = (candidates ?? []).find((row) =>
-    sameBdPhone(row.phone, parsed.data.phone),
-  );
-  if (existing) {
-    const updateRow = {
-      address: parsed.data.address,
-      is_active: true,
-    };
-    let { error } = await supabase
-      .from("customers")
-      .update({ ...updateRow, customer_type: "credit" })
-      .eq("id", existing.id)
-      .eq("organization_id", ctx.organization.id);
-    if (error && isMissingCustomerTypeColumn(error.message)) {
-      ({ error } = await supabase
-        .from("customers")
-        .update(updateRow)
-        .eq("id", existing.id)
-        .eq("organization_id", ctx.organization.id));
-    }
-    if (error) {
-      return {
-        ok: false,
-        error: safeDbError(error.message, "Could not save the customer."),
-      };
-    }
-    revalidatePath("/customers");
-    return {
-      ok: true,
-      reused: true,
-      customer: {
-        id: existing.id,
-        name: existing.name,
-        phone: existing.phone,
-        customerType: "credit",
-      },
-    };
-  }
-  const insertRow = {
-    organization_id: ctx.organization.id,
-    name: parsed.data.name,
-    phone: parsed.data.phone,
-    address: parsed.data.address,
-    notes: null,
-  };
-  let { data, error } = await supabase
-    .from("customers")
-    .insert({ ...insertRow, customer_type: "credit" })
-    .select("id, name, phone")
-    .single();
-  if (error && isMissingCustomerTypeColumn(error.message)) {
-    ({ data, error } = await supabase
-      .from("customers")
-      .insert(insertRow)
-      .select("id, name, phone")
-      .single());
-  }
-  if (error || !data) {
-    return {
-      ok: false,
-      error: safeDbError(error?.message, "Could not save the customer."),
-    };
-  }
-  revalidatePath("/customers");
-  return {
-    ok: true,
-    reused: false,
-    customer: {
-      id: data.id,
-      name: data.name,
-      phone: data.phone,
-      customerType: "credit",
-    },
-  };
+  const result = await saveDueCustomer(ctx.organization.id, input);
+  if (result.ok) revalidatePath("/customers");
+  return result;
 }

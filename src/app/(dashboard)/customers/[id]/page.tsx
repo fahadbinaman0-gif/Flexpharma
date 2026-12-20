@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { DuePaymentForm } from "@/components/customers/due-payment-form";
 import {
   getCustomer,
@@ -76,9 +77,11 @@ export default async function CustomerDetailPage({
                 </form>
               </>
             ) : null}
-            <Button variant="secondary" asChild>
-              <Link href="/customers">{t.customers.backToCustomers}</Link>
-            </Button>
+            <BackLink
+              href="/customers"
+              label={t.customers.backToCustomers}
+              className="mb-0"
+            />
           </div>
         }
       />

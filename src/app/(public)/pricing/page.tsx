@@ -15,19 +15,25 @@ import {
   PLAN_ORDER,
   formatLimit,
 } from "@/lib/subscriptions/plans";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 
 /**
- * Pricing page (public). Prices and limits come from the single source
- * of truth in src/lib/subscriptions/plans.ts. Prices are PROPOSALS —
- * not market-validated — and the page says so plainly.
+ * Pricing page (public). Limits come from plans.ts; prices are the
+ * editable platform prices (owner 2026-12-19) with the PLANS
+ * fallback. Prices are PROPOSALS — not market-validated — and the
+ * page says so plainly.
  */
-export const metadata: Metadata = {
-  title: "Pricing — Flexpharma",
-  description: `Flexpharma plans for independent retail pharmacies in Bangladesh — Starter ৳${PLANS.starter.priceMonthly} to Business ৳${PLANS.business.priceMonthly}+ per month. Every plan starts with a 14-day free trial.`,
-  alternates: { canonical: "/pricing" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const prices = await getPlanPrices();
+  return {
+    title: "Pricing — Flexpharma",
+    description: `Flexpharma plans for independent retail pharmacies in Bangladesh — Starter ৳${prices.starter} to Business ৳${prices.business}+ per month. Every plan starts with a 14-day free trial.`,
+    alternates: { canonical: "/pricing" },
+  };
+}
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const prices = await getPlanPrices();
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Pricing</h1>
@@ -50,7 +56,7 @@ export default function PricingPage() {
                 <CardDescription>{plan.tagline}</CardDescription>
                 <p className="pt-2 text-3xl font-bold tracking-tight">
                   {plan.priceNote ? `${plan.priceNote} ` : ""}৳
-                  {formatBDTNumber(plan.priceMonthly)}
+                  {formatBDTNumber(prices[key])}
                   <span className="text-base font-normal text-muted-foreground">
                     /month
                   </span>

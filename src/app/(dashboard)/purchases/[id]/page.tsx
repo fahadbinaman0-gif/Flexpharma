@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CircleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { PurchasePaymentForm } from "@/components/purchases/purchase-payment-form";
 import { PurchaseReturnForm } from "@/components/returns/purchase-return-form";
 import {
@@ -12,6 +12,7 @@ import {
   listPurchaseItems,
   listPurchasePayments,
 } from "@/lib/server/purchases";
+import { medicineDisplayName } from "@/lib/search";
 import { listPurchaseReturns } from "@/lib/server/returns";
 import { listMedicines } from "@/lib/server/inventory";
 import { getCurrentRole } from "@/lib/server/membership";
@@ -49,7 +50,10 @@ export default async function PurchaseDetailPage({
     listPurchaseReturns(id),
   ]);
   const medicineNames = new Map(
-    medicines.map((m) => [m.id, m.brand_name]),
+    medicines.map((m) => [
+      m.id,
+      medicineDisplayName(m.brand_name, m.strength),
+    ]),
   );
   const role = await getCurrentRole();
   const canManage = canPerform(role, "purchases.manage");
@@ -89,9 +93,11 @@ export default async function PurchaseDetailPage({
         title={`${t.purchases.purchaseTitle} ${purchase.invoice_no}`}
         description={`${purchase.suppliers.name} · ${formatDateBD(purchase.created_at)}`}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/purchases">{t.purchases.backToPurchases}</Link>
-          </Button>
+          <BackLink
+            href="/purchases"
+            label={t.purchases.backToPurchases}
+            className="mb-0"
+          />
         }
       />
 

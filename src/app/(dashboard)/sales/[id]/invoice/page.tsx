@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { InvoiceView } from "@/components/sales/invoice-view";
 import { resolveInvoiceSettings } from "@/lib/invoice-settings";
 import { getSale } from "@/lib/server/sales";
@@ -48,9 +47,7 @@ export default async function InvoicePage({
           title={`${t.sales.invoice} ${sale.invoice_no}`}
           description={t.sales.invoiceDesc}
           actions={
-            <Button variant="secondary" asChild>
-              <Link href="/pos">{t.sales.backToPos}</Link>
-            </Button>
+            <BackLink href="/pos" label={t.sales.backToPos} className="mb-0" />
           }
         />
       </div>

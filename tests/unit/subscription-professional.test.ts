@@ -33,7 +33,7 @@ describe("subscription professional page", () => {
 
   it("selecting a plan syncs the payment form plan and amount", () => {
     expect(form).toContain("selectedPlan");
-    expect(form).toContain('setValue("amount", PLANS[selectedPlan].priceMonthly)');
+    expect(form).toContain('setValue("amount", prices[selectedPlan])');
     expect(form).toContain("submitSubscriptionPaymentAction");
   });
 });

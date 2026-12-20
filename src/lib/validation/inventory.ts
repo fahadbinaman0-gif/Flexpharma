@@ -152,6 +152,12 @@ export const batchPricesUpdateSchema = z.object({
   batchId: z.string().uuid("Choose a batch"),
   sellingPrice: positiveMoney,
   purchasePrice: moneyAmount.optional(),
+  // Batch edit (2026-12-20): quantity and expiry editable from the
+  // POS dialog. Optional so older payloads still validate; the
+  // dialog always sends both. Quantity 0 is allowed (stock cleared
+  // through the ledger, never a direct write).
+  quantity: minStockUnits.optional(),
+  expiryDate: dateString.optional(),
 });
 
 /**
@@ -166,6 +172,8 @@ export const posMedicineEditSchema = medicineSchema.extend({
     z.object({
       sellingPrice: positiveMoney,
       purchasePrice: moneyAmount,
+      quantity: minStockUnits,
+      expiryDate: dateString,
     }),
   ),
 });

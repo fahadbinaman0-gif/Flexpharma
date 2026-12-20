@@ -14,7 +14,11 @@
  * non-admin simply sees no row. The layout re-checks on every request;
  * the proxy already redirects unauthenticated users to /login.
  */
+import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { hasDeveloperSession } from "@/lib/server/developer-session";
 import {
   adminDisplayState,
   type AdminDisplayState,
@@ -22,11 +26,23 @@ import {
 import {
   AuthError,
   getCurrentUser,
-  type CurrentUser,
 } from "@/lib/server/membership";
 
+/**
+ * Tab-to-tab speed (owner 2026-12-19): admin reads are cached on the
+ * server with the "seconds" profile (client stale 30s, background
+ * revalidate 1s) so switching tabs is instant instead of paying
+ * Singapore RPC round trips every tap. The platform-admin guard runs
+ * BEFORE the cached fetch on every request; the cached inner fetch
+ * uses the service-role client (no cookies inside "use cache") and
+ * its result is only ever returned to a verified admin. Mutations
+ * call updateTag(ADMIN_DATA_TAG) so the owner's own changes show
+ * immediately; external changes appear within ~30s.
+ */
+export const ADMIN_DATA_TAG = "admin-data";
+
 /** True when the signed-in user has a row in platform_admins. */
-export async function isPlatformAdmin(): Promise<boolean> {
+export const isPlatformAdmin = cache(async (): Promise<boolean> => {
   const user = await getCurrentUser();
   if (!user) return false;
   const supabase = await createClient();
@@ -37,6 +53,18 @@ export async function isPlatformAdmin(): Promise<boolean> {
     .maybeSingle();
   if (error || !data) return false;
   return true;
+});
+
+/**
+ * DB client for admin work: a developer-login session has no
+ * Supabase user, so its RPCs run through the service-role client
+ * (is_platform_admin() accepts service_role since migration 0050).
+ * A Supabase platform-admin session keeps using its own client.
+ * Call only AFTER requirePlatformAdmin().
+ */
+export async function adminDb() {
+  if (await hasDeveloperSession()) return createAdminClient();
+  return createClient();
 }
 
 /** Platform-wide totals shown on the Developer Panel overview (Step 2). */
@@ -53,9 +81,11 @@ export type PlatformOverview = {
  * platform_overview() function enforces the same check in the database.
  * Subscription totals live on the subscriptions page (Step 4).
  */
-export async function getPlatformOverview(): Promise<PlatformOverview> {
-  await requirePlatformAdmin();
-  const supabase = await createClient();
+async function fetchPlatformOverviewCached(): Promise<PlatformOverview> {
+  "use cache";
+  cacheLife("seconds");
+  cacheTag(ADMIN_DATA_TAG);
+  const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("platform_overview");
   if (error || !data || data.length === 0) {
     throw new Error("Could not load the platform overview.");
@@ -68,6 +98,13 @@ export async function getPlatformOverview(): Promise<PlatformOverview> {
     total_memberships: row.total_memberships,
   };
 }
+
+export const getPlatformOverview = cache(
+  async (): Promise<PlatformOverview> => {
+    await requirePlatformAdmin();
+    return fetchPlatformOverviewCached();
+  },
+);
 
 /** One row of the Developer Panel pharmacy list (Step 3). */
 export type PharmacyListRow = {
@@ -87,9 +124,11 @@ export type PharmacyListRow = {
  * Admin-only, enforced both here and inside list_pharmacies().
  * Subscription status arrives with Step 4 (listSubscriptions below).
  */
-export async function listPharmacies(): Promise<PharmacyListRow[]> {
-  await requirePlatformAdmin();
-  const supabase = await createClient();
+async function fetchPharmaciesCached(): Promise<PharmacyListRow[]> {
+  "use cache";
+  cacheLife("seconds");
+  cacheTag(ADMIN_DATA_TAG);
+  const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("list_pharmacies");
   if (error || !data) {
     throw new Error("Could not load the pharmacy list.");
@@ -107,6 +146,13 @@ export async function listPharmacies(): Promise<PharmacyListRow[]> {
   }));
 }
 
+export const listPharmacies = cache(
+  async (): Promise<PharmacyListRow[]> => {
+    await requirePlatformAdmin();
+    return fetchPharmaciesCached();
+  },
+);
+
 /** One row of the Developer Panel subscription list (Step 4). */
 export type SubscriptionListRow = {
   organization_id: string;
@@ -122,9 +168,11 @@ export type SubscriptionListRow = {
  * List every pharmacy's subscription. Admin-only, enforced both here
  * and inside list_subscriptions().
  */
-export async function listSubscriptions(): Promise<SubscriptionListRow[]> {
-  await requirePlatformAdmin();
-  const supabase = await createClient();
+async function fetchSubscriptionsCached(): Promise<SubscriptionListRow[]> {
+  "use cache";
+  cacheLife("seconds");
+  cacheTag(ADMIN_DATA_TAG);
+  const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("list_subscriptions");
   if (error || !data) {
     throw new Error("Could not load the subscription list.");
@@ -139,6 +187,13 @@ export async function listSubscriptions(): Promise<SubscriptionListRow[]> {
     current_period_end: row.current_period_end,
   }));
 }
+
+export const listSubscriptions = cache(
+  async (): Promise<SubscriptionListRow[]> => {
+    await requirePlatformAdmin();
+    return fetchSubscriptionsCached();
+  },
+);
 
 /** A subscription row plus its derived display state (grace/locked). */
 export type AnnotatedSubscriptionRow = SubscriptionListRow & {
@@ -213,11 +268,13 @@ export type SubscriptionPaymentListRow = {
  * Admin-only, enforced both here and inside
  * list_subscription_payments().
  */
-export async function listSubscriptionPayments(
+async function fetchSubscriptionPaymentsCached(
   status?: "pending" | "verified" | "rejected",
 ): Promise<SubscriptionPaymentListRow[]> {
-  await requirePlatformAdmin();
-  const supabase = await createClient();
+  "use cache";
+  cacheLife("seconds");
+  cacheTag(ADMIN_DATA_TAG);
+  const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("list_subscription_payments", {
     p_status: status ?? null,
   });
@@ -238,6 +295,15 @@ export async function listSubscriptionPayments(
   }));
 }
 
+export const listSubscriptionPayments = cache(
+  async (
+    status?: "pending" | "verified" | "rejected",
+  ): Promise<SubscriptionPaymentListRow[]> => {
+    await requirePlatformAdmin();
+    return fetchSubscriptionPaymentsCached(status);
+  },
+);
+
 /** One row of the Developer Panel audit log (Step 5). */
 export type PlatformAuditLogListRow = {
   id: string;
@@ -253,11 +319,13 @@ export type PlatformAuditLogListRow = {
  * List platform-admin audit rows, newest first (default 100).
  * Admin-only, enforced both here and inside list_platform_audit_log().
  */
-export async function listPlatformAuditLog(
+async function fetchPlatformAuditLogCached(
   limit = 100,
 ): Promise<PlatformAuditLogListRow[]> {
-  await requirePlatformAdmin();
-  const supabase = await createClient();
+  "use cache";
+  cacheLife("seconds");
+  cacheTag(ADMIN_DATA_TAG);
+  const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("list_platform_audit_log", {
     p_limit: limit,
   });
@@ -278,6 +346,13 @@ export async function listPlatformAuditLog(
   }));
 }
 
+export const listPlatformAuditLog = cache(
+  async (limit = 100): Promise<PlatformAuditLogListRow[]> => {
+    await requirePlatformAdmin();
+    return fetchPlatformAuditLogCached(limit);
+  },
+);
+
 /** One platform setting (Step 5): key + numeric value in days. */
 export type PlatformSettingListRow = {
   key: string;
@@ -289,9 +364,11 @@ export type PlatformSettingListRow = {
  * List the platform settings. Admin-only, enforced both here and
  * inside list_platform_settings().
  */
-export async function listPlatformSettings(): Promise<PlatformSettingListRow[]> {
-  await requirePlatformAdmin();
-  const supabase = await createClient();
+async function fetchPlatformSettingsCached(): Promise<PlatformSettingListRow[]> {
+  "use cache";
+  cacheLife("seconds");
+  cacheTag(ADMIN_DATA_TAG);
+  const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("list_platform_settings");
   if (error || !data) {
     throw new Error("Could not load the platform settings.");
@@ -303,17 +380,37 @@ export async function listPlatformSettings(): Promise<PlatformSettingListRow[]> 
   }));
 }
 
+export const listPlatformSettings = cache(
+  async (): Promise<PlatformSettingListRow[]> => {
+    await requirePlatformAdmin();
+    return fetchPlatformSettingsCached();
+  },
+);
+
 /** Throw unless the signed-in user is a platform admin. */
-export async function requirePlatformAdmin(): Promise<CurrentUser> {
+export type PlatformAdminIdentity = {
+  email: string | null;
+  via: "supabase" | "developer-login";
+};
+
+/**
+ * Throw unless the caller is a platform admin — either a Supabase
+ * session with a platform_admins row (recovery path, always works)
+ * or a valid developer username/password session cookie.
+ */
+export const requirePlatformAdmin = cache(async (): Promise<PlatformAdminIdentity> => {
   const user = await getCurrentUser();
+  if (user && (await isPlatformAdmin())) {
+    return { email: user.email, via: "supabase" };
+  }
+  if (await hasDeveloperSession()) {
+    return { email: null, via: "developer-login" };
+  }
   if (!user) {
     throw new AuthError("unauthenticated", "Please log in to continue.");
   }
-  if (!(await isPlatformAdmin())) {
-    throw new AuthError(
-      "forbidden",
-      "This area is for the platform administrator only.",
-    );
-  }
-  return user;
-}
+  throw new AuthError(
+    "forbidden",
+    "This area is for the platform administrator only.",
+  );
+});

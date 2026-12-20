@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { MedicineForm } from "@/components/inventory/medicine-form";
 import { getMedicine } from "@/lib/server/inventory";
 import { AuthError, requirePermission } from "@/lib/server/membership";
@@ -29,6 +30,10 @@ export default async function EditMedicinePage({
 
   return (
     <div>
+      <BackLink
+        href={`/medicines/${medicine.id}`}
+        label={t.inventory.backToMedicine}
+      />
       <PageHeader
         title={t.inventory.editMedicine}
         description={medicine.brand_name}

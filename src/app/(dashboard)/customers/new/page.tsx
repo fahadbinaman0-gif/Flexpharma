@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { CustomerForm } from "@/components/customers/customer-form";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -14,9 +13,11 @@ export default async function NewCustomerPage() {
         title={t.customers.addCustomer}
         description={t.customers.addCustomerDesc}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/customers">{t.customers.backToCustomers}</Link>
-          </Button>
+          <BackLink
+            href="/customers"
+            label={t.customers.backToCustomers}
+            className="mb-0"
+          />
         }
       />
       <Card>

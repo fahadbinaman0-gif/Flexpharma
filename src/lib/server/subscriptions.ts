@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { AuthError, requireMembership } from "@/lib/server/membership";
 import {
@@ -14,7 +15,12 @@ import type {
  * its own subscription and payments, resolved from the authenticated
  * membership. Platform-admin reads live in platform-admin.ts.
  */
-export async function getMySubscription(): Promise<SubscriptionRow | null> {
+/**
+ * Cached per request: the layout banner, the write guard and plan
+ * limits all ask in the same request.
+ */
+export const getMySubscription = cache(
+  async (): Promise<SubscriptionRow | null> => {
   const { organization } = await requireMembership();
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -22,9 +28,10 @@ export async function getMySubscription(): Promise<SubscriptionRow | null> {
     .select("*")
     .eq("organization_id", organization.id)
     .single();
-  if (error || !data) return null;
-  return data as SubscriptionRow;
-}
+    if (error || !data) return null;
+    return data as SubscriptionRow;
+  },
+);
 
 export async function listMySubscriptionPayments(): Promise<
   SubscriptionPaymentRow[]

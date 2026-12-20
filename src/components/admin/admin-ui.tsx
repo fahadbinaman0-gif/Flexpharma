@@ -7,6 +7,7 @@ import {
   ADMIN_STATE_LABEL,
   planLabel,
   type AdminDisplayState,
+  type AdminFilter,
 } from "@/lib/admin/display";
 
 /**
@@ -169,5 +170,75 @@ export function AdminEmpty({ children }: { children: ReactNode }) {
         <span className="min-w-0">{children}</span>
       </CardContent>
     </Card>
+  );
+}
+
+const ADMIN_FILTERS: { key: Exclude<AdminFilter, "none">; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "trial", label: "Trial" },
+  { key: "active", label: "Active" },
+  { key: "grace", label: "Grace" },
+  { key: "locked", label: "Locked" },
+];
+
+/**
+ * State filter bar (owner 2026-12-19): like the top nav, all five
+ * filters visible at once on a phone in one segmented card — no
+ * sideways scrolling, nothing cut off. Label over count on phone,
+ * side by side on desktop; active segment gradient brand fill.
+ */
+export function AdminFilterBar({
+  value,
+  counts,
+  onChange,
+  label,
+}: {
+  value: AdminFilter;
+  counts: Record<Exclude<AdminFilter, "none">, number>;
+  onChange: (filter: AdminFilter) => void;
+  label: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="mt-3 grid grid-cols-5 gap-1 rounded-2xl border bg-card p-1 shadow-sm"
+    >
+      {ADMIN_FILTERS.map((item) => {
+        const active = value === item.key;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => onChange(item.key)}
+            aria-pressed={active}
+            aria-label={`${item.label}, ${counts[item.key]}`}
+            className={cn(
+              "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold leading-tight transition active:scale-[0.97] sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-sm",
+              active
+                ? "bg-gradient-to-b from-brand-600 to-brand-950 text-white shadow-sm"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            <span className="max-w-full truncate">{item.label}</span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "rounded-full px-1.5 py-px text-[10px] font-bold leading-tight tabular-nums ring-1 ring-inset sm:text-[11px]",
+                active
+                  ? "bg-white/15 text-white ring-white/25"
+                  : item.key === "grace" || item.key === "locked"
+                    ? counts[item.key] > 0
+                      ? "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900"
+                      : "bg-muted text-muted-foreground ring-border"
+                    : "bg-brand-50 text-brand-700 ring-brand-100 dark:bg-brand-950/60 dark:text-brand-300 dark:ring-brand-900",
+              )}
+            >
+              {counts[item.key]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

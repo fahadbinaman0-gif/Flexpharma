@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { RefillBadge } from "@/components/prescriptions/refill-badge";
 import { DeletePrescriptionButton } from "@/components/prescriptions/delete-prescription-button";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
@@ -81,9 +80,11 @@ export default async function PrescriptionDetailPage({
           formatDateTimeBD(row.created_at, locale),
         )}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/prescriptions">{p.backToPrescriptions}</Link>
-          </Button>
+          <BackLink
+            href="/prescriptions"
+            label={p.backToPrescriptions}
+            className="mb-0"
+          />
         }
       />
 

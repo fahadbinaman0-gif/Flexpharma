@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { LetterNav } from "@/components/directory/letter-nav";
 import { DirectoryPagination } from "@/components/directory/pagination";
 import {
@@ -55,9 +56,11 @@ export default async function DirectoryCompaniesPage({
             : undefined
         }
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/directory">{t.directory.backToDirectory}</Link>
-          </Button>
+          <BackLink
+            href="/directory"
+            label={t.directory.backToDirectory}
+            className="mb-0"
+          />
         }
       />
 

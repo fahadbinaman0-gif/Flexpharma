@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { SaleReturnForm } from "@/components/returns/sale-return-form";
 import { DuePaymentForm } from "@/components/customers/due-payment-form";
 import { getSale, getSaleBelowCostItems, listPaymentsForSale } from "@/lib/server/sales";
@@ -75,9 +76,7 @@ export default async function SaleDetailPage({
             >
               {sale.status === "returned" ? t.sales.returned : t.sales.completed}
             </Badge>
-            <Button variant="secondary" asChild>
-              <Link href="/sales">{t.sales.backToSales}</Link>
-            </Button>
+            <BackLink href="/sales" label={t.sales.backToSales} className="mb-0" />
             <Button asChild>
               <Link href={`/sales/${sale.id}/invoice`}>
                 <Printer className="size-4" aria-hidden="true" /> {t.sales.invoice}
@@ -299,7 +298,7 @@ export default async function SaleDetailPage({
                         {ret.sale_return_items
                           .map(
                             (ri) =>
-                              `${ri.medicines.brand_name} × ${ri.quantity}`,
+                              `${medicineDisplayName(ri.medicines.brand_name, ri.medicines.strength)} × ${ri.quantity}`,
                           )
                           .join(", ")}
                       </td>

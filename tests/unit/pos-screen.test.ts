@@ -43,7 +43,10 @@ describe("POS screen (R2 redesign)", () => {
     expect(posScreen).toContain("switchCustomerMode");
     expect(posScreen).toContain('customerMode === "walkin"');
     expect(posScreen).toContain("dueNewCustomerReady");
-    expect(posScreen).toContain("createOrReuseDueCustomerAction");
+    // One-step due sale (2026-12-19): details ride with the sale,
+    // no separate customer-save round trip from the counter.
+    expect(posScreen).not.toContain("createOrReuseDueCustomerAction");
+    expect(posScreen).toContain("dueCustomerName");
   });
 
   it("adds a medicine on Enter — exact barcode first, else first match", () => {
@@ -109,7 +112,7 @@ describe("POS polish: buttons and prices look made, not plain", () => {
 
   it("medicine prices stand out in brand colour, and the search card has depth", () => {
     expect(posScreen).toContain(
-      "text-sm font-semibold text-brand-700",
+      "text-[11px] font-bold text-brand-800",
     );
     // The search card used to carry its own flat shadow-sm; the
     // shared Card now gives it the diffused digital shadow instead,
@@ -143,7 +146,7 @@ describe("POS rows: a dosage-form icon on the left of every medicine", () => {
     // shrink and the inner tile keeps the soft brand background.
     expect(posScreen).toContain("dosageFormIcon");
     expect(posScreen).toContain(
-      'className="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"',
+      'className="flex size-7 items-center justify-center rounded-lg bg-brand-50 text-brand-700"',
     );
     expect(posScreen).toContain("formTile(entry.medicine.dosage_form)");
     expect(posScreen).toContain("formTile(medicine.dosage_form)");
@@ -180,57 +183,43 @@ describe("POS rows: a dosage-form icon on the left of every medicine", () => {
     expect(input).toContain("w-full min-w-0");
   });
 
-  it("the not-in-stock rows wrap on a phone instead of going tall", () => {
-    // User, 2026-12-04: the "Not in stock" rows were ~250px tall on
-    // his phone — the name + generic + maker text got only ~120px
-    // because the "Add stock" button (~110px) sat beside it in one
-    // flex row, so long names wrapped to 5-6 lines. The row now
-    // wraps (flex-wrap) and the text keeps a 180px minimum, so the
-    // button drops to its own line on a phone while the text takes
-    // the full width — and stays beside the text on a wide screen.
+  it("catalog rows are compact one-name-line rows (owner 2026-12-19)", () => {
     expect(posScreen).toContain(
-      '<li key={entry.id} className="flex flex-wrap items-center gap-1">',
+      'className="flex min-h-[64px] items-center gap-1.5 px-1 py-1.5"',
     );
-    expect(posScreen).toContain('className="min-w-[180px] flex-1 px-2 py-2"');
-    expect(posScreen).toContain('className="ml-auto"');
+    expect(posScreen).toContain('className="ml-auto h-8 shrink-0 px-2 text-xs"');
+    expect(posScreen).not.toContain('className="min-w-[180px] flex-1 px-2 py-2"');
   });
 
-  it("stocked rows show the company, and the icon carries its form name", () => {
-    // User, 2026-12-04: the stocked rows showed no company name,
-    // and the icon stood alone with no form name under it — the
-    // medicine directory he showed writes the form ("Capsule",
-    // "MUPS Tablet") under the icon and the company under the name.
-    // The manufacturer is already on MedicineRow, so this is display
-    // only: a maker line under the stock line, in the stocked rows
-    // and the own 0-stock rows (the catalog rows already show it).
+  it("rows keep company truncated; icon carries tiny form name", () => {
+    // Owner 2026-12-19: compact rows, company name stays (truncated
+    // in the one short line), batch number dropped from the row.
     expect(posScreen).toContain("entry.medicine.manufacturer");
     expect(posScreen).toContain("medicine.manufacturer");
+    // Owner 2026-12-20: short form label ("Drops", not "Paedia…"),
+    // slightly wider tile, label may wrap two lines.
     expect(posScreen).toContain(
-      'className="flex w-12 shrink-0 flex-col items-center gap-0.5"',
+      'className="flex w-11 shrink-0 flex-col items-center gap-0.5"',
     );
-    expect(posScreen).toContain("line-clamp-2 w-full text-center");
-    expect(posScreen).toContain("{dosageForm}");
+    expect(posScreen).toContain(
+      'className="line-clamp-2 w-full break-words text-center text-[9px] leading-[1.05] text-muted-foreground"',
+    );
+    expect(posScreen).toContain("shortDosageFormLabel(dosageForm)");
+    expect(posScreen).toContain("expLine(entry)");
+    expect(posScreen).toContain("t.pos.expLine");
   });
 
-  it("stocked rows stack their details instead of going tall on a phone", () => {
-    // User, 2026-12-04: after the company + form-label change the
-    // stocked rows went ~200px tall on his phone — the name got only
-    // ~125px because the icon column, the price and the pencil all
-    // sat in one row with it, so the name wrapped to 4 lines and the
-    // stock + company lines to 2 each. The row now stacks: icon +
-    // name + price on the first line, and the stock/batch line and
-    // the company line full-width underneath, indented under the
-    // name (pl-14 = the 48px icon column + the 8px gap). The same
-    // shape is used for the own 0-stock rows.
+  it("stocked rows are compact: name + one short line, ~64px", () => {
     expect(posScreen).toContain(
-      'className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"',
+      'className="flex min-h-[64px] min-w-0 flex-1 items-center gap-1 rounded-xl border border-transparent px-1 py-1 text-left',
     );
     expect(posScreen).toContain(
-      'className="block w-full pl-14 text-xs text-muted-foreground"',
+      'className="text-sm font-semibold"',
     );
     expect(posScreen).toContain(
-      '<li key={entry.medicine.id} className="flex items-start gap-1">',
+      '<li key={entry.medicine.id} className="flex items-center gap-0.5">',
     );
+    expect(posScreen).not.toContain("pl-16 text-xs");
   });
 });
 

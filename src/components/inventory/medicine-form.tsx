@@ -150,8 +150,11 @@ export function MedicineForm({
         )}
         {field(
           "packSize",
-          inv.packSize,
-          <Input id="packSize" placeholder="10 tablets" {...register("packSize")} />,
+          inv.piecesPerStrip,
+          <>
+            <Input id="packSize" placeholder="10" inputMode="numeric" {...register("packSize")} />
+            <p className="text-xs text-muted-foreground">{inv.piecesPerStripHint}</p>
+          </>,
         )}
         {field(
           "unit",

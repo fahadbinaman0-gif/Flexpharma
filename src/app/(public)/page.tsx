@@ -35,6 +35,7 @@ import { Carousel } from "@/components/landing/carousel";
 import { TrustSteps } from "@/components/landing/trust-steps";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { getPublicCatalogCount } from "@/lib/server/catalog";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 import { formatBDTNumber } from "@/lib/money";
 import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import { PLANS, PLAN_ORDER } from "@/lib/subscriptions/plans";
@@ -89,9 +90,10 @@ const GRADIENT_BUTTON =
 const SHOW_TESTIMONIALS = false;
 
 export default async function LandingPage() {
-  const [t, catalogCount] = await Promise.all([
+  const [t, catalogCount, prices] = await Promise.all([
     getServerDictionary(),
     getPublicCatalogCount(),
+    getPlanPrices(),
   ]);
   const catalogTotal = catalogCount.toLocaleString("en-US");
   const receiptTotal = RECEIPT_LINES.reduce(
@@ -527,7 +529,7 @@ export default async function LandingPage() {
     },
     {
       icon: Tag,
-      value: `৳${formatBDTNumber(PLANS.starter.priceMonthly)}`,
+      value: `৳${formatBDTNumber(prices.starter)}`,
       unit: null,
       label: t.landing.statPrice,
     },
@@ -628,7 +630,7 @@ export default async function LandingPage() {
               "@type": "Offer",
               price: String(
                 Math.min(
-                  ...PLAN_ORDER.map((code) => PLANS[code].priceMonthly),
+                  ...PLAN_ORDER.map((code) => prices[code]),
                 ),
               ),
               priceCurrency: "BDT",
@@ -728,7 +730,7 @@ export default async function LandingPage() {
                       band below, so the hero shows it just once. */}
                   <div className="min-w-0 rounded-xl border border-brand-100 bg-brand-50/60 p-3 dark:border-white/10">
                     <p className="truncate text-xl font-bold text-brand-700">
-                      ৳{formatBDTNumber(PLANS.starter.priceMonthly)}
+                      ৳{formatBDTNumber(prices.starter)}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {t.landing.statPrice}
@@ -1057,7 +1059,7 @@ export default async function LandingPage() {
                       : "mt-4 text-4xl font-bold tracking-tight"
                   }
                 >
-                  ৳{formatBDTNumber(plan.priceMonthly)}
+                  ৳{formatBDTNumber(prices[key])}
                   <span
                     className={
                       featured

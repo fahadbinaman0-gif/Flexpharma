@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { MedicineImport } from "@/components/medicines/medicine-import";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { listBranches } from "@/lib/server/inventory";
@@ -49,12 +47,7 @@ export default async function MedicineImportPage() {
         title={s.title}
         description={s.description}
         actions={
-          <Button asChild variant="secondary">
-            <Link href="/medicines">
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              {s.backToMedicines}
-            </Link>
-          </Button>
+          <BackLink href="/medicines" label={s.backToMedicines} className="mb-0" />
         }
       />
       {allowed ? (

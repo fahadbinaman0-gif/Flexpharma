@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/layout/back-link";
 import {
   Card,
   CardContent,
@@ -99,11 +99,9 @@ export default function ResetPasswordPage() {
           </Button>
         </form>
 
-        <p className="text-center text-sm">
-          <Link href="/login" className="font-medium text-brand-700 hover:underline">
-            ← {t.auth.backToLogin}
-          </Link>
-        </p>
+        <div className="text-center">
+          <BackLink href="/login" label={t.auth.backToLogin} className="mb-0" />
+        </div>
       </CardContent>
     </Card>
   );

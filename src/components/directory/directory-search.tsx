@@ -19,6 +19,7 @@ import {
 import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { formatBDT } from "@/lib/money";
 import { medicineDisplayName } from "@/lib/search";
+import { shortCompanyName } from "@/lib/medicine-labels";
 import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
 
 /**
@@ -238,7 +239,7 @@ export function DirectorySearch() {
                         <span className="block truncate text-xs text-muted-foreground">
                           {entry.generic_name ?? "—"}
                           {entry.manufacturer
-                            ? ` · ${entry.manufacturer}`
+                            ? ` · ${shortCompanyName(entry.manufacturer)}`
                             : ""}
                           {entry.dosage_form
                             ? ` · ${entry.dosage_form}`

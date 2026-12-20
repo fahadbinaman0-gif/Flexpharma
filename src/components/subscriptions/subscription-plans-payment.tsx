@@ -4,7 +4,12 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { SubscriptionPaymentForm } from "@/components/subscriptions/subscription-payment-form";
-import { PLANS, PLAN_ORDER } from "@/lib/subscriptions/plans";
+import {
+  PLANS,
+  PLAN_ORDER,
+  defaultPlanPrices,
+  type PlanPrices,
+} from "@/lib/subscriptions/plans";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 import type { SubscriptionPlan } from "@/lib/supabase/database.types";
@@ -12,13 +17,16 @@ import type { SubscriptionPlan } from "@/lib/supabase/database.types";
 /**
  * Plans + payment (owner, 2026-12-18): the 4 plans as clean
  * selectable cards — current plan marked, tapping a card fills the
- * payment form below with that plan and its price. Prices/limits
- * come from PLANS, the single source of truth.
+ * payment form below with that plan and its price. Limits come
+ * from PLANS; prices are the editable platform prices (owner
+ * 2026-12-19), passed in with the PLANS fallback.
  */
 export function SubscriptionPlansPayment({
   currentPlan,
+  prices = defaultPlanPrices(),
 }: {
   currentPlan: SubscriptionPlan | null;
+  prices?: PlanPrices;
 }) {
   const { t } = useLanguage();
   const [selected, setSelected] = useState<SubscriptionPlan>(
@@ -92,7 +100,7 @@ export function SubscriptionPlansPayment({
                 </span>
                 <span className="mt-1.5 block">
                   <span className="text-2xl font-bold tabular-nums">
-                    ৳{plan.priceMonthly.toLocaleString("en-BD")}
+                    ৳{prices[key].toLocaleString("en-BD")}
                     {plan.priceNote ? "+" : ""}
                   </span>
                   <span className="text-sm text-muted-foreground">
@@ -127,7 +135,7 @@ export function SubscriptionPlansPayment({
                 </li>
               ))}
             </ol>
-            <SubscriptionPaymentForm selectedPlan={selected} />
+            <SubscriptionPaymentForm selectedPlan={selected} prices={prices} />
           </CardContent>
         </Card>
       </div>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { listDebtors } from "@/lib/server/debtors";
 import {
@@ -54,9 +55,11 @@ export default async function DebtorsPage({
         title={d.title}
         description={d.description}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/customers">{t.customers.backToCustomers}</Link>
-          </Button>
+          <BackLink
+            href="/customers"
+            label={t.customers.backToCustomers}
+            className="mb-0"
+          />
         }
       />
 

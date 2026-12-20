@@ -5,6 +5,7 @@ import {
   listMySubscriptionPayments,
 } from "@/lib/server/subscriptions";
 import { getMyPlanUsage } from "@/lib/server/plan-limits";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -15,10 +16,11 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * SubscriptionPlansPayment (owner, 2026-12-18).
  */
 export async function SubscriptionSection() {
-  const [subscription, payments, usage] = await Promise.all([
+  const [subscription, payments, usage, prices] = await Promise.all([
     getMySubscription(),
     listMySubscriptionPayments(),
     getMyPlanUsage(),
+    getPlanPrices(),
   ]);
   const t = await getServerDictionary();
 
@@ -30,7 +32,10 @@ export async function SubscriptionSection() {
       payments={payments}
       now={new Date()}
     >
-      <SubscriptionPlansPayment currentPlan={subscription?.plan ?? null} />
+      <SubscriptionPlansPayment
+        currentPlan={subscription?.plan ?? null}
+        prices={prices}
+      />
     </SubscriptionView>
   );
 }

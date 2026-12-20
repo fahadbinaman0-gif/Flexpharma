@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { PrescriptionForm } from "@/components/prescriptions/prescription-form";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -18,9 +17,11 @@ export default async function NewPrescriptionPage() {
         title={p.addPrescription}
         description={p.addDesc}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/prescriptions">{p.backToPrescriptions}</Link>
-          </Button>
+          <BackLink
+            href="/prescriptions"
+            label={p.backToPrescriptions}
+            className="mb-0"
+          />
         }
       />
       <Card>

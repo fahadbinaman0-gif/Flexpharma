@@ -175,6 +175,18 @@ export function formatDateBD(value: Date | string, locale: Locale = "en"): strin
   }).format(toDate(value));
 }
 
+/** e.g. en: Nov 2026 · bn: নভে ২০২৬ — short expiry for compact rows. */
+export function formatMonthYearBD(
+  value: Date | string,
+  locale: Locale = "en",
+): string {
+  return new Intl.DateTimeFormat(tagFor(locale), {
+    month: "short",
+    year: "numeric",
+    timeZone: DHAKA_TIME_ZONE,
+  }).format(toDate(value));
+}
+
 /** e.g. en: 29 Nov 2026, 10:05 · bn: ২৯ নভে ২০২৬, ১০:০৫ */
 export function formatDateTimeBD(value: Date | string, locale: Locale = "en"): string {
   return new Intl.DateTimeFormat(tagFor(locale), {

@@ -70,6 +70,45 @@ export const PLAN_ORDER: SubscriptionPlan[] = [
   "business",
 ];
 
+/**
+ * Editable plan prices (owner, 2026-12-19): the Developer Panel
+ * stores one platform_settings row per plan
+ * (plan_price_starter, …). Every price surface reads the merged
+ * result; PLANS above stays the fallback when a row is missing or
+ * invalid, so the app is safe before migration 0049 is applied.
+ * A price change applies to new payments only — paid subscriptions
+ * and past payments never change.
+ */
+export type PlanPrices = Record<SubscriptionPlan, number>;
+
+export function defaultPlanPrices(): PlanPrices {
+  return {
+    starter: PLANS.starter.priceMonthly,
+    standard: PLANS.standard.priceMonthly,
+    professional: PLANS.professional.priceMonthly,
+    business: PLANS.business.priceMonthly,
+  };
+}
+
+export function planPriceKey(plan: SubscriptionPlan): string {
+  return `plan_price_${plan}`;
+}
+
+export function mergePlanPrices(
+  rows: { key: string; value: unknown }[],
+): PlanPrices {
+  const prices = defaultPlanPrices();
+  for (const plan of PLAN_ORDER) {
+    const row = rows.find((item) => item.key === planPriceKey(plan));
+    const value =
+      typeof row?.value === "number" ? row.value : Number(row?.value);
+    if (Number.isInteger(value) && value >= 1 && value <= 100000) {
+      prices[plan] = value;
+    }
+  }
+  return prices;
+}
+
 /** A limit of null means unlimited; otherwise the number itself, grouped like prices (2,000). */
 export function formatLimit(limit: number | null): string {
   return limit === null ? "Unlimited" : limit.toLocaleString("en-BD");

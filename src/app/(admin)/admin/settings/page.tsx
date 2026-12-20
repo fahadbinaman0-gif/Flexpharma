@@ -4,15 +4,23 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PlatformSettingForm } from "@/components/admin/platform-setting-form";
 import { AdminSection } from "@/components/admin/admin-ui";
 import { listPlatformSettings } from "@/lib/server/platform-admin";
+import { getDeveloperCredential } from "@/lib/server/developer-session";
+import { SetDeveloperLoginForm } from "@/components/admin/developer-login-forms";
 import { settingRange } from "@/lib/validation/platform-settings";
-import { PLANS, PLAN_ORDER } from "@/lib/subscriptions/plans";
-import { formatBDT } from "@/lib/money";
+import {
+  PLANS,
+  PLAN_ORDER,
+  planPriceKey,
+} from "@/lib/subscriptions/plans";
+import type { PlatformSettingKey } from "@/lib/validation/platform-settings";
 
 /**
  * Developer Panel — Settings (professional pass, owner 2026-12-19).
  * The two numbers the platform runs on; every change is audit-logged.
- * Plan prices are shown from PLANS (single source of truth) and are
- * not editable here.
+ * Plan prices are editable here (owner, 2026-12-19): one
+ * platform_settings row per plan, read by every price surface —
+ * landing, pricing, subscription page. PLANS is the fallback when
+ * a row is missing. A change applies to new payments only.
  */
 const SETTING_META = [
   {
@@ -30,7 +38,10 @@ const SETTING_META = [
 ] as const;
 
 export default async function AdminSettingsPage() {
-  const settings = await listPlatformSettings();
+  const [settings, developerCredential] = await Promise.all([
+    listPlatformSettings(),
+    getDeveloperCredential(),
+  ]);
   const byKey = new Map(settings.map((row) => [row.key, row.value]));
 
   return (
@@ -66,33 +77,51 @@ export default async function AdminSettingsPage() {
         })}
       </div>
 
-      <AdminSection title="Plan prices (fixed)">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <AdminSection title="Plan prices">
+        <div className="grid gap-3 sm:grid-cols-2">
           {PLAN_ORDER.map((key) => {
             const plan = PLANS[key];
+            const settingKey = planPriceKey(key) as PlatformSettingKey;
+            const value = byKey.get(settingKey);
+            const range = settingRange(settingKey);
             return (
               <Card key={key}>
                 <CardContent className="p-4">
-                  <p className="text-sm font-semibold">{plan.name}</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums">
-                    {plan.priceNote ? (
-                      <span className="text-xs font-medium text-muted-foreground">
-                        from{" "}
-                      </span>
-                    ) : null}
-                    {formatBDT(plan.priceMonthly)}
-                    <span className="text-xs font-medium text-muted-foreground">
-                      /month
-                    </span>
-                  </p>
+                  <PlatformSettingForm
+                    settingKey={settingKey}
+                    label={`${plan.name}${plan.priceNote ? " (from)" : ""}`}
+                    description="Per month. Applies to new payments everywhere."
+                    value={
+                      typeof value === "number" ? value : plan.priceMonthly
+                    }
+                    min={range.min}
+                    max={range.max}
+                    unit="৳/month"
+                  />
                 </CardContent>
               </Card>
             );
           })}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Manual payments: bKash, Nagad, bank transfer.
+          Manual payments: bKash, Nagad, bank transfer. Paid
+          subscriptions never change.
         </p>
+      </AdminSection>
+
+      <AdminSection title="Developer login">
+        <Card>
+          <CardContent className="p-4">
+            <SetDeveloperLoginForm
+              currentUsername={developerCredential?.username ?? null}
+            />
+            <p className="mt-3 text-xs text-muted-foreground">
+              Log in at /admin/login with this username and password.
+              Your owner email account also opens the panel, so you
+              can reset it here if you forget.
+            </p>
+          </CardContent>
+        </Card>
       </AdminSection>
     </div>
   );

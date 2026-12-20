@@ -167,7 +167,7 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("flexpharma.bond");
     expect(landingPage).toContain("t.nav.dashboard");
     expect(landingPage).toContain("t.nav.pos");
-    expect(landingPage).toContain("PLANS.starter.priceMonthly");
+    expect(landingPage).toContain("prices.starter");
     expect(landingPage).toContain("t.landing.heroChartLabel");
     expect(landingPage).toContain("CHART_BARS");
   });

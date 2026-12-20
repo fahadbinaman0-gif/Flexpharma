@@ -41,6 +41,7 @@ import {
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import type { ActionResult } from "@/lib/server/auth-actions";
 import type { MedicineRow } from "@/lib/supabase/database.types";
+import { defaultPackSize } from "@/lib/strip-pricing";
 
 /**
  * Phase 3 Server Actions: medicines, batches, stock adjustments and
@@ -341,6 +342,7 @@ export async function quickAddStockAction(
           strength: entry.strength,
           dosage_form: entry.dosage_form,
           manufacturer: entry.manufacturer,
+          pack_size: defaultPackSize(entry.dosage_form),
           data_source: "catalog",
           last_verified_at: new Date().toISOString(),
         })
@@ -579,6 +581,7 @@ export async function linkBarcodeFromCatalogAction(
       strength: entry.strength,
       dosage_form: entry.dosage_form,
       manufacturer: entry.manufacturer,
+      pack_size: defaultPackSize(entry.dosage_form),
       barcode,
       data_source: "catalog",
       last_verified_at: new Date().toISOString(),
@@ -802,6 +805,9 @@ export async function updatePosMedicineAction(
     batchId: string;
     sellingPrice: number;
     purchasePrice?: number;
+    quantity?: number;
+    expiryDate?: string;
+    currentQuantity: number;
   }[] = [];
   for (const batchId of batchIds) {
     const parsed = batchPricesUpdateSchema.safeParse({
@@ -810,15 +816,17 @@ export async function updatePosMedicineAction(
       // Absent for roles without cost.view — null must become
       // undefined or the optional field fails validation.
       purchasePrice: formData.get(`batch-${batchId}-purchasePrice`) ?? undefined,
+      quantity: formData.get(`batch-${batchId}-quantity`) ?? undefined,
+      expiryDate: formData.get(`batch-${batchId}-expiryDate`) ?? undefined,
     });
     if (!parsed.success) {
-      return { ok: false, error: "Check the batch prices — a price is missing or invalid." };
+      return { ok: false, error: "Check the batches — a price, quantity or expiry date is missing or invalid." };
     }
     const batch = await getBatch(batchId);
-    if (!batch || batch.medicine_id !== medicineId) {
+    if (!batch || batch.medicine_id !== medicineId || batch.removed_at) {
       return { ok: false, error: "Batch not found in your pharmacy." };
     }
-    parsedBatches.push(parsed.data);
+    parsedBatches.push({ ...parsed.data, currentQuantity: batch.quantity_on_hand });
   }
   const supabase = await createClient();
   if (parsedMedicine && medicineCtx) {
@@ -864,6 +872,7 @@ export async function updatePosMedicineAction(
         ...(canChangeCost && batch.purchasePrice !== undefined
           ? { purchase_price: batch.purchasePrice }
           : {}),
+        ...(batch.expiryDate ? { expiry_date: batch.expiryDate } : {}),
       })
       .eq("id", batch.batchId)
       .eq("organization_id", inventoryCtx.organization.id);
@@ -873,8 +882,80 @@ export async function updatePosMedicineAction(
         error: safeDbError(error.message, "Could not save the batch prices."),
       };
     }
+    // Quantity edit goes through the stock ledger (adjust_stock),
+    // never a direct quantity_on_hand write — the movement is the
+    // audit record, reason count_correction.
+    if (
+      batch.quantity !== undefined &&
+      batch.quantity !== batch.currentQuantity
+    ) {
+      const delta = batch.quantity - batch.currentQuantity;
+      const { error: adjustError } = await supabase.rpc("adjust_stock", {
+        p_batch_id: batch.batchId,
+        p_type: delta > 0 ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT",
+        p_quantity: Math.abs(delta),
+        p_note: "Batch quantity edited",
+        p_reason: "count_correction",
+      });
+      if (adjustError) {
+        return {
+          ok: false,
+          error: safeDbError(adjustError.message, "Could not save the batch quantity."),
+        };
+      }
+    }
   }
   revalidatePath("/pos");
+  revalidatePath("/inventory");
+  revalidatePath("/medicines");
+  return { ok: true };
+}
+
+/**
+ * Remove a batch from the POS edit dialog. The batch row is never
+ * deleted — sale/invoice history points at it — instead its stock
+ * is cleared through the ledger (ADJUSTMENT_OUT, count_correction)
+ * and removed_at is stamped (migration 0053) so it disappears from
+ * POS, inventory and this dialog. Past sales never change.
+ * Owner/Manager via inventory.manage, same as batch prices.
+ */
+export async function removeBatchAction(
+  batchId: string,
+): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return notConfigured();
+  const ctx = await requirePermission("inventory.manage");
+  await requireUsableSubscription();
+  const batch = await getBatch(batchId);
+  if (!batch || batch.removed_at) {
+    return { ok: false, error: "Batch not found in your pharmacy." };
+  }
+  const supabase = await createClient();
+  if (batch.quantity_on_hand > 0) {
+    const { error } = await supabase.rpc("adjust_stock", {
+      p_batch_id: batchId,
+      p_type: "ADJUSTMENT_OUT",
+      p_quantity: batch.quantity_on_hand,
+      p_note: "Batch removed",
+      p_reason: "count_correction",
+    });
+    if (error) {
+      return {
+        ok: false,
+        error: safeDbError(error.message, "Could not remove the batch."),
+      };
+    }
+  }
+  // Stamp removed_at. Before migration 0053 the column is missing
+  // and this errors — the stock is already 0 so the batch cannot
+  // sell; it just stays visible until 0053 applies.
+  await supabase
+    .from("inventory_batches")
+    .update({ removed_at: new Date().toISOString() })
+    .eq("id", batchId)
+    .eq("organization_id", ctx.organization.id);
+  revalidatePath("/pos");
+  revalidatePath("/inventory");
+  revalidatePath("/medicines");
   return { ok: true };
 }
 

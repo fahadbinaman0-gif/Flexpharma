@@ -24,6 +24,7 @@ import {
 } from "@/lib/admin/display";
 import {
   AdminEmpty,
+  AdminFilterBar,
   AdminPlanChip,
   AdminStatusPill,
 } from "@/components/admin/admin-ui";
@@ -49,14 +50,6 @@ export type AdminPharmacyRow = {
   daysLeft: number | null;
   searchText: string;
 };
-
-const FILTERS: { key: AdminFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "trial", label: "Trial" },
-  { key: "active", label: "Active" },
-  { key: "grace", label: "Grace" },
-  { key: "locked", label: "Locked" },
-];
 
 export function AdminPharmacyList({ rows }: { rows: AdminPharmacyRow[] }) {
   const [query, setQuery] = useState("");
@@ -86,24 +79,18 @@ export function AdminPharmacyList({ rows }: { rows: AdminPharmacyRow[] }) {
           className="pl-9"
         />
       </div>
-      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-        {FILTERS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setFilter(item.key)}
-            aria-pressed={filter === item.key}
-            className={cn(
-              "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset transition",
-              filter === item.key
-                ? "bg-brand-700 text-white ring-brand-700"
-                : "bg-background text-muted-foreground ring-border hover:text-foreground",
-            )}
-          >
-            {item.label} · {countFor(item.key)}
-          </button>
-        ))}
-      </div>
+      <AdminFilterBar
+        label="Filter pharmacies"
+        value={filter}
+        onChange={setFilter}
+        counts={{
+          all: countFor("all"),
+          trial: countFor("trial"),
+          active: countFor("active"),
+          grace: countFor("grace"),
+          locked: countFor("locked"),
+        }}
+      />
 
       <div className="mt-3 space-y-3">
         {visible.length === 0 ? (

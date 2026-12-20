@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
+import { getServerDictionary } from "@/lib/i18n/server";
 import {
   getSupplier,
   getSupplierBalances,
@@ -27,6 +29,7 @@ export default async function SupplierDetailPage({
   const balances = await getSupplierBalances();
   const role = await getCurrentRole();
   const canManage = canPerform(role, "suppliers.manage");
+  const t = await getServerDictionary();
 
   return (
     <div>
@@ -49,9 +52,11 @@ export default async function SupplierDetailPage({
                 </form>
               </>
             ) : null}
-            <Button variant="secondary" asChild>
-              <Link href="/suppliers">Back to suppliers</Link>
-            </Button>
+            <BackLink
+              href="/suppliers"
+              label={t.purchases.backToSuppliers}
+              className="mb-0"
+            />
           </div>
         }
       />

@@ -32,6 +32,7 @@ import { canPerform } from "@/lib/server/permissions";
 import { getMyPlan } from "@/lib/server/plan-limits";
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import { PLANS } from "@/lib/subscriptions/plans";
+import { defaultPackSize } from "@/lib/strip-pricing";
 
 /**
  * Excel / CSV medicine import (server only).
@@ -441,7 +442,8 @@ export async function commitMedicineImport(
           dosage_form: row.resolved.dosageForm,
           manufacturer: row.resolved.manufacturer,
           barcode: row.resolved.barcode,
-          pack_size: row.resolved.packSize,
+          pack_size:
+            row.resolved.packSize ?? defaultPackSize(row.resolved.dosageForm),
           unit: row.resolved.unit,
           data_source: row.catalogId ? "catalog" : "manual",
           ...(row.catalogId

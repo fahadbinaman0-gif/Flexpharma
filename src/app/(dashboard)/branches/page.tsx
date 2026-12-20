@@ -6,6 +6,7 @@ import { PLANS } from "@/lib/subscriptions/plans";
 import { GitBranch, Plus } from "lucide-react";
 import { SettingsSectionCard } from "@/components/settings/settings-section";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { BranchForm } from "@/components/branches/branch-form";
 import { BranchTable } from "@/components/branches/branch-table";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -59,6 +60,11 @@ export default async function BranchesPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <BackLink
+        href="/settings/manage"
+        label={t.pages.settings.backToManage}
+        className="mb-0 self-start"
+      />
       <PageHeader title={t.branches.title} />
 
       <SettingsSectionCard icon={GitBranch} title={usageText}>

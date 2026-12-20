@@ -373,7 +373,7 @@ describe("saved stock stops reading as out of stock, and a blocked save says so"
     expect(button).toContain("isSubmitted");
     expect(button).toContain("missingFields");
     expect(button).toContain("fillMissingFields");
-    expect(button).toContain('["sellingPrice", inv.sellingPrice]');
+    expect(button).toContain('["sellingPrice", stripPieces ? inv.sellingPriceStrip : inv.sellingPrice]');
     expect(button).toContain('["expiryDate", inv.expiryDate]');
     const dictionary = read("src/lib/i18n/dictionary.ts");
     expect(dictionary).toContain(

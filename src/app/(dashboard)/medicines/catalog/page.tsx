@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { CatalogLiveSearch } from "@/components/medicines/catalog-live-search";
 import {
   catalogAlreadyAdded,
@@ -91,6 +92,7 @@ export default async function CatalogPage({
 
   return (
     <div>
+      <BackLink href="/medicines" label={t.inventory.backToMedicines} />
       <PageHeader
         title={t.catalog.title}
         description={t.catalog.description}

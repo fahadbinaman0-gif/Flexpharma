@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { RestockPlanner } from "@/components/purchases/restock-planner";
 import { getRestockPlan } from "@/lib/server/restock";
 import { stripCostFromRestockPlan } from "@/lib/restock";
@@ -40,9 +39,11 @@ export default async function RestockPage() {
         title={t.purchases.restockPlanner}
         description={t.purchases.restockPlannerDesc}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/purchases">{t.purchases.backToPurchases}</Link>
-          </Button>
+          <BackLink
+            href="/purchases"
+            label={t.purchases.backToPurchases}
+            className="mb-0"
+          />
         }
       />
       <p className="mb-4 max-w-prose text-sm leading-relaxed text-muted-foreground">

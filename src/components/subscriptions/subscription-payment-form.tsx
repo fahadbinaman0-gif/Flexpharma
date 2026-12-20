@@ -9,7 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { submitSubscriptionPaymentAction } from "@/lib/server/subscription-actions";
-import { PLANS } from "@/lib/subscriptions/plans";
+import {
+  PLANS,
+  defaultPlanPrices,
+  type PlanPrices,
+} from "@/lib/subscriptions/plans";
 import type { SubscriptionPlan } from "@/lib/supabase/database.types";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -20,6 +24,13 @@ import { useLanguage } from "@/lib/i18n/language-context";
  * platform admin verifies it before the subscription activates.
  * Prices shown are the Phase 8 proposal — not yet market-validated.
  */
+const PLAN_ORDER_OPTIONS: SubscriptionPlan[] = [
+  "starter",
+  "standard",
+  "professional",
+  "business",
+];
+
 const formSchema = z.object({
   plan: z.enum(["starter", "standard", "professional", "business"]),
   amount: z
@@ -40,9 +51,12 @@ type FormValues = z.input<typeof formSchema>;
 
 export function SubscriptionPaymentForm({
   selectedPlan,
+  prices = defaultPlanPrices(),
 }: {
   /** Plan picked on the plan cards above; syncs plan + amount. */
   selectedPlan?: SubscriptionPlan;
+  /** Editable platform prices (owner 2026-12-19), PLANS fallback. */
+  prices?: PlanPrices;
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +71,7 @@ export function SubscriptionPaymentForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       plan: selectedPlan ?? "starter",
-      amount: PLANS[selectedPlan ?? "starter"].priceMonthly,
+      amount: prices[selectedPlan ?? "starter"],
       method: "bkash",
       trxId: "",
       note: "",
@@ -68,8 +82,8 @@ export function SubscriptionPaymentForm({
   useEffect(() => {
     if (!selectedPlan) return;
     setValue("plan", selectedPlan);
-    setValue("amount", PLANS[selectedPlan].priceMonthly);
-  }, [selectedPlan, setValue]);
+    setValue("amount", prices[selectedPlan]);
+  }, [selectedPlan, prices, setValue]);
 
   const onSubmit = (values: FormValues) => {
     setError(null);
@@ -123,22 +137,23 @@ export function SubscriptionPaymentForm({
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             {...register("plan", {
               // The amount follows the selected plan (user, 2026-12-05):
-              // picking Professional must fill ৳1,499, not leave the
-              // previous plan's amount (e.g. Starter's ৳499) behind.
+              // picking Professional must fill its price, not leave the
+              // previous plan's amount behind.
               // The user can still edit the amount afterwards.
               onChange: (event: ChangeEvent<HTMLSelectElement>) => {
                 setValue(
                   "amount",
-                  PLANS[event.target.value as SubscriptionPlan]
-                    .priceMonthly,
+                  prices[event.target.value as SubscriptionPlan],
                 );
               },
             })}
           >
-            <option value="starter">Starter — ৳499 / month</option>
-            <option value="standard">Standard — ৳799 / month</option>
-            <option value="professional">Professional — ৳1,499 / month</option>
-            <option value="business">Business — ৳2,499+ / month</option>
+            {PLAN_ORDER_OPTIONS.map((plan) => (
+              <option key={plan} value={plan}>
+                {PLANS[plan].name} — ৳{prices[plan].toLocaleString("en-BD")}
+                {PLANS[plan].priceNote ? "+" : ""} / month
+              </option>
+            ))}
           </select>
           {errors.plan ? (
             <p role="alert" className="text-xs text-destructive">

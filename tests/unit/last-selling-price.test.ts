@@ -38,7 +38,7 @@ describe("Last selling price pre-fill", () => {
     expect(dialog).toContain("if (entry.retail_price === null) {");
     // The catalog price still pre-fills when it exists.
     expect(dialog).toContain(
-      'sellingPrice:\n        entry.retail_price === null ? "" : String(entry.retail_price),',
+      'piecePriceToEntry(entry.retail_price, stripPieces)',
     );
   });
 
@@ -46,6 +46,6 @@ describe("Last selling price pre-fill", () => {
     expect(dialog).toContain(
       'if (String(getValues("sellingPrice") ?? "") !== "") return;',
     );
-    expect(dialog).toContain('setValue("sellingPrice", String(price))');
+    expect(dialog).toContain('piecePriceToEntry(price, stripPieces)');
   });
 });

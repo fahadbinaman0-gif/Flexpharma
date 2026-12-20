@@ -42,6 +42,10 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/auth/callback",
+  // Developer Panel username/password login (owner, 2026-12-19).
+  "/admin/login",
+  // Staff invite join link (owner 2026-12-20): token checked server-side.
+  "/join",
   // PWA (offline Phase 1): the service worker, the manifest and the
   // offline fallback page must load with NO session — the browser
   // fetches them for logged-out visitors too, and the offline page

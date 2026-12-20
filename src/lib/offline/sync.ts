@@ -8,10 +8,7 @@ import {
   type CachedCustomer,
   type QueuedSale,
 } from "@/lib/offline/db";
-import {
-  createOrReuseDueCustomerAction,
-  getOfflineCustomersAction,
-} from "@/lib/server/customer-actions";
+import { getOfflineCustomersAction } from "@/lib/server/customer-actions";
 import {
   getSellablePricesAction,
   syncOfflineSaleAction,
@@ -186,38 +183,11 @@ export async function syncQueuedSales(): Promise<SyncSummary> {
       }
     }
     try {
-      // Due sale to a new customer queued offline: create (or reuse
-      // by phone) the Credit customer first and link the sale to
-      // them, so the due lands on a real customer record. The link
-      // is persisted before the sale sends — a retry after a flaky
-      // connection reuses it instead of creating anyone twice.
-      if (rowToSend.newDueCustomer && !rowToSend.customerId) {
-        const created = await withTimeout(
-          createOrReuseDueCustomerAction(rowToSend.newDueCustomer),
-          60000,
-        );
-        if (!created.ok) {
-          await updateQueuedSale(row.idempotencyKey, {
-            status: "failed",
-            error: created.error,
-          });
-          summary.failed += 1;
-          continue;
-        }
-        await updateQueuedSale(row.idempotencyKey, {
-          customerId: created.customer.id,
-          customerName: created.customer.name,
-          customerPhone: created.customer.phone ?? rowToSend.customerPhone,
-          newDueCustomer: null,
-        });
-        rowToSend = {
-          ...rowToSend,
-          customerId: created.customer.id,
-          customerName: created.customer.name,
-          customerPhone: created.customer.phone ?? rowToSend.customerPhone,
-          newDueCustomer: null,
-        };
-      }
+      // Due sale to a new customer queued offline (one-step,
+      // 2026-12-19): the details ride with the sale — the server
+      // creates/reuses the Credit customer by phone and links the
+      // sale in the same request. A retry reuses the same
+      // customer by phone, so nobody is created twice.
       // 60 seconds is enough for a cold start plus the sale; longer
       // than that the call is treated as failed, so the row comes
       // back to "failed" with Retry instead of sitting on
@@ -236,6 +206,10 @@ export async function syncQueuedSales(): Promise<SyncSummary> {
           customerPhone: rowToSend.customerPhone,
           customerId: rowToSend.customerId,
           idempotencyKey: rowToSend.idempotencyKey,
+          newDueCustomer:
+            rowToSend.newDueCustomer && !rowToSend.customerId
+              ? rowToSend.newDueCustomer
+              : null,
         }),
         60000,
       );

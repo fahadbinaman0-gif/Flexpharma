@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { AdjustmentForm } from "@/components/inventory/adjustment-form";
 import { BatchPriceForm } from "@/components/inventory/batch-price-form";
 import { formatBDT } from "@/lib/money";
@@ -66,6 +66,7 @@ export default async function BatchDetailPage({
 
   return (
     <div>
+      <BackLink href="/inventory" label={t.inventory.backToInventory} />
       <PageHeader
         title={`${t.dashboard.batch} ${batch.batch_no}`}
         description={`${medicineDisplayName(batch.medicines.brand_name, batch.medicines.strength)} — ${t.inventory.expiresOn.replace("{date}", formatDateBD(batch.expiry_date))}`}
@@ -94,6 +95,7 @@ export default async function BatchDetailPage({
                 <BatchPriceForm
                   batchId={batch.id}
                   currentPrice={Number(batch.selling_price)}
+                  packSize={batch.medicines.pack_size}
                 />
               </div>
             ) : null}
@@ -174,11 +176,6 @@ export default async function BatchDetailPage({
           </div>
         </Card>
       )}
-      <p className="mt-4">
-        <Link href="/inventory" className="text-sm text-brand-700 hover:underline">
-          ← Back to inventory
-        </Link>
-      </p>
     </div>
   );
 }

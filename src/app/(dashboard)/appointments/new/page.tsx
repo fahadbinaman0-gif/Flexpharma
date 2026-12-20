@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { AppointmentForm } from "@/components/appointments/appointment-form";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -19,9 +18,11 @@ export default async function NewAppointmentPage() {
         title={a.addAppointment}
         description={a.addDesc}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/appointments">{a.backToAppointments}</Link>
-          </Button>
+          <BackLink
+            href="/appointments"
+            label={a.backToAppointments}
+            className="mb-0"
+          />
         }
       />
       <Card>

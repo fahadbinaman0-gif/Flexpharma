@@ -1,10 +1,14 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { requirePlatformAdmin } from "@/lib/server/platform-admin";
+import {
+  ADMIN_DATA_TAG,
+  adminDb,
+  requirePlatformAdmin,
+} from "@/lib/server/platform-admin";
 import { platformSettingSchema } from "@/lib/validation/platform-settings";
 import type { ActionResult } from "@/lib/server/auth-actions";
 
@@ -40,7 +44,7 @@ export async function updatePlatformSettingAction(
   if (!parsed.success) {
     return { ok: false, error: "Check the value — it is outside the allowed range." };
   }
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { error } = await supabase.rpc("update_platform_setting", {
     p_key: parsed.data.key,
     p_value: parsed.data.value,
@@ -51,6 +55,13 @@ export async function updatePlatformSettingAction(
       error: safeDbError(error.message, "Could not update the setting."),
     };
   }
+  // A plan-price edit must show everywhere at once (owner
+  // 2026-12-19): landing, pricing, subscription page, admin.
+  updateTag(ADMIN_DATA_TAG);
   revalidatePath("/admin/settings");
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/pricing");
+  revalidatePath("/settings/subscription");
   redirect("/admin/settings");
 }

@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { medicineDisplayName } from "@/lib/search";
 import { formatBDT } from "@/lib/money";
 import {
   restockDraftCost,
@@ -226,8 +227,7 @@ export function RestockPlanner({
                         >
                           <td className="px-4 py-3">
                             <span className="font-medium">
-                              {item.brandName}
-                              {item.strength ? ` ${item.strength}` : ""}
+                              {medicineDisplayName(item.brandName, item.strength)}
                             </span>
                             <span className="block text-xs text-muted-foreground">
                               {[item.genericName, item.dosageForm]
@@ -319,8 +319,7 @@ export function RestockPlanner({
                       className="rounded-xl border border-brand-100 p-4 shadow-sm"
                     >
                       <p className="font-medium">
-                        {item.brandName}
-                        {item.strength ? ` ${item.strength}` : ""}
+                        {medicineDisplayName(item.brandName, item.strength)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {[item.genericName, item.dosageForm]

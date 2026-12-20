@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { MedicineForm } from "@/components/inventory/medicine-form";
 import { AuthError, requirePermission } from "@/lib/server/membership";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -33,6 +34,7 @@ export default async function NewMedicinePage({
 
   return (
     <div>
+      <BackLink href="/medicines" label={t.inventory.backToMedicines} />
       <PageHeader
         title={t.inventory.addMedicine}
         description={t.inventory.addMedicineDesc}

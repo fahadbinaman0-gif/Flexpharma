@@ -2,14 +2,18 @@ import { z } from "zod";
 
 /**
  * Platform settings validation (Developer Panel Step 5).
- * Only the two settings the platform actually runs on are editable:
- * trial_days (1–90) and subscription_period_days (1–365).
- * Plan prices stay a Phase 8 decision and are not editable here.
+ * Editable: trial_days (1–90), subscription_period_days (1–365) and
+ * the four plan prices in whole taka (1–100,000; owner 2026-12-19 —
+ * editing a price updates every price surface for new payments).
  */
 
 export const platformSettingKeySchema = z.enum([
   "trial_days",
   "subscription_period_days",
+  "plan_price_starter",
+  "plan_price_standard",
+  "plan_price_professional",
+  "plan_price_business",
 ]);
 
 export type PlatformSettingKey = z.infer<typeof platformSettingKeySchema>;
@@ -17,6 +21,10 @@ export type PlatformSettingKey = z.infer<typeof platformSettingKeySchema>;
 const SETTING_RANGES: Record<PlatformSettingKey, { min: number; max: number }> = {
   trial_days: { min: 1, max: 90 },
   subscription_period_days: { min: 1, max: 365 },
+  plan_price_starter: { min: 1, max: 100000 },
+  plan_price_standard: { min: 1, max: 100000 },
+  plan_price_professional: { min: 1, max: 100000 },
+  plan_price_business: { min: 1, max: 100000 },
 };
 
 export const platformSettingSchema = z
@@ -26,7 +34,7 @@ export const platformSettingSchema = z
       .union([z.string(), z.number()])
       .transform((value) => (typeof value === "number" ? value : Number(value)))
       .refine((value) => Number.isInteger(value), {
-        message: "Enter a whole number of days",
+        message: "Enter a whole number",
       }),
   })
   .refine((data) => {

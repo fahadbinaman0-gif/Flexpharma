@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { formatBDT } from "@/lib/money";
+import { medicineDisplayName } from "@/lib/search";
 import { formatDateBD, todayDhakaISO } from "@/lib/dates";
 import { stockStatus, type StockStatus } from "@/lib/validation/inventory";
 import { listBatches } from "@/lib/server/inventory";
@@ -253,10 +254,16 @@ export default async function InventoryPage({
                           href={`/medicines/${batch.medicine_id}`}
                           className="font-medium text-brand-700 hover:underline"
                         >
-                          {batch.medicines.brand_name}
+                          {medicineDisplayName(
+                            batch.medicines.brand_name,
+                            batch.medicines.strength,
+                          )}
                         </Link>
                         <span className="block text-xs text-muted-foreground">
-                          {[batch.medicines.generic_name, batch.medicines.strength]
+                          {[
+                            batch.medicines.generic_name,
+                            batch.medicines.dosage_form,
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>

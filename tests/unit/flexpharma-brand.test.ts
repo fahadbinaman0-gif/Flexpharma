@@ -75,8 +75,9 @@ describe("Flexpharma brand rename", () => {
   });
 
   it("the Developer Panel says Flexpharma", () => {
+    expect(read("src/app/(admin)/layout.tsx")).toContain("Developer Panel");
     expect(read("src/app/(admin)/layout.tsx")).toContain(
-      "Flexpharma — Developer Panel",
+      "Flexpharma · Platform administration",
     );
     expect(read("src/app/(admin)/admin/page.tsx")).toContain(
       "Developer Panel",

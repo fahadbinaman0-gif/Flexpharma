@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { ShelfDetail } from "@/components/setup/shelf-detail";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { SHELF_LABEL_KEYS, getShelf } from "@/lib/shelf-setup";
@@ -38,12 +36,7 @@ export default async function ShelfPage({
       title={labels.name}
       description={labels.hint}
       actions={
-        <Button asChild variant="secondary">
-          <Link href="/setup">
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            {s.backToSetup}
-          </Link>
-        </Button>
+        <BackLink href="/setup" label={s.backToSetup} className="mb-0" />
       }
     />
   );

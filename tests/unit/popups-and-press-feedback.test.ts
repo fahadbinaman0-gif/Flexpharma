@@ -38,7 +38,7 @@ describe("popups and press feedback", () => {
     const invoicePage = read(
       "src/app/(dashboard)/sales/[id]/invoice/page.tsx",
     );
-    expect(invoicePage).toContain('<Link href="/pos">');
+    expect(invoicePage).toContain('<BackLink href="/pos"');
     expect(invoicePage).toContain("t.sales.backToPos");
     for (const file of [
       "src/lib/server/inventory-actions.ts",

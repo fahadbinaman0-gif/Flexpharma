@@ -24,8 +24,8 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * Developer Panel overview (professional + improve-more, owner
- * 2026-12-19). Presentational: the page computes every number from
+ * Developer Panel overview (professional + improve-more + home
+ * heading polish, owner 2026-12-19). Presentational: the page computes every number from
  * the real RPCs and passes them in — hero key numbers, plan
  * distribution bars, 6-month signup/revenue bars, quick actions and
  * recent pharmacies all come from rows already fetched. Nothing
@@ -201,34 +201,54 @@ export function AdminOverview(props: AdminOverviewProps) {
 
   return (
     <div>
-      <div className="mb-4 rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-brand-950 px-5 py-5 text-white shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-inset ring-white/20">
-            <ShieldCheck className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight">
-              Developer Panel
-            </h1>
-            <p className="truncate text-xs text-white/75">
-              {props.email ?? "Platform administration"}
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {heroNumbers.map((item) => (
-            <div
-              key={item.label}
-              className="min-w-0 rounded-xl bg-white/10 px-2.5 py-2 ring-1 ring-inset ring-white/15"
-            >
-              <p className="truncate text-base font-bold leading-tight tabular-nums">
-                {item.value}
+      <div className="relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 px-5 py-6 text-white shadow-md">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-brand-400/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-10 size-48 rounded-full bg-emerald-400/15 blur-3xl"
+        />
+        <div className="relative">
+          <div className="flex items-center gap-3.5">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 shadow-inner ring-1 ring-inset ring-white/25">
+              <ShieldCheck className="size-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-200">
+                Flexpharma · Platform
               </p>
-              <p className="truncate text-[11px] font-medium text-white/75">
-                {item.label}
+              <h1 className="truncate text-[26px] font-extrabold leading-tight tracking-tight">
+                Developer Panel
+              </h1>
+              <p className="truncate text-xs text-white/75">
+                {props.email ?? "Platform administration"}
               </p>
             </div>
-          ))}
+          </div>
+          <p className="mt-4 text-sm text-white/85">
+            {props.pendingPayments.length > 0
+              ? `${props.pendingPayments.length} payment${props.pendingPayments.length === 1 ? "" : "s"} waiting · ${props.trialsEndingSoon.length} trial${props.trialsEndingSoon.length === 1 ? "" : "s"} ending soon`
+              : props.trialsEndingSoon.length > 0
+                ? `No payments waiting · ${props.trialsEndingSoon.length} trial${props.trialsEndingSoon.length === 1 ? "" : "s"} ending soon`
+                : "All clear — no payments waiting."}
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {heroNumbers.map((item) => (
+              <div
+                key={item.label}
+                className="min-w-0 rounded-2xl bg-white/10 px-3 py-2.5 ring-1 ring-inset ring-white/15 backdrop-blur"
+              >
+                <p className="truncate text-lg font-extrabold leading-tight tabular-nums">
+                  {item.value}
+                </p>
+                <p className="truncate text-[11px] font-medium text-white/75">
+                  {item.label}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

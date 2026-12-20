@@ -205,7 +205,7 @@ describe("cost visibility (Feature 8): POS batch price editing", () => {
     const dialog = src("src/components/sales/pos-medicine-edit-dialog.tsx");
     expect(dialog).toContain("canViewCost");
     expect(dialog).toContain("if (canViewCost) {");
-    expect(dialog).toContain("purchasePrice: row.purchasePrice ?? 0");
+    expect(dialog).toContain("row.purchasePrice ?? 0");
   });
 
   it("the server strips cost from the dialog payload and ignores a submitted cost without cost.view", () => {

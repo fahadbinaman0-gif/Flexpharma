@@ -5,8 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { AddStockButton } from "@/components/medicines/add-stock-button";
 import { addCatalogMedicineFormAction } from "@/lib/server/catalog-actions";
+import { medicineDisplayName } from "@/lib/search";
 import {
   catalogAlreadyAdded,
   findCatalogMedicineId,
@@ -107,8 +109,8 @@ export default async function CatalogDetailPage({
   return (
     <div>
       <PageHeader
-        title={entry.brand_name}
-        description={`${systemLabel}${entry.strength ? ` · ${entry.strength}` : ""}${entry.dosage_form ? ` · ${entry.dosage_form}` : ""}`}
+        title={medicineDisplayName(entry.brand_name, entry.strength)}
+        description={`${systemLabel}${entry.dosage_form ? ` · ${entry.dosage_form}` : ""}`}
         actions={
           <div className="flex gap-2">
             {added ? (
@@ -130,9 +132,11 @@ export default async function CatalogDetailPage({
                 </Link>
               </Button>
             ) : null}
-            <Button variant="secondary" asChild>
-              <Link href="/medicines/catalog">{t.catalog.backToCatalog}</Link>
-            </Button>
+            <BackLink
+              href="/medicines/catalog"
+              label={t.catalog.backToCatalog}
+              className="mb-0"
+            />
           </div>
         }
       />

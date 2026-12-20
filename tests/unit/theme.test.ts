@@ -91,8 +91,12 @@ describe("dark theme", () => {
     expect(button).toContain("dark:from-brand-950");
     expect(button).toContain("dark:to-brand-100");
     expect(read("src/app/(auth)/layout.tsx")).toContain("bg-brand-950");
-    expect(read("src/app/(admin)/layout.tsx")).toContain("bg-brand-950");
+    // Admin shield tile: gradient brand-600 (keeps its colour in
+    // dark) into brand-950 — never the lightening brand-700 step.
+    expect(read("src/app/(admin)/layout.tsx")).toContain(
+      "from-brand-600 to-brand-950",
+    );
     expect(read("src/app/(auth)/layout.tsx")).not.toContain("bg-brand-700");
-    expect(read("src/app/(admin)/layout.tsx")).not.toContain("bg-brand-700");
+    expect(read("src/app/(admin)/layout.tsx")).not.toContain("brand-700");
   });
 });

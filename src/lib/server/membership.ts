@@ -82,8 +82,18 @@ export const getCurrentUser = cache(
   },
 );
 
-/** All ACTIVE memberships of the signed-in user, with their organizations. */
-export async function getMemberships(): Promise<MembershipWithOrganization[]> {
+/**
+ * All ACTIVE memberships of the signed-in user, with their
+ * organizations. Cached per request (React cache()): a POS sale
+ * asked for the membership three times (permission, subscription,
+ * branch check) and each ask was its own database round trip
+ * before the sale RPC could start — the counter waited on all of
+ * them ("Completing sale…" slow, owner 2026-12-19). Within one
+ * request the membership cannot change, so one answer is shared;
+ * a new request re-reads.
+ */
+export const getMemberships = cache(
+  async (): Promise<MembershipWithOrganization[]> => {
   const user = await getCurrentUser();
   if (!user) return [];
   const supabase = await createClient();
@@ -94,9 +104,10 @@ export async function getMemberships(): Promise<MembershipWithOrganization[]> {
     )
     .eq("user_id", user.id)
     .eq("status", "active");
-  if (error || !data) return [];
-  return data as unknown as MembershipWithOrganization[];
-}
+    if (error || !data) return [];
+    return data as unknown as MembershipWithOrganization[];
+  },
+);
 
 /** The user's pharmacy membership (MVP: the first active one). */
 export async function getActiveMembershipForUser(): Promise<MembershipWithOrganization | null> {
@@ -200,7 +211,7 @@ export async function verifyBranchOwnership(branchId: string): Promise<BranchRow
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("branches")
-    .select("*")
+    .select("id, organization_id, name, address, phone, is_default, created_at, updated_at")
     .eq("id", branchId)
     .single();
   if (error || !data) {

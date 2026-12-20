@@ -125,7 +125,7 @@ describe("Developer Panel refresh (digital overview)", () => {
     expect(adminNav).toContain('"use client"');
     expect(adminNav).toContain("usePathname()");
     expect(adminNav).toContain('aria-current={active ? "page" : undefined}');
-    expect(adminNav).toContain("bg-brand-700 text-white");
+    expect(adminNav).toContain("from-brand-600 to-brand-950 text-white");
     for (const icon of [
       "LayoutDashboard",
       "Store",
@@ -136,7 +136,7 @@ describe("Developer Panel refresh (digital overview)", () => {
       expect(adminNav).toContain(icon);
     }
     // The layout delegates to the component instead of inlining links.
-    expect(adminLayout).toContain("<AdminNav />");
+    expect(adminLayout).toContain("<AdminNav pendingPayments={pendingPayments} />");
     expect(adminLayout).not.toContain("const ADMIN_NAV");
   });
 

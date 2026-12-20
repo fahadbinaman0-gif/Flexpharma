@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, PackagePlus, ScanBarcode } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -14,10 +14,18 @@ import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialo
 import { barcodesMatch } from "@/lib/barcode";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { medicineDisplayName } from "@/lib/search";
+import { shortCompanyName } from "@/lib/medicine-labels";
 import {
   quickAddStockSchema,
   type QuickAddStockValues,
 } from "@/lib/validation/inventory";
+import { formatBDT } from "@/lib/money";
+import {
+  defaultPackSize,
+  entryPriceToPiece,
+  piecePriceToEntry,
+  piecesPerStrip,
+} from "@/lib/strip-pricing";
 import {
   getLastSellingPriceAction,
   quickAddStockAction,
@@ -37,6 +45,8 @@ export type AddStockEntry = {
   dosage_form: string | null;
   manufacturer: string | null;
   retail_price: number | null;
+  /** Own medicine's pieces-per-strip text, when known. */
+  pack_size?: string | null;
 };
 
 /**
@@ -97,6 +107,14 @@ export function AddStockDialog({
   } = useForm<QuickAddStockValues>({
     resolver: zodResolver(quickAddStockSchema),
   });
+  // Strip entry (owner 2026-12-20): own medicine uses its saved
+  // pack size; a catalog copy will be created with the tablet/
+  // capsule default, so entry follows that.
+  const stripPieces = piecesPerStrip(
+    entry.pack_size ?? defaultPackSize(entry.dosage_form),
+  );
+  const watchedPurchasePrice = useWatch({ control, name: "purchasePrice" });
+  const watchedSellingPrice = useWatch({ control, name: "sellingPrice" });
 
   // A fresh form on every open: a new batch number (date + random
   // part, so two quick adds never collide on the per-medicine batch
@@ -115,7 +133,9 @@ export function AddStockDialog({
       expiryDate: "",
       purchasePrice: "",
       sellingPrice:
-        entry.retail_price === null ? "" : String(entry.retail_price),
+        entry.retail_price === null
+          ? ""
+          : String(piecePriceToEntry(entry.retail_price, stripPieces)),
       quantity: "",
     });
     // No catalog price: pre-fill the selling price from the
@@ -130,7 +150,7 @@ export function AddStockDialog({
       }).then((price) => {
         if (cancelled || price === null) return;
         if (String(getValues("sellingPrice") ?? "") !== "") return;
-        setValue("sellingPrice", String(price));
+        setValue("sellingPrice", String(piecePriceToEntry(price, stripPieces)));
       });
       return () => {
         cancelled = true;
@@ -181,8 +201,8 @@ export function AddStockDialog({
       if (branchId) formData.set("branchId", branchId);
       formData.set("batchNo", values.batchNo);
       formData.set("expiryDate", values.expiryDate);
-      formData.set("purchasePrice", String(values.purchasePrice));
-      formData.set("sellingPrice", String(values.sellingPrice));
+      formData.set("purchasePrice", String(entryPriceToPiece(Number(values.purchasePrice), stripPieces)));
+      formData.set("sellingPrice", String(entryPriceToPiece(Number(values.sellingPrice), stripPieces)));
       formData.set("quantity", String(values.quantity));
       if (pendingBarcode) formData.set("barcode", pendingBarcode);
       const result = await quickAddStockAction(formData);
@@ -211,8 +231,8 @@ export function AddStockDialog({
         [
           ["quantity", inv.quantity],
           ["batchNo", inv.batchNo],
-          ["purchasePrice", inv.purchasePrice],
-          ["sellingPrice", inv.sellingPrice],
+          ["purchasePrice", stripPieces ? inv.purchasePriceStrip : inv.purchasePrice],
+          ["sellingPrice", stripPieces ? inv.sellingPriceStrip : inv.sellingPrice],
           ["expiryDate", inv.expiryDate],
         ] as const
       )
@@ -228,6 +248,7 @@ export function AddStockDialog({
       step?: string;
       inputMode?: "decimal" | "numeric" | "text";
     },
+    hint?: string,
   ) => (
     <div className="flex flex-col gap-2">
       <Label htmlFor={`quick-stock-${id}`}>{label}</Label>
@@ -237,6 +258,7 @@ export function AddStockDialog({
         {...register(id)}
         {...inputProps}
       />
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {errors[id] ? (
         <p role="alert" className="text-xs text-destructive">
           {errors[id]?.message}
@@ -312,18 +334,22 @@ export function AddStockDialog({
                 inputMode: "numeric",
               })}
               {field("batchNo", inv.batchNo)}
-              {field("purchasePrice", inv.purchasePrice, {
-                type: "number",
-                min: "0",
-                step: "0.01",
-                inputMode: "decimal",
-              })}
-              {field("sellingPrice", inv.sellingPrice, {
-                type: "number",
-                min: "0",
-                step: "0.01",
-                inputMode: "decimal",
-              })}
+              {field(
+                "purchasePrice",
+                stripPieces ? inv.purchasePriceStrip : inv.purchasePrice,
+                { type: "number", min: "0", step: "0.01", inputMode: "decimal" },
+                stripPieces
+                  ? `= ${formatBDT(entryPriceToPiece(Number(watchedPurchasePrice) || 0, stripPieces))} / ${t.pos.piece}`
+                  : undefined,
+              )}
+              {field(
+                "sellingPrice",
+                stripPieces ? inv.sellingPriceStrip : inv.sellingPrice,
+                { type: "number", min: "0", step: "0.01", inputMode: "decimal" },
+                stripPieces
+                  ? `= ${formatBDT(entryPriceToPiece(Number(watchedSellingPrice) || 0, stripPieces))} / ${t.pos.piece}`
+                  : undefined,
+              )}
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="quick-stock-expiryDate">
@@ -349,7 +375,7 @@ export function AddStockDialog({
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {entry.generic_name
-                ? `${entry.generic_name}${entry.dosage_form ? ` · ${entry.dosage_form}` : ""}${entry.manufacturer ? ` · ${entry.manufacturer}` : ""}`
+                ? `${entry.generic_name}${entry.dosage_form ? ` · ${entry.dosage_form}` : ""}${entry.manufacturer ? ` · ${shortCompanyName(entry.manufacturer)}` : ""}`
                 : (entry.dosage_form ?? "")}
             </p>
             <div className="space-y-2 rounded-xl border border-brand-100 bg-brand-50/50 p-3">

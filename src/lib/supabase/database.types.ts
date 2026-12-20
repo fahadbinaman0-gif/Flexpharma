@@ -70,6 +70,21 @@ export type MembershipRow = {
   updated_at: string;
 };
 
+/** Staff invite (migration 0054). Token stored hashed, service-role only. */
+export type StaffInviteRow = {
+  id: string;
+  organization_id: string;
+  email: string;
+  role: "manager" | "staff";
+  token_hash: string;
+  invited_by: string | null;
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+  last_sent_at: string | null;
+  created_at: string;
+};
+
 /** A membership joined with its organization (what server code works with). */
 export type MembershipWithOrganization = MembershipRow & {
   organizations: Pick<
@@ -153,6 +168,8 @@ export type InventoryBatchRow = {
   purchase_price: number;
   selling_price: number;
   quantity_on_hand: number;
+  /** Set when the batch is removed (migration 0053); absent before it. */
+  removed_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -573,6 +590,26 @@ export type Database = {
           },
         ];
       };
+      staff_invites: {
+        Row: StaffInviteRow;
+        Insert: Pick<
+          StaffInviteRow,
+          "organization_id" | "email" | "role" | "token_hash" | "expires_at"
+        > &
+          Partial<
+            Pick<
+              StaffInviteRow,
+              "invited_by" | "accepted_at" | "revoked_at" | "last_sent_at"
+            >
+          >;
+        Update: Partial<
+          Pick<
+            StaffInviteRow,
+            "token_hash" | "expires_at" | "accepted_at" | "revoked_at" | "last_sent_at"
+          >
+        >;
+        Relationships: [];
+      };
       platform_admins: {
         Row: PlatformAdminRow;
         Insert: Pick<PlatformAdminRow, "user_id"> &
@@ -663,7 +700,11 @@ export type Database = {
         Update: Partial<
           Pick<
             InventoryBatchRow,
-            "batch_no" | "expiry_date" | "purchase_price" | "selling_price"
+            | "batch_no"
+            | "expiry_date"
+            | "purchase_price"
+            | "selling_price"
+            | "removed_at"
           >
         >;
         Relationships: [
@@ -1255,6 +1296,22 @@ export type Database = {
         Args: { p_sale_id: string };
         Returns: string;
       };
+      create_sale_with_due_customer: {
+        Args: {
+          p_organization_id: string;
+          p_branch_id: string;
+          p_items: unknown;
+          p_discount?: number | null;
+          p_payment_method?: string | null;
+          p_paid_amount?: number | null;
+          p_idempotency_key?: string | null;
+          p_allow_negative?: boolean;
+          p_customer_name?: string | null;
+          p_customer_phone?: string | null;
+          p_customer_address?: string | null;
+        };
+        Returns: unknown;
+      };
       open_shift: {
         Args: { p_branch_id: string; p_opening_float?: number | null };
         Returns: string;
@@ -1482,6 +1539,25 @@ export type Database = {
           key: string;
           value: unknown;
           updated_at: string;
+        }[];
+      };
+      get_developer_login: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      set_developer_login: {
+        Args: { p_value: unknown };
+        Returns: string;
+      };
+      log_developer_login_event: {
+        Args: { p_action: string; p_username: string };
+        Returns: string;
+      };
+      get_plan_prices: {
+        Args: Record<string, never>;
+        Returns: {
+          key: string;
+          value: unknown;
         }[];
       };
       update_platform_setting: {

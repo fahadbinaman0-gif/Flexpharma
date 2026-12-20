@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ExpiryMonthYearField } from "@/components/inventory/expiry-month-year-field";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { medicineDisplayName } from "@/lib/search";
 import { formatBDT } from "@/lib/money";
 import {
   compareInvoiceTotal,
@@ -21,6 +22,11 @@ import {
   type RestockDraftItem,
 } from "@/lib/validation/purchases";
 import { createPurchaseAction } from "@/lib/server/purchase-actions";
+import {
+  entryPriceToPiece,
+  piecePriceToEntry,
+  piecesPerStrip,
+} from "@/lib/strip-pricing";
 import type {
   BranchRow,
   MedicineRow,
@@ -80,6 +86,11 @@ export function PurchaseForm({
     null,
   );
   const mismatchRef = useRef<HTMLDivElement>(null);
+  // Strip entry (owner 2026-12-20): item prices typed per strip
+  // when the medicine's pieces-per-strip is known; converted to
+  // per-piece for totals and storage.
+  const piecesFor = (medicineId: string) =>
+    piecesPerStrip(medicines.find((m) => m.id === medicineId)?.pack_size);
 
   // The sticky bar lets the owner submit from anywhere in a long
   // item list, so bring the mismatch panel to them when it appears.
@@ -112,8 +123,14 @@ export function PurchaseForm({
               batchNo: "",
               expiryDate: "",
               quantity: item.quantity,
-              purchasePrice: item.purchasePrice,
-              sellingPrice: item.sellingPrice,
+              purchasePrice: piecePriceToEntry(
+                item.purchasePrice,
+                piecesFor(item.medicineId),
+              ),
+              sellingPrice: piecePriceToEntry(
+                item.sellingPrice,
+                piecesFor(item.medicineId),
+              ),
             }))
           : [
               {
@@ -145,7 +162,7 @@ export function PurchaseForm({
     purchaseLinesTotalPaisa(
       (watchedItems ?? []).map((item) => ({
         quantity: Number(item.quantity) || 0,
-        purchasePrice: Number(item.purchasePrice) || 0,
+        purchasePrice: entryPriceToPiece(Number(item.purchasePrice) || 0, piecesFor(item.medicineId)),
       })),
     ),
     typeof watchedInvoiceTotal === "string"
@@ -166,7 +183,7 @@ export function PurchaseForm({
       purchaseLinesTotalPaisa(
         values.items.map((item) => ({
           quantity: Number(item.quantity) || 0,
-          purchasePrice: Number(item.purchasePrice) || 0,
+          purchasePrice: entryPriceToPiece(Number(item.purchasePrice) || 0, piecesFor(item.medicineId)),
         })),
       ),
       values.invoiceTotal == null || values.invoiceTotal === ""
@@ -192,7 +209,7 @@ export function PurchaseForm({
       purchaseLinesTotalPaisa(
         values.items.map((item) => ({
           quantity: Number(item.quantity) || 0,
-          purchasePrice: Number(item.purchasePrice) || 0,
+          purchasePrice: entryPriceToPiece(Number(item.purchasePrice) || 0, piecesFor(item.medicineId)),
         })),
       ),
       values.invoiceTotal == null || values.invoiceTotal === ""
@@ -222,7 +239,22 @@ export function PurchaseForm({
         values.invoiceTotal == null ? "" : String(values.invoiceTotal),
       );
       formData.set("idempotencyKey", idempotencyKey);
-      formData.set("items", JSON.stringify(values.items));
+      formData.set(
+        "items",
+        JSON.stringify(
+          values.items.map((item) => ({
+            ...item,
+            purchasePrice: entryPriceToPiece(
+              Number(item.purchasePrice) || 0,
+              piecesFor(item.medicineId),
+            ),
+            sellingPrice: entryPriceToPiece(
+              Number(item.sellingPrice) || 0,
+              piecesFor(item.medicineId),
+            ),
+          })),
+        ),
+      );
       const result = await createPurchaseAction(formData);
       if (!result.ok) setError(result.error);
       // On success the action redirects to the purchase page.
@@ -340,7 +372,11 @@ export function PurchaseForm({
         </p>
       ) : null}
       <div className="flex flex-col gap-4">
-        {fields.map((field, index) => (
+        {fields.map((field, index) => {
+          const stripPieces = piecesFor(
+            watchedItems?.[index]?.medicineId ?? "",
+          );
+          return (
           <div
             key={field.id}
             className="rounded-xl border border-brand-100 p-4 shadow-sm"
@@ -356,8 +392,7 @@ export function PurchaseForm({
                   <option value="">—</option>
                   {medicines.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.brand_name}
-                      {m.strength ? ` ${m.strength}` : ""}
+                      {medicineDisplayName(m.brand_name, m.strength)}
                     </option>
                   ))}
                 </select>
@@ -403,7 +438,7 @@ export function PurchaseForm({
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor={`items.${index}.purchasePrice`}>{inv.purchasePrice}</Label>
+                <Label htmlFor={`items.${index}.purchasePrice`}>{stripPieces ? inv.purchasePriceStrip : inv.purchasePrice}</Label>
                 <Input
                   id={`items.${index}.purchasePrice`}
                   type="number"
@@ -412,9 +447,14 @@ export function PurchaseForm({
                   inputMode="decimal"
                   {...register(`items.${index}.purchasePrice`)}
                 />
+                {stripPieces ? (
+                  <p className="text-xs text-muted-foreground">
+                    = {formatBDT(entryPriceToPiece(Number(watchedItems?.[index]?.purchasePrice) || 0, stripPieces), locale)} / {t.pos.piece}
+                  </p>
+                ) : null}
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor={`items.${index}.sellingPrice`}>{inv.sellingPrice}</Label>
+                <Label htmlFor={`items.${index}.sellingPrice`}>{stripPieces ? inv.sellingPriceStrip : inv.sellingPrice}</Label>
                 <Input
                   id={`items.${index}.sellingPrice`}
                   type="number"
@@ -423,6 +463,11 @@ export function PurchaseForm({
                   inputMode="decimal"
                   {...register(`items.${index}.sellingPrice`)}
                 />
+                {stripPieces ? (
+                  <p className="text-xs text-muted-foreground">
+                    = {formatBDT(entryPriceToPiece(Number(watchedItems?.[index]?.sellingPrice) || 0, stripPieces), locale)} / {t.pos.piece}
+                  </p>
+                ) : null}
               </div>
             </div>
             {fields.length > 1 ? (
@@ -437,7 +482,8 @@ export function PurchaseForm({
               </Button>
             ) : null}
           </div>
-        ))}
+          );
+        })}
       </div>
       {liveComparison.invoiceTotalPaisa !== null &&
       liveComparison.differencePaisa !== null ? (

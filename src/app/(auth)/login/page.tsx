@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Crown, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,6 +30,11 @@ import { signInAction } from "@/lib/server/auth-actions";
 export default function LoginPage() {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
+  const [asStaff, setAsStaff] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("role") === "staff",
+  );
   const [isPending, startTransition] = useTransition();
 
   // /auth/callback sends failed Google/email links back here with
@@ -70,6 +75,14 @@ export default function LoginPage() {
         <CardDescription>{t.auth.loginSubtitle}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label={t.auth.loginTitle}>
+          {([[false, t.auth.loginAsOwner, Crown],[true, t.auth.loginAsStaff, UserRound]] as const).map(([value,label,Icon])=>(
+            <button key={label} type="button" aria-pressed={asStaff===value} onClick={()=>setAsStaff(value)}
+              className={asStaff===value?"flex h-10 items-center justify-center gap-1.5 rounded-lg bg-background text-sm font-semibold shadow-sm":"flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm text-muted-foreground"}>
+              <Icon className="size-4" aria-hidden="true" />{label}
+            </button>))}
+        </div>
+        {asStaff ? <p className="rounded-xl bg-brand-50 p-3 text-sm leading-relaxed text-brand-900 dark:bg-brand-950 dark:text-brand-100">{t.auth.staffLoginHint}</p> : null}
         {error ? (
           <div
             role="alert"
@@ -93,7 +106,7 @@ export default function LoginPage() {
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="owner@pharmacy.com"
+              placeholder={asStaff ? "staff@example.com" : "owner@pharmacy.com"}
               aria-invalid={Boolean(errors.email)}
               {...register("email")}
             />

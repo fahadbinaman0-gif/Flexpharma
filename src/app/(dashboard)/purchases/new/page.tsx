@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { BackLink } from "@/components/layout/back-link";
 import { PurchaseForm } from "@/components/purchases/purchase-form";
 import { listSuppliers } from "@/lib/server/purchases";
 import { listBranches, listMedicines } from "@/lib/server/inventory";
@@ -45,9 +45,11 @@ export default async function NewPurchasePage({
         title={t.purchases.addPurchase}
         description={t.purchases.addPurchaseDesc}
         actions={
-          <Button variant="secondary" asChild>
-            <Link href="/purchases">Back to purchases</Link>
-          </Button>
+          <BackLink
+            href="/purchases"
+            label={t.purchases.backToPurchases}
+            className="mb-0"
+          />
         }
       />
       <Card>
