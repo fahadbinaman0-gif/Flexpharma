@@ -7,6 +7,7 @@ import { Toaster } from "sonner";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ToastListener } from "@/components/layout/toast-listener";
+import { rootMetadata } from "@/lib/seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,34 +25,7 @@ const notoBengali = Noto_Sans_Bengali({
   subsets: ["bengali", "latin"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://flexpharma.bond"),
-  title: "Flexpharma — Pharmacy Management for Bangladesh",
-  description:
-    "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
-  openGraph: {
-    title: "Flexpharma — Pharmacy Management for Bangladesh",
-    description:
-      "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
-    url: "https://flexpharma.bond",
-    siteName: "Flexpharma",
-    type: "website",
-    images: [
-      {
-        url: "https://flexpharma.bond/flexpharma-mark.png",
-        width: 512,
-        height: 512,
-        alt: "Flexpharma",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary",
-    title: "Flexpharma — Pharmacy Management for Bangladesh",
-    description:
-      "Multi-tenant SaaS for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
-  },
-};
+export const metadata: Metadata = rootMetadata;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // lang stays "en" in the static HTML: reading the locale cookie here

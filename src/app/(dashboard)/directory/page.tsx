@@ -4,7 +4,6 @@ import {
   Layers,
   Pill,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { HubLinkCard } from "@/components/layout/hub-link-card";
 import { DirectorySearch } from "@/components/directory/directory-search";
@@ -13,8 +12,7 @@ import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Medicine Directory landing (MedEx-style, in-app): a big live
- * search box with dosage-form suggestions, four stat cards, and
- * four browse cards — Brands, Generics, Companies, Dosage forms —
+ * search box with dosage-form suggestions, four browse cards — Brands, Generics, Companies, Dosage forms —
  * each with its live count. Everything here reads the global DGDA
  * catalog; nothing here edits it.
  */
@@ -58,19 +56,6 @@ export default async function DirectoryPage() {
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           {t.directory.searchHint}
         </p>
-      </div>
-
-      <div className="mb-6 grid gap-3 grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.label}>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">{stat.label}</p>
-              <p className="mt-1 text-2xl font-bold">
-                {stat.count > 0 ? stat.count.toLocaleString("en-US") : "—"}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
       </div>
 
       <h2 className="mb-3 text-sm font-medium text-muted-foreground">

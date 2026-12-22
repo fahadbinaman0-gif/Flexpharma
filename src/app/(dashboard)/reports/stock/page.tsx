@@ -35,41 +35,41 @@ export default async function StockReportPage() {
         title={t.reports.links.stock.title}
         description={t.reports.stockDesc}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.batchesInStock}
             </p>
-            <p className="mt-1 text-2xl font-semibold">{value.batch_count}</p>
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">{value.batch_count}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.totalUnits}
             </p>
-            <p className="mt-1 text-2xl font-semibold">{value.total_units}</p>
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">{value.total_units}</p>
           </CardContent>
         </Card>
         {canViewCost ? (
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">
+            <CardContent className="p-3.5">
+              <p className="truncate text-xs text-muted-foreground">
                 {t.reports.stockValuePurchase}
               </p>
-              <p className="mt-1 text-2xl font-semibold">
+              <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
                 {formatBDT(value.stock_value_purchase)}
               </p>
             </CardContent>
           </Card>
         ) : null}
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+        <Card className={canViewCost ? undefined : "col-span-2 lg:col-span-1"}>
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.dashboard.stockValue}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(value.stock_value_selling)}
             </p>
           </CardContent>
@@ -77,12 +77,41 @@ export default async function StockReportPage() {
       </div>
       {lowStock.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {t.reports.noStock}
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <>
+        <div className="flex flex-col gap-2.5 md:hidden">
+          {lowStock.map((row) => (
+            <Card key={`${row.medicine_id}-${row.batch_no}`} className="min-w-0">
+              <CardContent className="flex min-w-0 items-center gap-3 p-3.5">
+                <span className="min-w-0 flex-1">
+                  <Link
+                    href={`/medicines/${row.medicine_id}`}
+                    className="block truncate text-[15px] font-semibold hover:underline"
+                  >
+                    {medicineDisplayName(row.brand_name, row.strength)}
+                  </Link>
+                  <span className="block truncate text-[13px] text-muted-foreground">
+                    {t.inventory.batchNo} {row.batch_no} ·{" "}
+                    {t.inventory.expiryDate} {formatDateBD(row.expiry_date)}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[15px] font-bold tabular-nums">
+                    {row.quantity_on_hand}
+                  </span>
+                  <span className="block text-[13px] tabular-nums text-muted-foreground">
+                    {formatBDT(row.selling_price)}
+                  </span>
+                </span>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <Card className="hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -134,6 +163,7 @@ export default async function StockReportPage() {
             </table>
           </div>
         </Card>
+        </>
       )}
     </div>
   );

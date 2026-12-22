@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Pill, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { LetterNav } from "@/components/directory/letter-nav";
+import { DirectoryListRow } from "@/components/directory/catalog-medicine-row";
 import { DirectoryPagination } from "@/components/directory/pagination";
 import {
   DIRECTORY_PAGE_SIZE,
@@ -94,8 +96,8 @@ export default async function DirectoryBrandsPage({
   };
   const pillClass = (active: boolean) =>
     active
-      ? "rounded-full border border-brand-800 bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 px-3 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
-      : "rounded-full border border-brand-200 bg-white px-3 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
+      ? "shrink-0 rounded-full border border-brand-800 bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 px-3 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
+      : "shrink-0 rounded-full border border-brand-200 bg-white px-3 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
 
   return (
     <div>
@@ -125,13 +127,20 @@ export default async function DirectoryBrandsPage({
           <input type="hidden" name="manufacturer" value={manufacturer} />
         ) : null}
         {form ? <input type="hidden" name="form" value={form} /> : null}
-        <Input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder={t.directory.searchBrandsPlaceholder}
-          aria-label={t.directory.searchBrandsPlaceholder}
-        />
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder={t.directory.searchBrandsPlaceholder}
+            aria-label={t.directory.searchBrandsPlaceholder}
+            className="h-11 pl-9"
+          />
+        </div>
         <Button type="submit" variant="secondary">
           {t.common.search}
         </Button>
@@ -143,7 +152,7 @@ export default async function DirectoryBrandsPage({
         extraParams={extraParams}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="-mx-1 mb-3 flex items-center gap-1.5 overflow-x-auto px-1 pb-1">
         <span className="text-sm text-muted-foreground">
           {t.catalog.filterBySystem}
         </span>
@@ -168,62 +177,28 @@ export default async function DirectoryBrandsPage({
           </p>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.brandName}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.genericName}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.catalog.system}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.directory.variants}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.brand_name} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/directory/brands/${encodeURIComponent(row.brand_name)}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {row.brand_name}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.generic_name ? (
-                        <Link
-                          href={`/directory/generics/${encodeURIComponent(row.generic_name)}`}
-                          className="text-brand-700 hover:underline"
-                        >
-                          {row.generic_name}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {systemLabel(row.system as CatalogSystem)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {t.directory.variantCount.replace(
-                        "{count}",
-                        String(row.variants),
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {rows.map((row) => (
+              <li key={row.brand_name}>
+                <DirectoryListRow
+                  href={`/directory/brands/${encodeURIComponent(row.brand_name)}`}
+                  icon={Pill}
+                  title={row.brand_name}
+                  subtitle={[
+                    row.generic_name,
+                    systemLabel(row.system as CatalogSystem),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  value={t.directory.variantCount.replace(
+                    "{count}",
+                    String(row.variants),
+                  )}
+                />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

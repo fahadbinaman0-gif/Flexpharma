@@ -52,7 +52,7 @@ export default async function RestockPage() {
 
       {groups.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {t.purchases.restockEmpty}
           </CardContent>
         </Card>

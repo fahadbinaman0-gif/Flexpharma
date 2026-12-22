@@ -371,7 +371,7 @@ export function PurchaseForm({
           {errors.items.message}
         </p>
       ) : null}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {fields.map((field, index) => {
           const stripPieces = piecesFor(
             watchedItems?.[index]?.medicineId ?? "",
@@ -379,9 +379,9 @@ export function PurchaseForm({
           return (
           <div
             key={field.id}
-            className="rounded-xl border border-brand-100 p-4 shadow-sm"
+            className="rounded-xl border border-brand-100 p-3.5 shadow-sm"
           >
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`items.${index}.medicineId`}>{inv.medicine}</Label>
                 <select

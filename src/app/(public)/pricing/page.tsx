@@ -16,6 +16,7 @@ import {
   formatLimit,
 } from "@/lib/subscriptions/plans";
 import { getPlanPrices } from "@/lib/server/plan-prices";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * Pricing page (public). Limits come from plans.ts; prices are the
@@ -25,11 +26,11 @@ import { getPlanPrices } from "@/lib/server/plan-prices";
  */
 export async function generateMetadata(): Promise<Metadata> {
   const prices = await getPlanPrices();
-  return {
-    title: "Pricing — Flexpharma",
-    description: `Flexpharma plans for independent retail pharmacies in Bangladesh — Starter ৳${prices.starter} to Business ৳${prices.business}+ per month. Every plan starts with a 14-day free trial.`,
-    alternates: { canonical: "/pricing" },
-  };
+  return pageMetadata({
+    title: "Pharmacy Software Pricing in Bangladesh",
+    description: `Flexpharma pharmacy management software pricing for Bangladesh — Starter ৳${prices.starter} to Business ৳${prices.business}+ per month, every plan with POS, stock and expiry alerts. 14-day free trial.`,
+    path: "/pricing",
+  });
 }
 
 export default async function PricingPage() {
@@ -41,9 +42,6 @@ export default async function PricingPage() {
         Every plan starts with a 14-day free trial of the full app. Pay by
         bKash or Nagad when you are ready — no interest, no late fee, no
         hidden charge.
-      </p>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Prices below are proposals and may change before launch.
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

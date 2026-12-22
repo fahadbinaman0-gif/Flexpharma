@@ -53,20 +53,19 @@ export default async function NewPurchasePage({
         }
       />
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           {suppliers.length === 0 ? (
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Add a supplier first, then come back to record a purchase.{" "}
+              {t.purchases.addSupplierFirst}{" "}
               <Link href="/suppliers/new" className="font-medium text-brand-700 hover:underline">
-                Add supplier
+                {t.purchases.addSupplier}
               </Link>
             </p>
           ) : medicines.length === 0 ? (
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Add a medicine to the catalogue first, then come back to record
-              a purchase.{" "}
+              {t.purchases.addMedicineFirst}{" "}
               <Link href="/medicines/new" className="font-medium text-brand-700 hover:underline">
-                Add medicine
+                {t.inventory.addMedicine}
               </Link>
             </p>
           ) : (

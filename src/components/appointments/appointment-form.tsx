@@ -74,7 +74,7 @@ export function AppointmentForm({
     input: React.ReactNode,
     hint?: string,
   ) => (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {input}
       {hint ? (
@@ -91,7 +91,7 @@ export function AppointmentForm({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3.5"
       noValidate
     >
       {error ? (
@@ -114,6 +114,7 @@ export function AppointmentForm({
           {...register("patientName")}
         />,
       )}
+      <div className="grid gap-3.5 sm:grid-cols-2">
       {field(
         "appointmentAt",
         a.appointmentAt,
@@ -140,6 +141,8 @@ export function AppointmentForm({
         />,
         a.patientPhoneHint,
       )}
+      </div>
+      <div className="grid gap-3.5 sm:grid-cols-2">
       {field(
         "doctorName",
         a.doctorName,
@@ -155,9 +158,12 @@ export function AppointmentForm({
         <Input id="note" className="min-w-0" {...register("note")} />,
       )}
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
-        {isPending ? "…" : appointmentId ? a.saveChanges : a.saveAppointment}
-      </Button>
+      </div>
+      <div className={appointmentId ? "flex" : "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur"}>
+        <Button type="submit" className="h-11 w-full sm:ml-auto sm:w-auto sm:px-6" disabled={isPending}>
+          {isPending ? "…" : appointmentId ? a.saveChanges : a.saveAppointment}
+        </Button>
+      </div>
     </form>
   );
 }

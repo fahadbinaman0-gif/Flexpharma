@@ -233,7 +233,7 @@ describe("cost visibility (Feature 8): display surfaces gate on cost.view", () =
     expect(list).toContain("units.expired");
     const detail = src("src/app/(dashboard)/inventory/[id]/page.tsx");
     expect(detail).toContain("{canViewCost ? (");
-    expect(detail).toContain("Purchase price");
+    expect(detail).toContain("t.inventory.purchasePrice");
   });
 
   it("medicine detail hides the Purchase column", () => {

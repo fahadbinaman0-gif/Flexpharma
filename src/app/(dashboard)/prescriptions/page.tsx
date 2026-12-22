@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Plus, Search } from "lucide-react";
+import { ChevronRight, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -72,34 +72,60 @@ export default async function PrescriptionsPage({
 
       {!available ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {p.notSetUp}
           </CardContent>
         </Card>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
           <form method="get" className="flex min-w-0 gap-2">
-            <Input
-              name="q"
-              defaultValue={q}
-              placeholder={p.searchPlaceholder}
-              className="min-w-0 flex-1"
-              aria-label={t.common.search}
-            />
-            <Button type="submit" variant="secondary" className="shrink-0">
-              <Search className="size-4" aria-hidden="true" /> {t.common.search}
+            <span className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder={p.searchPlaceholder}
+                className="h-11 min-w-0 rounded-xl pl-9"
+                aria-label={t.common.search}
+              />
+            </span>
+            <Button type="submit" variant="secondary" className="h-11 shrink-0">
+              {t.common.search}
             </Button>
           </form>
 
+          <div className="grid grid-cols-2 gap-2.5">
+            <Card>
+              <CardContent className="p-3.5">
+                <p className="truncate text-xs text-muted-foreground">{p.title}</p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums">{rows.length}</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-3.5">
+                <p className="truncate text-xs text-muted-foreground">
+                  {p.refillDueTitle}
+                </p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums">{due.length}</p>
+              </CardContent>
+            </Card>
+          </div>
+
           {!q && due.length > 0 ? (
             <section aria-label={p.refillDueTitle}>
-              <h2 className="text-lg font-semibold tracking-tight">
+              <h2 className="flex items-center gap-2 text-[15px] font-semibold">
                 {p.refillDueTitle}
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                  {due.length}
+                </span>
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
                 {p.refillDueDesc}
               </p>
-              <div className="mt-3 flex flex-col gap-3">
+              <div className="mt-2.5 flex flex-col gap-2.5">
                 {due.map(({ row, status }) => (
                   <PrescriptionCard
                     key={row.id}
@@ -121,12 +147,19 @@ export default async function PrescriptionsPage({
 
           {rows.length === 0 ? (
             <Card>
-              <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+              <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
                 {q ? p.noSearchResults : p.noPrescriptions}
               </CardContent>
             </Card>
           ) : (
-            <div className="flex flex-col gap-3">
+            <section aria-label={p.title}>
+              <h2 className="mb-2.5 flex items-center gap-2 text-[15px] font-semibold">
+                {p.title}
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                  {rows.length}
+                </span>
+              </h2>
+              <div className="flex flex-col gap-2.5">
               {withStatus.map(({ row, status }) => (
                 <PrescriptionCard
                   key={row.id}
@@ -136,7 +169,8 @@ export default async function PrescriptionsPage({
                   locale={locale}
                 />
               ))}
-            </div>
+              </div>
+            </section>
           )}
         </div>
       )}
@@ -158,40 +192,57 @@ function PrescriptionCard({
   whatsappUrl?: string;
 }) {
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-2 pt-6">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <Link
-            href={`/prescriptions/${row.id}`}
-            className="min-w-0 font-medium text-brand-700 hover:underline"
+    <Card className="min-w-0">
+      <CardContent className="p-3.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[15px] font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300"
           >
-            {row.patient_name}
-          </Link>
-          <RefillBadge status={status} labels={labels} />
+            {row.patient_name.trim().charAt(0).toUpperCase() || "—"}
+          </span>
+          <span className="min-w-0 flex-1">
+            <Link
+              href={`/prescriptions/${row.id}`}
+              className="block truncate text-[15px] font-semibold hover:underline"
+            >
+              {row.patient_name}
+            </Link>
+            <span className="block truncate text-[13px] text-muted-foreground">
+              {row.patient_phone ?? "—"}
+              {row.doctor_name ? ` · ${labels.doctor}: ${row.doctor_name}` : ""}
+            </span>
+          </span>
+          <ChevronRight
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
         </div>
-        <p className="text-sm text-muted-foreground">
-          {row.patient_phone ?? "—"}
-          {row.doctor_name ? ` · ${labels.doctor}: ${row.doctor_name}` : ""}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {labels.prescriptionDate}:{" "}
-          {formatDateBD(row.prescription_date, locale)}
-          {row.refill_due_date
-            ? ` · ${labels.refillOn.replace(
-                "{date}",
-                formatDateBD(row.refill_due_date, locale),
-              )}`
-            : ""}
-        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 sm:pl-[3.25rem]">
+          <p className="min-w-0 text-[13px] text-muted-foreground">
+            {labels.prescriptionDate}:{" "}
+            {formatDateBD(row.prescription_date, locale)}
+            {row.refill_due_date
+              ? ` · ${labels.refillOn.replace(
+                  "{date}",
+                  formatDateBD(row.refill_due_date, locale),
+                )}`
+              : ""}
+          </p>
+          <span className="shrink-0 [&>*]:whitespace-normal [&>*]:text-center">
+            <RefillBadge status={status} labels={labels} />
+          </span>
+        </div>
         {whatsappUrl ? (
-          <div>
+          <div className="mt-2.5 sm:pl-[3.25rem]">
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-md bg-[#25D366] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#25D366] px-3 text-sm font-medium text-white shadow-sm transition hover:brightness-110 sm:w-auto"
             >
-              <WhatsappIcon className="size-5" /> {labels.whatsappReminder}
+              <WhatsappIcon className="size-4 shrink-0" />{" "}
+              {labels.whatsappReminder}
             </a>
           </div>
         ) : null}

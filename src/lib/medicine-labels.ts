@@ -122,3 +122,17 @@ export function shortDosageFormLabel(
   if (lower.includes("ointment")) return "Ointment";
   return raw;
 }
+
+/**
+ * Short batch number for compact cart detail: long generated
+ * numbers ("STK-20261206-418") keep only the recognisable tail
+ * ("…418"); short real batch numbers ("645", "A123") pass through.
+ * Full number stays in edit/detail screens.
+ */
+export function shortBatchNo(batchNo: string | null | undefined): string | null {
+  const raw = (batchNo ?? "").trim();
+  if (!raw) return null;
+  if (raw.length <= 10) return raw;
+  const tail = raw.split("-").filter(Boolean).pop() ?? raw;
+  return tail.length < raw.length ? `…${tail}` : `…${raw.slice(-6)}`;
+}

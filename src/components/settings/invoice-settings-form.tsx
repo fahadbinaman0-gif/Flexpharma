@@ -107,12 +107,12 @@ export function InvoiceSettingsForm({
   /** One header line: the value when set, a muted note when blank. */
   const line = (value: string | null, label: string) =>
     value ? (
-      <p className="text-muted-foreground">
+      <p className="break-words text-muted-foreground">
         {label ? `${label}: ` : ""}
         {value}
       </p>
     ) : (
-      <p className="text-muted-foreground">
+      <p className="break-words text-muted-foreground">
         {label ? `${label}: ` : ""}
         {t.invoiceSettings.notSet}
       </p>
@@ -165,13 +165,13 @@ export function InvoiceSettingsForm({
 
         <SettingsSectionCard icon={Eye} title={t.invoiceSettings.previewTitle}>
           <div className="rounded-2xl border border-dashed bg-muted/40 px-4 py-5 text-center text-sm">
-            <p className="text-base font-bold uppercase tracking-wide">
+            <p className="break-words text-base font-bold uppercase tracking-wide">
               {t.sales.invoice}
             </p>
-            <p className="mt-1 text-base font-bold">{pharmacy.name}</p>
+            <p className="mt-1 break-words text-base font-bold">{pharmacy.name}</p>
             {settings.show_address ? line(pharmacy.address, "") : null}
             {settings.show_phone ? (
-              <p className="text-muted-foreground">{pharmacy.phone}</p>
+              <p className="break-words text-muted-foreground">{pharmacy.phone}</p>
             ) : null}
             {settings.show_drug_license
               ? line(pharmacy.drug_license_no, t.sales.drugLicense)

@@ -44,43 +44,43 @@ export default async function PurchasesReportPage({
         branchId={branchId}
         branches={branches}
       />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.totalPurchases}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(summary.total)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.purchases.paid}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(summary.paid)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.stillDue}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(summary.outstanding)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.pages.purchases.title}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {summary.purchase_count}
             </p>
           </CardContent>

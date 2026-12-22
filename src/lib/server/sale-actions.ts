@@ -308,6 +308,17 @@ async function runCreateSale(input: {
       revalidatePath("/customers");
       return { ok: true, saleId: dueSaleId };
     }
+    // Fallback only when the RPC itself is missing (pre-0052).
+    // A real sale error (stock, payment) must surface as-is —
+    // saving the customer first would leave an orphan (audit).
+    const rpcMissing =
+      dueError?.code === "PGRST202" || dueError?.code === "42883";
+    if (dueError && !rpcMissing) {
+      return {
+        ok: false,
+        error: safeDbError(dueError.message, "Could not complete this sale."),
+      };
+    }
     const saved = await saveDueCustomer(ctx.organization.id, dueParsed.data);
     if (!saved.ok) return { ok: false, error: saved.error };
     parsed.data.customerId = saved.customer.id;

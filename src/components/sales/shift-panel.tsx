@@ -132,9 +132,9 @@ export function ShiftPanel({
 
   return (
     <Card className="mb-4">
-      <CardContent className="space-y-3 pt-6">
+      <CardContent className="space-y-3 p-3.5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-medium">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
             <Clock3 className="size-4" aria-hidden="true" />
             {s.title}
           </h2>
@@ -170,13 +170,13 @@ export function ShiftPanel({
               )}
             </p>
             <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-              <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+              <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                 <dt className="text-xs text-muted-foreground">{s.openingFloat}</dt>
-                <dd className="font-semibold">
+                <dd className="break-words font-semibold tabular-nums">
                   {formatBDT(openShift.opening_float, locale)}
                 </dd>
               </div>
-              <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+              <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                 <dt className="text-xs text-muted-foreground">
                   {s.cashSalesSoFar} ·{" "}
                   {s.cashSalesCount.replace(
@@ -184,13 +184,13 @@ export function ShiftPanel({
                     String(openShift.cashSalesCount),
                   )}
                 </dt>
-                <dd className="font-semibold">
+                <dd className="break-words font-semibold tabular-nums">
                   {formatBDT(openShift.cashSalesTotal, locale)}
                 </dd>
               </div>
-              <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+              <div className="col-span-2 min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60 sm:col-span-1">
                 <dt className="text-xs text-muted-foreground">{s.expectedCash}</dt>
-                <dd className="font-semibold">
+                <dd className="break-words font-semibold tabular-nums">
                   {formatBDT(openShift.expectedCashNow, locale)}
                 </dd>
               </div>
@@ -213,15 +213,15 @@ export function ShiftPanel({
                 </div>
                 {previewVariance !== null ? (
                   <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                    <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                       <dt className="text-xs text-muted-foreground">
                         {s.expectedCash}
                       </dt>
-                      <dd className="font-semibold">
+                      <dd className="break-words font-semibold tabular-nums">
                         {formatBDT(openShift.expectedCashNow, locale)}
                       </dd>
                     </div>
-                    <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                    <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                       <dt className="text-xs text-muted-foreground">{s.variance}</dt>
                       <dd
                         className={
@@ -240,7 +240,7 @@ export function ShiftPanel({
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {s.closeNote}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
                   <Button
                     type="button"
                     onClick={onClose}
@@ -261,7 +261,7 @@ export function ShiftPanel({
                 </div>
               </div>
             ) : (
-              <Button type="button" onClick={() => setCloseOpen(true)}>
+              <Button type="button" className="w-full sm:w-auto" onClick={() => setCloseOpen(true)}>
                 {s.closeShift}
               </Button>
             )}
@@ -271,8 +271,8 @@ export function ShiftPanel({
             <p className="text-sm leading-relaxed text-muted-foreground">
               {s.noOpenShift}
             </p>
-            <div className="flex flex-wrap items-end gap-2">
-              <div>
+            <div className="flex flex-wrap items-end gap-2 [&>button]:w-full sm:[&>button]:w-auto">
+              <div className="min-w-0 flex-1 sm:flex-none">
                 <Label htmlFor="shift-opening-float">{s.openingFloat}</Label>
                 <Input
                   id="shift-opening-float"
@@ -283,7 +283,7 @@ export function ShiftPanel({
                   value={floatStr}
                   onChange={(e) => setFloatStr(e.target.value)}
                   placeholder="0.00"
-                  className="mt-1 w-40"
+                  className="mt-1 w-full min-w-40 sm:w-40"
                   autoComplete="off"
                 />
               </div>
@@ -297,19 +297,19 @@ export function ShiftPanel({
         {state !== null && state.available && state.recent.length > 0 ? (
           <div className="border-t pt-3">
             <h3 className="mb-2 text-sm font-medium">{s.recentShifts}</h3>
-            <ul className="space-y-2">
+            <ul className="divide-y">
               {state.recent.map((shift) => {
                 const variance = Number(shift.variance ?? 0);
                 return (
                   <li
                     key={shift.id}
-                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2 text-sm first:pt-0 last:pb-0"
                   >
                     <span className="text-muted-foreground">
                       {formatDateTimeBD(shift.closed_at ?? shift.opened_at, locale)}
                     </span>
                     <span className="flex items-center gap-2">
-                      <span>
+                      <span className="tabular-nums">
                         {formatBDT(shift.counted_cash ?? 0, locale)} /{" "}
                         {formatBDT(shift.expected_cash ?? 0, locale)}
                       </span>

@@ -5,10 +5,7 @@ import { CircleAlert, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { ActionResult } from "@/lib/server/auth-actions";
-import {
-  removeDemoDataAction,
-  seedDemoDataAction,
-} from "@/lib/server/inventory-actions";
+import { removeDemoDataAction } from "@/lib/server/inventory-actions";
 
 /**
  * Demo data box (Phase 13) — Owner / Manager only.
@@ -34,6 +31,8 @@ export function DemoBox({ demoCount }: { demoCount: number }) {
       // On success the action redirects.
     });
   };
+
+  if (demoCount === 0) return null;
 
   return (
     <div className="mt-6 rounded-2xl border bg-card p-4 shadow-sm">
@@ -61,25 +60,14 @@ export function DemoBox({ demoCount }: { demoCount: number }) {
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
-        {demoCount === 0 ? (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={isPending}
-            onClick={() => run(seedDemoDataAction)}
-          >
-            {t.inventory.loadDemo}
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={isPending}
-            onClick={() => run(removeDemoDataAction)}
-          >
-            {t.inventory.removeDemoCount.replace("{n}", String(demoCount))}
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={isPending}
+          onClick={() => run(removeDemoDataAction)}
+        >
+          {t.inventory.removeDemoCount.replace("{n}", String(demoCount))}
+        </Button>
       </div>
     </div>
   );

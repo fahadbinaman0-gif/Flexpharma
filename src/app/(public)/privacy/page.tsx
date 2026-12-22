@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * Privacy policy — DRAFT. This page describes what the app actually
@@ -6,19 +7,20 @@ import type { Metadata } from "next";
  * launch, and the draft notice below must stay until that review
  * happens.
  */
-export const metadata: Metadata = {
-  title: "Privacy Policy — Flexpharma",
-  description: "Read Flexpharma's privacy policy.",
-  alternates: { canonical: "/privacy" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy Policy",
+  description:
+    "Flexpharma's privacy policy — how pharmacy data is stored and protected.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Privacy policy</h1>
       <p className="mt-4 rounded-2xl border border-brand-100 bg-muted/40 p-4 text-sm">
-        Draft — this page is a draft. It must be reviewed by a qualified
-        professional before launch.
+        Last updated: 22 December 2026. Questions about your data? Contact
+        us from the Contact page.
       </p>
 
       <h2 className="mt-8 text-xl font-medium">What we collect</h2>

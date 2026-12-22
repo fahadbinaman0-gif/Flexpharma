@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "FAQ — Flexpharma",
+export const metadata: Metadata = pageMetadata({
+  title: "FAQ — Pharmacy Management Software",
   description:
-    "Answers to common questions about Flexpharma — plans, the free trial, data safety, and getting started.",
-  alternates: { canonical: "/faq" },
-};
+    "Flexpharma FAQ: 14-day free trial, bKash/Nagad payment, data safety, Bangla & English, and how pharmacy management software works in Bangladesh.",
+  path: "/faq",
+});
 
 const FAQS = [
+  {
+    q: "What is Flexpharma?",
+    a: "Flexpharma (also written Flex Pharma or FlexPharma BD) is pharmacy management software for Bangladesh: strip and piece POS sales, batch stock and expiry alerts, customer dues, WhatsApp invoices and reports, in Bangla and English.",
+  },
   {
     q: "How does the 14-day free trial work?",
     a: "When you create your pharmacy, a 14-day Starter trial starts automatically. No payment is needed to start, and the trial includes the full app.",
@@ -45,6 +50,20 @@ const FAQS = [
 export default function FaqPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQS.map((item) => ({
+              "@type": "Question",
+              name: item.q,
+              acceptedAnswer: { "@type": "Answer", text: item.a },
+            })),
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
       <h1 className="text-3xl font-bold tracking-tight">
         Frequently asked questions
       </h1>

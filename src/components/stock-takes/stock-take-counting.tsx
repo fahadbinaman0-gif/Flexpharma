@@ -219,7 +219,7 @@ export function StockTakeCounting({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {error ? (
         <p
           role="alert"
@@ -237,7 +237,7 @@ export function StockTakeCounting({
       ) : null}
       {take.apply_note ? (
         <Card className="border-amber-300 dark:border-amber-800">
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-sm font-semibold">{s.applyNoteTitle}</p>
             <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
               {take.apply_note}
@@ -248,7 +248,7 @@ export function StockTakeCounting({
 
       {isDraft ? (
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <label
               htmlFor="stock-take-search"
               className="text-sm font-medium"
@@ -336,14 +336,14 @@ export function StockTakeCounting({
 
       {items.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {s.emptyCount}
           </CardContent>
         </Card>
       ) : (
         groups.map((group) => (
           <Card key={group[0].medicine_id ?? group[0].medicine_label}>
-            <CardContent className="pt-6">
+            <CardContent className="p-4">
               <h2 className="text-base font-semibold">
                 {group[0].medicine_label}
               </h2>
@@ -461,44 +461,44 @@ export function StockTakeCounting({
       )}
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           <h2 className="text-base font-semibold">{s.summaryTitle}</h2>
-          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 [&>div]:rounded-xl [&>div]:bg-muted/50 [&>div]:p-3">
             <div>
-              <dt className="text-muted-foreground">{s.medicinesCounted}</dt>
-              <dd className="text-lg font-semibold">
+              <dt className="text-xs text-muted-foreground">{s.medicinesCounted}</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {summary.medicinesCounted}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">{s.batchesCounted}</dt>
-              <dd className="text-lg font-semibold">
+              <dt className="text-xs text-muted-foreground">{s.batchesCounted}</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {summary.batchesCounted} / {summary.batchesTotal}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">
+              <dt className="text-xs text-muted-foreground">
                 {s.batchesWithVariance}
               </dt>
-              <dd className="text-lg font-semibold">
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {summary.batchesWithVariance}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">{s.unitsShort}</dt>
+              <dt className="text-xs text-muted-foreground">{s.unitsShort}</dt>
               <dd className="text-lg font-semibold text-red-700 dark:text-red-300">
                 {summary.unitsShort}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">{s.unitsOver}</dt>
+              <dt className="text-xs text-muted-foreground">{s.unitsOver}</dt>
               <dd className="text-lg font-semibold text-amber-700 dark:text-amber-300">
                 {summary.unitsOver}
               </dd>
             </div>
             {summary.varianceValue !== null ? (
               <div>
-                <dt className="text-muted-foreground">{s.varianceValue}</dt>
+                <dt className="text-xs text-muted-foreground">{s.varianceValue}</dt>
                 <dd
                   className={`text-lg font-semibold ${
                     summary.varianceValue < 0

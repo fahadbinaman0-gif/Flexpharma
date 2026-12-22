@@ -35,7 +35,7 @@ describe("Hub cards — compact professional rows", () => {
     expect(manage).not.toContain("link.description");
     expect(manage).toContain('href: "/branches"');
     expect(manage).toContain('href: "/staff"');
-    expect(manage).toContain('href: "/medicines"');
+    expect(manage).not.toContain('href: "/medicines"');
     const reports = read("src/app/(dashboard)/reports/page.tsx");
     expect(reports).not.toContain("link.body");
     expect(reports).not.toContain(".body,");

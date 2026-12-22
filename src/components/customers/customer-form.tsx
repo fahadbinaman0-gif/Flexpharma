@@ -68,7 +68,7 @@ export function CustomerForm({
     label: string,
     input: React.ReactNode,
   ) => (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {input}
       {errors[id] ? (
@@ -81,7 +81,7 @@ export function CustomerForm({
 
   const p = t.customers;
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3.5" noValidate>
       {error ? (
         <div
           role="alert"
@@ -95,17 +95,17 @@ export function CustomerForm({
       {field(
         "name",
         p.customerName,
-        <Input id="name" aria-invalid={Boolean(errors.name)} {...register("name")} />,
+        <Input id="name" autoComplete="name" aria-invalid={Boolean(errors.name)} {...register("name")} />,
       )}
       {field(
         "phone",
         p.phone,
-        <Input id="phone" type="tel" placeholder="01712345678" {...register("phone")} />,
+        <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="01712345678" {...register("phone")} />,
       )}
       {field(
         "address",
         p.address,
-        <Input id="address" {...register("address")} />,
+        <Input id="address" autoComplete="street-address" {...register("address")} />,
       )}
       {field(
         "customerType",
@@ -129,9 +129,12 @@ export function CustomerForm({
         <Input id="notes" {...register("notes")} />,
       )}
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
-        {isPending ? "…" : p.saveCustomer}
-      </Button>
+      {/* Sticky save bar: reachable without scrolling back down. */}
+      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mt-1 flex items-center justify-end gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur">
+        <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+          {isPending ? "…" : p.saveCustomer}
+        </Button>
+      </div>
     </form>
   );
 }

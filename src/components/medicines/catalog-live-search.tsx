@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Loader2, Plus, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { formatBDT } from "@/lib/money";
+import { CatalogMedicineRow } from "@/components/directory/catalog-medicine-row";
 import { AddStockButton } from "@/components/medicines/add-stock-button";
 import {
   addCatalogMedicineFormAction,
@@ -57,7 +56,7 @@ export function CatalogLiveSearch({
    * one-tap Add to stock show beside a row. */
   canAddStock: boolean;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [query, setQuery] = useState(initialQuery);
   const [system, setSystem] = useState<CatalogSystem | undefined>(
     initialSystem,
@@ -134,28 +133,43 @@ export function CatalogLiveSearch({
 
   const pillClass = (active: boolean) =>
     active
-      ? "rounded-full border border-brand-800 bg-gradient-to-b from-brand-600 to-brand-800 px-3 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25"
-      : "rounded-full border border-brand-200 bg-white px-3 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
+      ? "shrink-0 whitespace-nowrap rounded-full border border-brand-800 bg-gradient-to-b from-brand-600 to-brand-800 px-3 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25"
+      : "shrink-0 whitespace-nowrap rounded-full border border-brand-200 bg-white px-3 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
 
   return (
     <div>
-      <div className="mb-4 flex gap-2">
+      <div className="relative mb-3">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
         <Input
           type="search"
           value={query}
           onChange={(event) => handleQueryChange(event.target.value)}
           placeholder={t.catalog.searchPlaceholder}
           aria-label={t.catalog.searchPlaceholder}
+          className="h-11 pl-9 pr-9"
         />
         {isSearching ? (
-          <span className="shrink-0 self-center text-sm text-muted-foreground">
-            {t.common.searching}
-          </span>
+          <Loader2
+            className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
+            aria-label={t.common.searching}
+          />
+        ) : query ? (
+          <button
+            type="button"
+            onClick={() => handleQueryChange("")}
+            aria-label={t.inventory.clearSearch}
+            className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
         ) : null}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">
+      <div className="-mx-1 mb-3 flex items-center gap-1.5 overflow-x-auto px-1 pb-1">
+        <span className="shrink-0 text-sm text-muted-foreground">
           {t.catalog.filterBySystem}
         </span>
         <button
@@ -190,98 +204,56 @@ export function CatalogLiveSearch({
           </CardContent>
         </Card>
       ) : results.length === 0 ? null : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.brandName}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.genericName}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.strength}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.dosageForm}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.manufacturer}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.catalog.useFor}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.catalog.retailPrice}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    <span className="sr-only">{t.catalog.add}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((entry) => (
-                  <tr key={entry.id} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/medicines/catalog/${entry.id}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {entry.brand_name}
-                      </Link>
-                      <span className="block text-xs text-muted-foreground">
-                        {systemLabel(entry.system)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">{entry.generic_name ?? "—"}</td>
-                    <td className="px-4 py-3">{entry.strength ?? "—"}</td>
-                    <td className="px-4 py-3">{entry.dosage_form ?? "—"}</td>
-                    <td className="px-4 py-3">{entry.manufacturer ?? "—"}</td>
-                    <td className="px-4 py-3">{formatUseFor(entry.use_for)}</td>
-                    <td className="px-4 py-3">
-                      {entry.retail_price === null
-                        ? "—"
-                        : formatBDT(entry.retail_price)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {entry.added ? (
-                          <Badge variant="secondary">{t.catalog.added}</Badge>
-                        ) : canManage ? (
-                          <form
-                            action={addCatalogMedicineFormAction.bind(
-                              null,
-                              entry.id,
-                            )}
-                          >
-                            <Button type="submit" size="sm">
-                              <Plus className="size-4" aria-hidden="true" />{" "}
-                              {t.catalog.add}
-                            </Button>
-                          </form>
-                        ) : null}
-                        <AddStockButton
-                          entry={entry}
-                          canAddStock={canAddStock}
-                          onAdded={() =>
-                            setResults((prev) =>
-                              prev.map((row) =>
-                                row.id === entry.id
-                                  ? { ...row, added: true }
-                                  : row,
-                              ),
-                            )
-                          }
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {results.map((entry) => (
+              <li key={entry.id}>
+                <CatalogMedicineRow
+                  href={`/medicines/catalog/${entry.id}`}
+                  brandName={entry.brand_name}
+                  strength={entry.strength}
+                  genericName={entry.generic_name}
+                  manufacturer={entry.manufacturer}
+                  dosageForm={entry.dosage_form}
+                  retailPrice={entry.retail_price}
+                  locale={locale}
+                  meta={`${systemLabel(entry.system)} · ${formatUseFor(entry.use_for)}`}
+                  actions={
+                    <>
+                      {entry.added ? (
+                        <Badge variant="secondary">{t.catalog.added}</Badge>
+                      ) : canManage ? (
+                        <form
+                          action={addCatalogMedicineFormAction.bind(
+                            null,
+                            entry.id,
+                          )}
+                        >
+                          <Button type="submit" size="sm">
+                            <Plus className="size-4" aria-hidden="true" />{" "}
+                            {t.catalog.add}
+                          </Button>
+                        </form>
+                      ) : null}
+                      <AddStockButton
+                        entry={entry}
+                        canAddStock={canAddStock}
+                        onAdded={() =>
+                          setResults((prev) =>
+                            prev.map((row) =>
+                              row.id === entry.id
+                                ? { ...row, added: true }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                    </>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
     </div>

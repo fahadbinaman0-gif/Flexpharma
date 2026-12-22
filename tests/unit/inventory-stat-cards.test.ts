@@ -14,6 +14,13 @@ const inventoryPage = readFileSync(
   path.resolve(__dirname, "../../src/app/(dashboard)/inventory/page.tsx"),
   "utf8",
 );
+const inventoryList = readFileSync(
+  path.resolve(
+    __dirname,
+    "../../src/components/inventory/inventory-batch-list.tsx",
+  ),
+  "utf8",
+);
 const dictionary = readFileSync(
   path.resolve(__dirname, "../../src/lib/i18n/dictionary.ts"),
   "utf8",
@@ -60,7 +67,8 @@ describe("Inventory status filter", () => {
     expect(inventoryPage).toContain("visibleBatches");
     expect(inventoryPage).toContain("t.inventory.showingFilter");
     expect(inventoryPage).toContain("t.inventory.showAllBatches");
-    expect(inventoryPage).toContain("t.inventory.noFilteredBatches");
+    // Empty-filter wording lives in the client batch list now.
+    expect(inventoryList).toContain("t.inventory.noFilteredBatches");
     // The summary cards are the same filter, one status each.
     expect(inventoryPage).toContain("href={`/inventory?status=${status}`}");
     expect(dictionary).toContain("showingFilter:");

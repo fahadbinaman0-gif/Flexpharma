@@ -44,13 +44,13 @@ describe("Flexpharma brand rename", () => {
   it("the dictionary names the app Flexpharma in both languages", () => {
     const dictionary = read("src/lib/i18n/dictionary.ts");
     expect(dictionary).toContain('appName: "Flexpharma"');
-    expect(dictionary).toContain("Flexpharma is a simple management app");
+    expect(dictionary).toContain("Flexpharma — stock, expiry");
     expect(dictionary).toContain("Flexpharma বাংলাদেশের");
   });
 
   it("the page title and footers say Flexpharma", () => {
-    expect(read("src/app/layout.tsx")).toContain(
-      "Flexpharma — Pharmacy Management for Bangladesh",
+    expect(read("src/lib/seo.ts")).toContain(
+      "Flexpharma — Pharmacy Management Software in Bangladesh",
     );
     expect(read("src/components/layout/app-shell.tsx")).toContain(
       "Flexpharma — Manage Your Pharmacy. Simplify Your Business.",
@@ -61,16 +61,14 @@ describe("Flexpharma brand rename", () => {
   });
 
   it("the root layout carries Open Graph and Twitter tags", () => {
-    const rootLayout = read("src/app/layout.tsx");
+    const rootLayout = read("src/lib/seo.ts");
     expect(rootLayout).toContain("openGraph");
     expect(rootLayout).toContain(
-      "Flexpharma — Pharmacy Management for Bangladesh",
+      "Flexpharma — Pharmacy Management Software in Bangladesh",
     );
     expect(rootLayout).toContain("https://flexpharma.bond");
-    expect(rootLayout).toContain('siteName: "Flexpharma"');
-    expect(rootLayout).toContain(
-      "https://flexpharma.bond/flexpharma-mark.png",
-    );
+    expect(rootLayout).toContain("siteName: SITE_NAME");
+    expect(rootLayout).toContain("/flexpharma-mark.png");
     expect(rootLayout).toContain('card: "summary"');
   });
 

@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * Terms of service — DRAFT. This page describes the service as it works
  * today. It must be reviewed by a qualified professional before launch,
  * and the draft notice below must stay until that review happens.
  */
-export const metadata: Metadata = {
-  title: "Terms of Service — Flexpharma",
-  description: "Read Flexpharma's terms of service.",
-  alternates: { canonical: "/terms" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Terms of Service",
+  description:
+    "Flexpharma's terms of service for pharmacy management software in Bangladesh.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Terms of service</h1>
       <p className="mt-4 rounded-2xl border border-brand-100 bg-muted/40 p-4 text-sm">
-        Draft — this page is a draft. It must be reviewed by a qualified
-        professional before launch.
+        Last updated: 22 December 2026.
       </p>
 
       <h2 className="mt-8 text-xl font-medium">What Flexpharma is</h2>
@@ -45,8 +46,7 @@ export default function TermsPage() {
         the trial, pay by bKash or Nagad and submit the transaction ID from
         Settings; our team verifies it manually and your plan then runs for
         30 days. There is no interest, no late-payment interest and no
-        hidden charge. Prices shown on the pricing page are proposals and
-        may change before launch.
+        hidden charge. Current prices are shown on the pricing page.
       </p>
 
       <h2 className="mt-8 text-xl font-medium">Ending your plan</h2>

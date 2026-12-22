@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Pill, Search } from "lucide-react";
+import { ChevronRight, FlaskConical, Loader2, Search, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -16,10 +16,7 @@ import {
   searchDirectoryGenericsAction,
   searchDirectorySuggestionsAction,
 } from "@/lib/server/directory-actions";
-import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
-import { formatBDT } from "@/lib/money";
-import { medicineDisplayName } from "@/lib/search";
-import { shortCompanyName } from "@/lib/medicine-labels";
+import { CatalogMedicineRow } from "@/components/directory/catalog-medicine-row";
 import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
 
 /**
@@ -33,7 +30,7 @@ import type { MedicineCatalogRow } from "@/lib/supabase/database.types";
  * newer results.
  */
 export function DirectorySearch() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<MedicineCatalogRow[]>([]);
@@ -192,14 +189,24 @@ export function DirectorySearch() {
             aria-label={t.directory.searchPlaceholder}
             aria-expanded={open}
             role="combobox"
-            className="pl-9"
+            className="h-11 pl-9 pr-9"
           />
+          {isSearching ? (
+            <Loader2
+              className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
+              aria-label={t.common.searching}
+            />
+          ) : query ? (
+            <button
+              type="button"
+              onClick={() => handleQueryChange("")}
+              aria-label={t.inventory.clearSearch}
+              className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
-        {isSearching ? (
-          <span className="shrink-0 self-center text-sm text-muted-foreground">
-            {t.common.searching}
-          </span>
-        ) : null}
       </div>
 
       {open && query.trim() !== "" ? (
@@ -211,50 +218,25 @@ export function DirectorySearch() {
               {t.directory.noSuggestions}
             </p>
           ) : (
-            <ul role="listbox" aria-label={t.directory.searchPlaceholder}>
-              {suggestions.map((entry, index) => {
-                const Icon = dosageFormIcon(entry.dosage_form);
-                return (
-                  <li key={entry.id}>
-                    <Link
-                      href={`/medicines/catalog/${entry.id}`}
-                      onClick={() => setOpen(false)}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      aria-selected={index === activeIndex}
-                      className={`flex items-center gap-3 px-4 py-2.5 text-sm ${
-                        index === activeIndex ? "bg-muted/70" : ""
-                      }`}
-                    >
-                      <Icon
-                        className="size-5 shrink-0 text-brand-700"
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">
-                          {medicineDisplayName(
-                            entry.brand_name,
-                            entry.strength,
-                          )}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {entry.generic_name ?? "—"}
-                          {entry.manufacturer
-                            ? ` · ${shortCompanyName(entry.manufacturer)}`
-                            : ""}
-                          {entry.dosage_form
-                            ? ` · ${entry.dosage_form}`
-                            : ""}
-                        </span>
-                      </span>
-                      {entry.retail_price !== null ? (
-                        <span className="shrink-0 text-xs font-medium">
-                          {formatBDT(entry.retail_price)}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                );
-              })}
+            <ul role="listbox" aria-label={t.directory.searchPlaceholder} className="divide-y">
+              {suggestions.map((entry, index) => (
+                <li key={entry.id}>
+                  <CatalogMedicineRow
+                    href={`/medicines/catalog/${entry.id}`}
+                    brandName={entry.brand_name}
+                    strength={entry.strength}
+                    genericName={entry.generic_name}
+                    manufacturer={entry.manufacturer}
+                    dosageForm={entry.dosage_form}
+                    retailPrice={entry.retail_price}
+                    locale={locale}
+                    active={index === activeIndex}
+                    ariaSelected={index === activeIndex}
+                    onClick={() => setOpen(false)}
+                    onMouseEnter={() => setActiveIndex(index)}
+                  />
+                </li>
+              ))}
               {generics.map((generic, gi) => {
                 const index = suggestions.length + gi;
                 return (
@@ -264,22 +246,31 @@ export function DirectorySearch() {
                       onClick={() => setOpen(false)}
                       onMouseEnter={() => setActiveIndex(index)}
                       aria-selected={index === activeIndex}
-                      className={`flex items-center gap-3 px-4 py-2.5 text-sm ${
+                      className={`flex min-h-[56px] items-center gap-2.5 px-3 py-2 text-sm ${
                         index === activeIndex ? "bg-muted/70" : ""
                       }`}
                     >
-                      <Pill
-                        className="size-5 shrink-0 text-brand-700"
-                        aria-hidden="true"
-                      />
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950">
+                        <FlaskConical
+                          className="size-5"
+                          aria-hidden="true"
+                        />
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">
+                        <span className="block truncate text-sm font-semibold">
+                          {generic}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
                           {t.directory.genericAllBrands.replace(
                             "{generic}",
                             generic,
                           )}
                         </span>
                       </span>
+                      <ChevronRight
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
                     </Link>
                   </li>
                 );

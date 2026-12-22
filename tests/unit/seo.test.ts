@@ -14,23 +14,30 @@ const read = (rel: string) =>
  */
 describe("Flexpharma SEO", () => {
   it("the root metadata points at flexpharma.bond", () => {
+    // Shared SEO identity lives in src/lib/seo.ts (owner 2026-12-22).
     const layout = read("src/app/layout.tsx");
-    expect(layout).toContain(
-      'metadataBase: new URL("https://flexpharma.bond")',
+    expect(layout).toContain("rootMetadata");
+    const seo = read("src/lib/seo.ts");
+    expect(seo).toContain('SITE_URL = "https://flexpharma.bond"');
+    expect(seo).toContain(
+      '"Flexpharma — Pharmacy Management Software in Bangladesh"',
     );
-    expect(layout).toContain('url: "https://flexpharma.bond"');
-    expect(layout).toContain('siteName: "Flexpharma"');
-    expect(layout).toContain("twitter: {");
+    expect(seo).toContain('"Flex Pharma"');
+    expect(seo).toContain("ওষুধের দোকান সফটওয়্যার");
+    expect(seo).toContain("twitter:");
+    expect(seo).toContain("NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION");
+    // No invented verification token in code.
+    expect(seo).not.toMatch(/google:\s*"/);
   });
 
   it("every public page has its own canonical URL", () => {
     const pages: [string, string][] = [
-      ["src/app/(public)/page.tsx", 'canonical: "/"'],
-      ["src/app/(public)/pricing/page.tsx", 'canonical: "/pricing"'],
-      ["src/app/(public)/faq/page.tsx", 'canonical: "/faq"'],
-      ["src/app/(public)/contact/page.tsx", 'canonical: "/contact"'],
-      ["src/app/(public)/privacy/page.tsx", 'canonical: "/privacy"'],
-      ["src/app/(public)/terms/page.tsx", 'canonical: "/terms"'],
+      ["src/app/(public)/page.tsx", 'path: "/"'],
+      ["src/app/(public)/pricing/page.tsx", 'path: "/pricing"'],
+      ["src/app/(public)/faq/page.tsx", 'path: "/faq"'],
+      ["src/app/(public)/contact/page.tsx", 'path: "/contact"'],
+      ["src/app/(public)/privacy/page.tsx", 'path: "/privacy"'],
+      ["src/app/(public)/terms/page.tsx", 'path: "/terms"'],
     ];
     for (const [file, canonical] of pages) {
       // Pricing uses generateMetadata so its description carries the
@@ -42,10 +49,10 @@ describe("Flexpharma SEO", () => {
     }
     // The sub-pages carry their own titles, not the landing's.
     expect(read("src/app/(public)/pricing/page.tsx")).toContain(
-      '"Pricing — Flexpharma"',
+      '"Pharmacy Software Pricing in Bangladesh"',
     );
     expect(read("src/app/(public)/faq/page.tsx")).toContain(
-      '"FAQ — Flexpharma"',
+      '"FAQ — Pharmacy Management Software"',
     );
   });
 
@@ -53,8 +60,18 @@ describe("Flexpharma SEO", () => {
     const landing = read("src/app/(public)/page.tsx");
     expect(landing).toContain('type="application/ld+json"');
     expect(landing).toContain('"@type": "SoftwareApplication"');
+    expect(landing).toContain('"@type": "Organization"');
+    expect(landing).toContain('"@type": "WebSite"');
+    expect(landing).toContain('"@type": "FAQPage"');
+    expect(read("src/app/(public)/faq/page.tsx")).toContain("FAQPage");
+    // H1 carries brand + keyword in both languages.
+    const dict = read("src/lib/i18n/dictionary.ts");
+    expect(dict).toContain(
+      'heroTitleStart: "Flexpharma — Pharmacy Management Software"',
+    );
+    expect(dict).toContain("ফার্মেসি ম্যানেজমেন্ট সফটওয়্যার");
     expect(landing).toContain('name: "Flexpharma"');
-    expect(landing).toContain('"https://flexpharma.bond"');
+    expect(landing).toContain("SITE_URL");
     // The offer price comes from PLANS, never hardcoded (the
     // landing test forbids literal prices in this file).
     expect(landing).toContain("Math.min(");
@@ -98,9 +115,9 @@ describe("Flexpharma SEO", () => {
     for (const page of ["", "/pricing", "/faq", "/contact", "/privacy", "/terms"]) {
       expect(sitemap).toContain(`"${page}"`);
     }
-    expect(sitemap).not.toContain("/dashboard");
-    expect(sitemap).not.toContain("/settings");
-    expect(sitemap).not.toContain("/admin");
+    expect(sitemap).not.toContain('"/dashboard"');
+    expect(sitemap).not.toContain('"/settings"');
+    expect(sitemap).not.toContain('"/admin"');
     // No made-up last-modified date.
     expect(sitemap).not.toContain("lastModified");
   });
@@ -109,5 +126,31 @@ describe("Flexpharma SEO", () => {
     const proxy = read("src/proxy.ts");
     expect(proxy).toContain('"/robots.txt"');
     expect(proxy).toContain('"/sitemap.xml"');
+  });
+});
+
+describe("Flexpharma SEO near terms", () => {
+  it("alternate names and misspellings are declared honestly", () => {
+    const seo = read("src/lib/seo.ts");
+    for (const term of [
+      '"Flex Pharma"',
+      '"FlexPharma BD"',
+      '"Flexpharma Bangladesh"',
+      '"flexfarma"',
+      '"pharmacy software BD"',
+      '"farmacy software"',
+      '"ফার্মেসি সফটওয়্যার"',
+      '"ওষুধের দোকানের সফটওয়্যার"',
+    ]) {
+      expect(seo).toContain(term);
+    }
+    const landing = read("src/app/(public)/page.tsx");
+    expect(landing).toContain("alternateName: SITE_ALTERNATE_NAMES");
+    const dict = read("src/lib/i18n/dictionary.ts");
+    expect(dict).toContain('faqQ0: "What is Flexpharma?"');
+    expect(dict).toContain('faqQ0: "Flexpharma কী?"');
+    expect(read("src/app/(public)/faq/page.tsx")).toContain(
+      '"What is Flexpharma?"',
+    );
   });
 });

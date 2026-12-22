@@ -49,15 +49,15 @@ export function KpiCard({
         href && "h-full transition-shadow hover:shadow-md",
       )}
     >
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <span className="min-w-0 text-sm font-medium text-muted-foreground">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-4 pb-1.5 sm:p-6 sm:pb-2">
+        <span className="min-w-0 text-xs font-medium leading-tight text-muted-foreground sm:text-sm">
           {label}
         </span>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-          <Icon className="size-4" />
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 sm:size-8">
+          <Icon className="size-3.5 sm:size-4" />
         </span>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
         <p
           className={cn(
             "font-bold tracking-tight tabular-nums",

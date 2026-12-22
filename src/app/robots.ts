@@ -36,10 +36,17 @@ export default function robots(): MetadataRoute.Robots {
           "/create-pharmacy",
           "/i",
           "/offline",
+          "/appointments",
+          "/prescriptions",
+          "/debtors",
+          "/stock-takes",
+          "/setup",
+          "/join",
           "/auth/",
         ],
       },
     ],
     sitemap: "https://flexpharma.bond/sitemap.xml",
+    host: "https://flexpharma.bond",
   };
 }

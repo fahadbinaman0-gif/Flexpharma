@@ -39,7 +39,7 @@ describe("landing stats on a phone (user, 2026-12-04)", () => {
 
   it("stat values shrink on small screens so ৳499.00 fits its card", () => {
     const page = read("app/(public)/page.tsx");
-    expect(page).toContain("text-2xl font-bold tracking-tight text-brand-700 sm:text-3xl");
+    expect(page).toContain("text-[1.35rem] font-bold tracking-tight text-brand-700 sm:text-3xl");
     expect(page).toContain("text-base font-semibold sm:text-lg");
   });
 });

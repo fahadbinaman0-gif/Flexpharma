@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
@@ -17,12 +18,12 @@ import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
  * visible text. Do not replace them with invented details; if they
  * change, the user says so.
  */
-export const metadata: Metadata = {
-  title: "Contact — Flexpharma",
+export const metadata: Metadata = pageMetadata({
+  title: "Contact Flexpharma",
   description:
-    "Contact Flexpharma — email, phone or WhatsApp — for questions about pharmacy management software in Bangladesh.",
-  alternates: { canonical: "/contact" },
-};
+    "Contact Flexpharma — email, phone or WhatsApp — about pharmacy management software for pharmacies in Bangladesh.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

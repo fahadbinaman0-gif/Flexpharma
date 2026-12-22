@@ -101,9 +101,9 @@ export default async function PurchaseDetailPage({
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">{t.purchases.status}</p>
             <p className="mt-1">
               <Badge
@@ -125,21 +125,21 @@ export default async function PurchaseDetailPage({
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">{t.purchases.total}</p>
-            <p className="mt-1 font-medium">{formatBDT(purchase.total)}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">{formatBDT(purchase.total)}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">{t.purchases.paid}</p>
-            <p className="mt-1 font-medium">{formatBDT(purchase.paid_amount)}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">{formatBDT(purchase.paid_amount)}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">{t.purchases.due}</p>
-            <p className="mt-1 font-medium">{formatBDT(due)}</p>
+            <p className={`mt-1 text-lg font-semibold tabular-nums ${due > 0 ? "text-red-700 dark:text-red-400" : ""}`}>{formatBDT(due)}</p>
             {totalReturned > 0 ? (
               <p className="text-xs text-muted-foreground">
                 {t.returns.refund} {formatBDT(totalReturned)}
@@ -152,9 +152,9 @@ export default async function PurchaseDetailPage({
       <h2 className="mb-3 text-base font-semibold">
         {t.purchases.invoiceSection}
       </h2>
-      <Card className="mb-6">
-        <CardContent className="pt-6">
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+      <Card className="mb-5">
+        <CardContent className="p-4">
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-xs text-muted-foreground">
                 {t.purchases.invoiceNo}
@@ -171,7 +171,7 @@ export default async function PurchaseDetailPage({
                   : "—"}
               </dd>
             </div>
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <dt className="text-xs text-muted-foreground">
                 {t.purchases.invoiceDifference}
               </dt>
@@ -195,8 +195,39 @@ export default async function PurchaseDetailPage({
       </Card>
 
       <h2 className="mb-3 text-base font-semibold">{t.purchases.items}</h2>
-      <Card>
-        <div className="overflow-x-auto">
+      <Card className="overflow-hidden">
+        {/* Phone rows (cost lines only when canViewCost, as in the table) */}
+        <div className="divide-y md:hidden">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex min-w-0 items-center gap-3 px-3.5 py-3"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">
+                  {medicineNames.get(item.medicine_id) ?? item.medicine_id}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {t.inventory.batchNo} {item.batch_no} ·{" "}
+                  {t.inventory.expiryDate} {formatDateBD(item.expiry_date)}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {t.sales.qty} {item.quantity} · {t.returns.returned}{" "}
+                  {item.quantity_returned ?? 0}
+                  {canViewCost
+                    ? ` · ${t.inventory.purchasePrice} ${formatBDT(item.purchase_price)}`
+                    : ""}
+                </p>
+              </div>
+              {canViewCost ? (
+                <p className="shrink-0 text-sm font-semibold tabular-nums">
+                  {formatBDT(item.line_total)}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b text-muted-foreground">
@@ -258,11 +289,11 @@ export default async function PurchaseDetailPage({
 
       {purchase.status === "confirmed" && canManage ? (
         <>
-          <h2 className="mb-3 mt-8 text-base font-semibold">
+          <h2 className="mb-3 mt-6 text-base font-semibold">
             {t.returns.returnItems}
           </h2>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="p-4">
               {hasReturnable ? (
                 <PurchaseReturnForm
                   purchaseId={purchase.id}
@@ -287,11 +318,36 @@ export default async function PurchaseDetailPage({
 
       {returns.length > 0 ? (
         <>
-          <h2 className="mb-3 mt-8 text-base font-semibold">
+          <h2 className="mb-3 mt-6 text-base font-semibold">
             {t.returns.returnHistory}
           </h2>
-          <Card>
-            <div className="overflow-x-auto">
+          <Card className="overflow-hidden">
+            <div className="divide-y md:hidden">
+              {returns.map((ret) => (
+                <div
+                  key={ret.id}
+                  className="flex min-w-0 items-center gap-3 px-3.5 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">
+                      {ret.purchase_return_items
+                        .map(
+                          (ri) =>
+                            `${medicineNames.get(ri.medicine_id) ?? ri.medicine_id} × ${ri.quantity}`,
+                        )
+                        .join(", ")}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {t.returns.returnedOn} {formatDateBD(ret.created_at)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums">
+                    {formatBDT(ret.refund_amount)}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b text-muted-foreground">
@@ -351,23 +407,53 @@ export default async function PurchaseDetailPage({
             className="mt-3"
             action={confirmPurchaseFormAction.bind(null, purchase.id)}
           >
-            <Button type="submit">{t.purchases.confirmPurchase}</Button>
+            <Button type="submit" className="h-11 w-full sm:w-auto">{t.purchases.confirmPurchase}</Button>
           </form>
         </div>
       ) : null}
 
       {purchase.status === "confirmed" ? (
         <>
-          <h2 className="mb-3 mt-8 text-base font-semibold">{t.purchases.payments}</h2>
+          <h2 className="mb-3 mt-6 text-base font-semibold">{t.purchases.payments}</h2>
           {payments.length === 0 ? (
             <Card>
-              <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+              <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
                 {t.purchases.noPayments}
               </CardContent>
             </Card>
           ) : (
-            <Card>
-              <div className="overflow-x-auto">
+            <Card className="overflow-hidden">
+              <div className="divide-y md:hidden">
+                {payments.map((payment) => (
+                  <div
+                    key={payment.id}
+                    className="flex min-w-0 items-center gap-3 px-3.5 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">
+                        {
+                          t.purchases[
+                            payment.method as
+                              | "cash"
+                              | "bkash"
+                              | "nagad"
+                              | "card"
+                              | "other"
+                          ]
+                        }
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {formatDateBD(payment.created_at)}
+                        {payment.note ? ` · ${payment.note}` : ""}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-semibold tabular-nums">
+                      {formatBDT(payment.amount)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b text-muted-foreground">
@@ -416,7 +502,7 @@ export default async function PurchaseDetailPage({
           )}
           {canManage ? (
             <Card className="mt-4">
-              <CardContent className="pt-6">
+              <CardContent className="p-4">
                 <PurchasePaymentForm purchaseId={purchase.id} />
               </CardContent>
             </Card>
@@ -428,7 +514,7 @@ export default async function PurchaseDetailPage({
                 className="mt-3"
                 action={reversePurchaseFormAction.bind(null, purchase.id)}
               >
-                <Button type="submit" variant="destructive">
+                <Button type="submit" variant="destructive" className="h-11 w-full sm:w-auto">
                   {t.purchases.reversePurchase}
                 </Button>
               </form>

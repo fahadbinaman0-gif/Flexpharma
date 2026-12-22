@@ -70,7 +70,7 @@ export default async function SaleDetailPage({
         title={`${t.sales.saleTitle} ${sale.invoice_no}`}
         description={formatDateTimeBD(sale.created_at)}
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant={sale.status === "returned" ? "destructive" : "default"}
             >
@@ -82,7 +82,7 @@ export default async function SaleDetailPage({
                 <Printer className="size-4" aria-hidden="true" /> {t.sales.invoice}
               </Link>
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -105,11 +105,11 @@ export default async function SaleDetailPage({
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">{t.sales.customer}</p>
-            <p className="mt-1 font-medium">
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-xs text-muted-foreground">{t.sales.customer}</p>
+            <p className="mt-1 break-words font-medium">
               {sale.customer_id ? (
                 <Link
                   href={`/customers/${sale.customer_id}`}
@@ -122,13 +122,13 @@ export default async function SaleDetailPage({
               )}
             </p>
             {sale.customer_phone ? (
-              <p className="text-sm text-muted-foreground">{sale.customer_phone}</p>
+              <p className="break-words text-sm text-muted-foreground">{sale.customer_phone}</p>
             ) : null}
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">{t.sales.payment}</p>
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-xs text-muted-foreground">{t.sales.payment}</p>
             <p className="mt-1 font-medium">
               {
                 t.purchases[
@@ -145,16 +145,16 @@ export default async function SaleDetailPage({
               {t.sales.paid} {formatBDT(sale.paid_amount)}
             </p>
             {sale.status === "completed" && due > 0 ? (
-              <p className="text-sm font-medium text-muted-foreground">
+              <p className="text-sm font-semibold tabular-nums text-destructive">
                 {t.customers.due} {formatBDT(due)}
               </p>
             ) : null}
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">{t.sales.total}</p>
-            <p className="mt-1 text-2xl font-bold">{formatBDT(sale.total)}</p>
+        <Card className="col-span-2 sm:col-span-1">
+          <CardContent className="p-3.5 sm:p-5">
+            <p className="text-xs text-muted-foreground">{t.sales.total}</p>
+            <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{formatBDT(sale.total)}</p>
             <p className="text-sm text-muted-foreground">
               {t.pos.subtotal} {formatBDT(sale.subtotal)} · {t.pos.discountLine}{" "}
               {formatBDT(sale.discount)}
@@ -169,28 +169,73 @@ export default async function SaleDetailPage({
         </Card>
       </div>
 
-      <h2 className="mb-3 mt-8 text-base font-semibold">{t.sales.items}</h2>
-      <Card>
-        <div className="overflow-x-auto">
+      <h2 className="mb-2.5 mt-6 text-base font-semibold">{t.sales.items}</h2>
+      <Card className="overflow-hidden">
+        {/* Phone: compact rows instead of a wide table. */}
+        <ul className="divide-y md:hidden">
+          {sale.sale_items.map((item) => (
+            <li key={item.id} className="flex items-start gap-2 px-3.5 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium leading-snug">
+                  {medicineDisplayName(
+                    item.medicines.brand_name,
+                    item.medicines.strength,
+                  )}
+                </p>
+                {item.medicines.generic_name ? (
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {item.medicines.generic_name}
+                  </p>
+                ) : null}
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {t.inventory.batchNo} {item.batch_no} · {t.sales.qty}{" "}
+                  {item.quantity}
+                  {(item.quantity_returned ?? 0) > 0
+                    ? ` · ${t.returns.returned} ${item.quantity_returned}`
+                    : ""}{" "}
+                  · {formatBDT(item.unit_price)}
+                </p>
+                {belowCostByItem.get(item.id) ? (
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1">
+                    <Badge variant="destructive">{t.sales.belowCost}</Badge>
+                    <span className="text-xs font-medium text-red-700 dark:text-red-400">
+                      {t.sales.belowCostDetail.replace(
+                        "{cost}",
+                        formatBDT(
+                          belowCostByItem.get(item.id)?.purchasePrice ?? 0,
+                        ),
+                      )}
+                    </span>
+                  </span>
+                ) : null}
+              </div>
+              <p className="shrink-0 font-semibold tabular-nums">
+                {formatBDT(item.line_total)}
+              </p>
+            </li>
+          ))}
+        </ul>
+        {/* Desktop: the full table. */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b text-muted-foreground">
-                <th scope="col" className="px-4 py-3 font-medium">
+              <tr className="border-b bg-muted/40 text-muted-foreground">
+                <th scope="col" className="px-4 py-2.5 font-medium">
                   {t.inventory.medicine}
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium">
+                <th scope="col" className="px-4 py-2.5 font-medium">
                   {t.inventory.batchNo}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">
                   {t.sales.qty}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">
                   {t.returns.returned}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">
                   {t.sales.unitPrice}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">
                   {t.sales.lineTotal}
                 </th>
               </tr>
@@ -198,7 +243,7 @@ export default async function SaleDetailPage({
             <tbody>
               {sale.sale_items.map((item) => (
                 <tr key={item.id} className="border-b last:border-0">
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-2.5">
                     <span className="font-medium">
                       {medicineDisplayName(
                         item.medicines.brand_name,
@@ -226,13 +271,13 @@ export default async function SaleDetailPage({
                       </span>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3">{item.batch_no}</td>
-                  <td className="px-4 py-3 text-right">{item.quantity}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-2.5">{item.batch_no}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{item.quantity}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">
                     {item.quantity_returned ?? 0}
                   </td>
-                  <td className="px-4 py-3 text-right">{formatBDT(item.unit_price)}</td>
-                  <td className="px-4 py-3 text-right">{formatBDT(item.line_total)}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{formatBDT(item.unit_price)}</td>
+                  <td className="px-4 py-2.5 text-right font-medium tabular-nums">{formatBDT(item.line_total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -242,11 +287,11 @@ export default async function SaleDetailPage({
 
       {sale.status === "completed" && canSell ? (
         <>
-          <h2 className="mb-3 mt-8 text-base font-semibold">
+          <h2 className="mb-2.5 mt-6 text-base font-semibold">
             {t.returns.returnItems}
           </h2>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="p-3.5 sm:p-5">
               {hasReturnable ? (
                 <SaleReturnForm saleId={sale.id} items={sale.sale_items} />
               ) : (
@@ -261,24 +306,49 @@ export default async function SaleDetailPage({
 
       {returns.length > 0 ? (
         <>
-          <h2 className="mb-3 mt-8 text-base font-semibold">
+          <h2 className="mb-2.5 mt-6 text-base font-semibold">
             {t.returns.returnHistory}
           </h2>
-          <Card>
-            <div className="overflow-x-auto">
+          <Card className="overflow-hidden">
+            <ul className="divide-y md:hidden">
+              {returns.map((ret) => (
+                <li key={ret.id} className="flex items-start gap-2 px-3.5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm leading-snug">
+                      {ret.sale_return_items
+                        .map(
+                          (ri) =>
+                            `${medicineDisplayName(ri.medicines.brand_name, ri.medicines.strength)} × ${ri.quantity}`,
+                        )
+                        .join(", ")}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {formatDateBD(ret.created_at)} ·{" "}
+                      {ret.condition === "good"
+                        ? t.returns.conditions.good
+                        : t.returns.conditions.damaged}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-semibold tabular-nums">
+                    {formatBDT(ret.refund_amount)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b text-muted-foreground">
-                    <th scope="col" className="px-4 py-3 font-medium">
+                  <tr className="border-b bg-muted/40 text-muted-foreground">
+                    <th scope="col" className="px-4 py-2.5 font-medium">
                       {t.returns.returnedOn}
                     </th>
-                    <th scope="col" className="px-4 py-3 font-medium">
+                    <th scope="col" className="px-4 py-2.5 font-medium">
                       {t.returns.condition}
                     </th>
-                    <th scope="col" className="px-4 py-3 font-medium">
+                    <th scope="col" className="px-4 py-2.5 font-medium">
                       {t.returns.item}
                     </th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                    <th scope="col" className="px-4 py-2.5 text-right font-medium">
                       {t.returns.refund}
                     </th>
                   </tr>
@@ -286,15 +356,15 @@ export default async function SaleDetailPage({
                 <tbody>
                   {returns.map((ret) => (
                     <tr key={ret.id} className="border-b last:border-0">
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-2.5">
                         {formatDateBD(ret.created_at)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5">
                         {ret.condition === "good"
                           ? t.returns.conditions.good
                           : t.returns.conditions.damaged}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2.5">
                         {ret.sale_return_items
                           .map(
                             (ri) =>
@@ -302,7 +372,7 @@ export default async function SaleDetailPage({
                           )
                           .join(", ")}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-2.5 text-right font-medium tabular-nums">
                         {formatBDT(ret.refund_amount)}
                       </td>
                     </tr>
@@ -314,32 +384,60 @@ export default async function SaleDetailPage({
         </>
       ) : null}
 
-      <h2 className="mb-3 mt-8 text-base font-semibold">{t.sales.payments}</h2>
+      <h2 className="mb-2.5 mt-6 text-base font-semibold">{t.sales.payments}</h2>
       {payments.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground sm:p-5">
             {t.sales.noPayments}
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
+        <Card className="overflow-hidden">
+          <ul className="divide-y md:hidden">
+            {payments.map((payment) => (
+              <li key={payment.id} className="flex items-start gap-2 px-3.5 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium capitalize">
+                    {payment.direction === "in" ? t.sales.directionIn : t.sales.directionOut} ·{" "}
+                    {
+                      t.purchases[
+                        payment.method as
+                          | "cash"
+                          | "bkash"
+                          | "nagad"
+                          | "card"
+                          | "other"
+                      ]
+                    }
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {formatDateBD(payment.created_at)}
+                    {payment.note ? ` · ${payment.note}` : ""}
+                  </p>
+                </div>
+                <p className="shrink-0 font-semibold tabular-nums">
+                  {formatBDT(payment.amount)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
+                <tr className="border-b bg-muted/40 text-muted-foreground">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     {t.sales.date}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     {t.sales.direction}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     {t.sales.method}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
                     {t.sales.note}
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
                     {t.sales.amount}
                   </th>
                 </tr>
@@ -347,9 +445,9 @@ export default async function SaleDetailPage({
               <tbody>
                 {payments.map((payment) => (
                   <tr key={payment.id} className="border-b last:border-0">
-                    <td className="px-4 py-3">{formatDateBD(payment.created_at)}</td>
-                    <td className="px-4 py-3 capitalize">{payment.direction}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-2.5">{formatDateBD(payment.created_at)}</td>
+                    <td className="px-4 py-2.5">{payment.direction === "in" ? t.sales.directionIn : t.sales.directionOut}</td>
+                    <td className="px-4 py-2.5">
                       {
                         t.purchases[
                           payment.method as
@@ -361,8 +459,8 @@ export default async function SaleDetailPage({
                         ]
                       }
                     </td>
-                    <td className="px-4 py-3">{payment.note ?? "—"}</td>
-                    <td className="px-4 py-3 text-right">{formatBDT(payment.amount)}</td>
+                    <td className="px-4 py-2.5">{payment.note ?? "—"}</td>
+                    <td className="px-4 py-2.5 text-right font-medium tabular-nums">{formatBDT(payment.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -373,11 +471,11 @@ export default async function SaleDetailPage({
 
       {sale.status === "completed" && sale.customer_id && due > 0 && canSell ? (
         <>
-          <h2 className="mb-3 mt-8 text-base font-semibold">
+          <h2 className="mb-2.5 mt-6 text-base font-semibold">
             {t.customers.recordDuePayment}
           </h2>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="p-3.5 sm:p-5">
               <DuePaymentForm saleId={sale.id} due={due} />
             </CardContent>
           </Card>
@@ -397,6 +495,29 @@ export default async function SaleDetailPage({
           </form>
         </div>
       ) : null}
+
+      {/* Sticky total + invoice bar: reachable anywhere on a long sale. */}
+      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mt-6 flex items-center justify-between gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur print:hidden">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">{t.sales.total}</p>
+          <p className="truncate text-lg font-bold tabular-nums">
+            {formatBDT(sale.total)}
+          </p>
+        </div>
+        {sale.status === "completed" && due > 0 ? (
+          <div className="min-w-0 text-right">
+            <p className="text-xs text-muted-foreground">{t.customers.due}</p>
+            <p className="truncate font-semibold tabular-nums text-destructive">
+              {formatBDT(due)}
+            </p>
+          </div>
+        ) : null}
+        <Button asChild className="shrink-0">
+          <Link href={`/sales/${sale.id}/invoice`}>
+            <Printer className="size-4" aria-hidden="true" /> {t.sales.invoice}
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

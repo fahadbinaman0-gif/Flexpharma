@@ -101,10 +101,9 @@ describe("Phase 15 migration 0023 (static checks only — not a live-DB test)", 
       ),
       "utf8",
     );
-    expect(liveSearch).toContain("t.catalog.retailPrice");
+    expect(liveSearch).toContain("retailPrice={entry.retail_price}");
     expect(liveSearch).toContain("t.catalog.added");
     expect(liveSearch).toContain("addCatalogMedicineFormAction.bind(");
-    expect(liveSearch).toContain("formatBDT(entry.retail_price)");
   });
 
   it("the medicines page links to the catalog", () => {
@@ -153,8 +152,8 @@ describe("Catalog display polish (2026-12-01) — migration 0026 + pages", () =>
       "utf8",
     );
     expect(liveSearch).toContain("t.catalog.filterBySystem");
-    expect(liveSearch).toContain("t.catalog.useFor");
-    expect(liveSearch).toContain('href={`/medicines/catalog/${entry.id}`}');
+    expect(liveSearch).toContain("formatUseFor(entry.use_for)");
+    expect(liveSearch).toContain("href={`/medicines/catalog/${entry.id}`}");
   });
 
   it("searchCatalog accepts an optional system filter", () => {

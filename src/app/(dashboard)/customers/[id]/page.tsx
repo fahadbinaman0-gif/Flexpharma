@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
@@ -60,7 +62,7 @@ export default async function CustomerDetailPage({
         title={customer.name}
         description={customer.address ?? undefined}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {canManage ? (
               <>
                 <Button variant="secondary" asChild>
@@ -86,45 +88,53 @@ export default async function CustomerDetailPage({
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-3.5 sm:p-5">
             <p className="text-xs text-muted-foreground">{t.customers.phone}</p>
-            <p className="mt-1 font-medium">{customer.phone ?? "—"}</p>
+            <p className="mt-1 break-words font-medium">{customer.phone ?? "—"}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-3.5 sm:p-5">
             <p className="text-xs text-muted-foreground">{t.customers.notes}</p>
-            <p className="mt-1 font-medium">{customer.notes ?? "—"}</p>
+            <p className="mt-1 break-words font-medium">{customer.notes ?? "—"}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-3.5 sm:p-5">
             <p className="text-xs text-muted-foreground">{t.customers.totalSpent}</p>
-            <p className="mt-1 font-medium">{formatBDT(totalSpent)}</p>
+            <p className="mt-1 font-semibold tabular-nums">{formatBDT(totalSpent)}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="p-3.5 sm:p-5">
             <p className="text-xs text-muted-foreground">{t.customers.due}</p>
-            <p className="mt-1 font-medium">{formatBDT(balances[customer.id] ?? 0)}</p>
+            <p
+              className={
+                (balances[customer.id] ?? 0) > 0
+                  ? "mt-1 font-semibold tabular-nums text-destructive"
+                  : "mt-1 font-semibold tabular-nums"
+              }
+            >
+              {formatBDT(balances[customer.id] ?? 0)}
+            </p>
           </CardContent>
         </Card>
       </div>
 
-      <h2 className="mb-3 text-base font-semibold">{t.customers.openDues}</h2>
+      <h2 className="mb-2.5 text-base font-semibold">{t.customers.openDues}</h2>
       {openSales.length === 0 ? (
-        <Card className="mb-6">
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <Card className="mb-5">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground sm:p-5">
             {t.customers.noOpenDues}
           </CardContent>
         </Card>
       ) : (
-        <div className="mb-6 space-y-4">
+        <div className="mb-5 space-y-2.5">
           {openSales.map((sale) => (
             <Card key={sale.id}>
-              <CardContent className="space-y-4 pt-6">
+              <CardContent className="space-y-3 p-3.5 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-medium">
                     <Link
@@ -138,8 +148,13 @@ export default async function CustomerDetailPage({
                       {formatBDT(sale.total)}
                     </span>
                   </p>
-                  <p className="text-sm">
-                    {t.customers.due} {formatBDT(dues.get(sale.id) ?? 0)}
+                  <p className="shrink-0 text-right">
+                    <span className="block font-semibold tabular-nums text-destructive">
+                      {formatBDT(dues.get(sale.id) ?? 0)}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {t.customers.due}
+                    </span>
                   </p>
                 </div>
                 {canSell ? (
@@ -151,51 +166,109 @@ export default async function CustomerDetailPage({
         </div>
       )}
 
-      <h2 className="mb-3 text-base font-semibold">{t.customers.salesHistory}</h2>
+      <h2 className="mb-2.5 text-base font-semibold">{t.customers.salesHistory}</h2>
       {sales.length === 0 ? (
-        <Card className="mb-6">
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <Card className="mb-5">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground sm:p-5">
             {t.customers.noSales}
           </CardContent>
         </Card>
       ) : (
-        <Card className="mb-6">
-          <div className="overflow-x-auto">
+        <Card className="mb-5 overflow-hidden">
+          {/* Phone: compact rows, whole row tappable. */}
+          <ul className="divide-y md:hidden">
+            {sales.map((sale) => (
+              <li key={sale.id}>
+                <Link
+                  href={`/sales/${sale.id}`}
+                  className="flex items-center gap-2 px-3.5 py-3 transition-colors hover:bg-brand-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-brand-50 dark:hover:bg-brand-950/40"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-semibold text-brand-700 dark:text-brand-300">
+                        {sale.invoice_no}
+                      </span>
+                      <Badge
+                        variant={
+                          sale.status === "returned" ? "destructive" : "default"
+                        }
+                      >
+                        {sale.status === "returned"
+                          ? t.sales.returned
+                          : t.sales.completed}
+                      </Badge>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {formatDateBD(sale.created_at)} · {t.sales.paid}{" "}
+                      {formatBDT(sale.paid_amount)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block font-semibold tabular-nums">
+                      {formatBDT(sale.total)}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {t.sales.total}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {/* Desktop: the full table. */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Invoice
+                <tr className="border-b bg-muted/40 text-muted-foreground">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    {t.sales.invoice}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Date
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    {t.sales.date}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Status
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    {t.sales.status}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium text-right">
-                    Total
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    {t.sales.total}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium text-right">
-                    Paid
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    {t.sales.paid}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {sales.map((sale) => (
-                  <tr key={sale.id} className="border-b last:border-0">
-                    <td className="px-4 py-3">
+                  <tr
+                    key={sale.id}
+                    className="border-b transition-colors last:border-0 hover:bg-brand-50/60 dark:hover:bg-brand-950/40"
+                  >
+                    <td className="px-4 py-2.5">
                       <Link
                         href={`/sales/${sale.id}`}
-                        className="font-medium text-brand-700 hover:underline"
+                        className="font-medium text-brand-700 hover:underline dark:text-brand-300"
                       >
                         {sale.invoice_no}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">{formatDateBD(sale.created_at)}</td>
-                    <td className="px-4 py-3">{sale.status}</td>
-                    <td className="px-4 py-3 text-right">{formatBDT(sale.total)}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-2.5">{formatDateBD(sale.created_at)}</td>
+                    <td className="px-4 py-2.5">
+                      <Badge
+                        variant={
+                          sale.status === "returned" ? "destructive" : "default"
+                        }
+                      >
+                        {sale.status === "returned"
+                          ? t.sales.returned
+                          : t.sales.completed}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-medium tabular-nums">{formatBDT(sale.total)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
                       {formatBDT(sale.paid_amount)}
                     </td>
                   </tr>
@@ -206,45 +279,65 @@ export default async function CustomerDetailPage({
         </Card>
       )}
 
-      <h2 className="mb-3 text-base font-semibold">{t.customers.paymentsHistory}</h2>
+      <h2 className="mb-2.5 text-base font-semibold">{t.customers.paymentsHistory}</h2>
       {payments.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground sm:p-5">
             {t.customers.noPayments}
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
+        <Card className="overflow-hidden">
+          <ul className="divide-y md:hidden">
+            {payments.map((payment) => (
+              <li key={payment.id} className="flex items-start gap-2 px-3.5 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">
+                    {invoiceBySale.get(payment.reference_id) ?? "—"}
+                    {" · "}
+                    {payment.direction === "out" ? "− " : ""}
+                    {t.purchases[payment.method as "cash" | "bkash" | "nagad" | "card" | "other"]}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {formatDateTimeBD(payment.created_at)}
+                  </p>
+                </div>
+                <p className="shrink-0 font-semibold tabular-nums">
+                  {formatBDT(payment.amount)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Date
+                <tr className="border-b bg-muted/40 text-muted-foreground">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    {t.sales.date}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Invoice
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    {t.sales.invoice}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Method
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    {t.sales.method}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium text-right">
-                    Amount
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    {t.sales.amount}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {payments.map((payment) => (
                   <tr key={payment.id} className="border-b last:border-0">
-                    <td className="px-4 py-3">{formatDateTimeBD(payment.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-2.5">{formatDateTimeBD(payment.created_at)}</td>
+                    <td className="px-4 py-2.5">
                       {invoiceBySale.get(payment.reference_id) ?? "—"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2.5">
                       {payment.direction === "out" ? "− " : ""}
                       {t.purchases[payment.method as "cash" | "bkash" | "nagad" | "card" | "other"]}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-2.5 text-right font-medium tabular-nums">
                       {formatBDT(payment.amount)}
                     </td>
                   </tr>

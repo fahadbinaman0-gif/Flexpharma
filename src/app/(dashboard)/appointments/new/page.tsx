@@ -26,7 +26,7 @@ export default async function NewAppointmentPage() {
         }
       />
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="p-4 sm:p-5">
           <AppointmentForm />
         </CardContent>
       </Card>

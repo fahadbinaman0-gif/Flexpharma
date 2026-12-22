@@ -18,8 +18,9 @@ import {
 } from "@/lib/server/directory";
 import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
 import { canPerformForOrg } from "@/lib/server/module-access";
-import { getServerDictionary } from "@/lib/i18n/server";
-import { formatBDT } from "@/lib/money";
+import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
+import { CatalogMedicineRow } from "@/components/directory/catalog-medicine-row";
+import { shortCompanyName } from "@/lib/medicine-labels";
 
 /**
  * Brand page (MedEx "brand detail"): every strength and form of one
@@ -63,6 +64,7 @@ export default async function DirectoryBrandPage({
       )
     : false;
   const t = await getServerDictionary();
+  const locale = await getServerLocale();
   const systemLabel =
     first.system === "allopathic"
       ? t.catalog.systemAllopathic
@@ -106,7 +108,7 @@ export default async function DirectoryBrandPage({
             href={`/directory/companies/${encodeURIComponent(name)}`}
             className="rounded-full border border-brand-200 bg-white px-3 py-1 text-sm text-brand-700 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950"
           >
-            {name}
+            {shortCompanyName(name) ?? name}
           </Link>
         ))}
       </div>
@@ -119,77 +121,49 @@ export default async function DirectoryBrandPage({
         )}
         )
       </h2>
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                <th scope="col" className="px-4 py-3 font-medium">
-                  {t.inventory.strength}
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  {t.inventory.dosageForm}
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  {t.inventory.manufacturer}
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  {t.catalog.retailPrice}
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  <span className="sr-only">{t.catalog.add}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {variants.map((entry) => {
-                const added = catalogAlreadyAdded(entry, keys);
-                return (
-                  <tr key={entry.id} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/medicines/catalog/${entry.id}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {entry.strength ?? "—"}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">{entry.dosage_form ?? "—"}</td>
-                    <td className="px-4 py-3">{entry.manufacturer ?? "—"}</td>
-                    <td className="px-4 py-3">
-                      {entry.retail_price === null
-                        ? "—"
-                        : formatBDT(entry.retail_price)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {added ? (
-                          <Badge variant="secondary">{t.catalog.added}</Badge>
-                        ) : canManage ? (
-                          <form
-                            action={addCatalogMedicineFormAction.bind(
-                              null,
-                              entry.id,
-                            )}
-                          >
-                            <Button type="submit" size="sm">
-                              <Plus className="size-4" aria-hidden="true" />{" "}
-                              {t.catalog.add}
-                            </Button>
-                          </form>
-                        ) : null}
-                        <AddStockButton
-                          entry={entry}
-                          canAddStock={canAddStock}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <Card className="overflow-hidden">
+        <ul className="divide-y">
+          {variants.map((entry) => {
+            const added = catalogAlreadyAdded(entry, keys);
+            return (
+              <li key={entry.id}>
+                <CatalogMedicineRow
+                  href={`/medicines/catalog/${entry.id}`}
+                  brandName={entry.brand_name}
+                  strength={entry.strength}
+                  genericName={entry.generic_name}
+                  manufacturer={entry.manufacturer}
+                  dosageForm={entry.dosage_form}
+                  retailPrice={entry.retail_price}
+                  locale={locale}
+                  actions={
+                    <>
+                      {added ? (
+                        <Badge variant="secondary">{t.catalog.added}</Badge>
+                      ) : canManage ? (
+                        <form
+                          action={addCatalogMedicineFormAction.bind(
+                            null,
+                            entry.id,
+                          )}
+                        >
+                          <Button type="submit" size="sm">
+                            <Plus className="size-4" aria-hidden="true" />{" "}
+                            {t.catalog.add}
+                          </Button>
+                        </form>
+                      ) : null}
+                      <AddStockButton
+                        entry={entry}
+                        canAddStock={canAddStock}
+                      />
+                    </>
+                  }
+                />
+              </li>
+            );
+          })}
+        </ul>
       </Card>
 
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">

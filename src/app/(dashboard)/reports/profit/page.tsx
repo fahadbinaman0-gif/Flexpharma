@@ -60,17 +60,17 @@ export default async function ProfitReportPage({
         branches={branches}
       />
       <Card className="mb-4">
-        <CardContent className="pt-6">
+        <CardContent className="p-3.5 sm:p-4">
           <dl className="space-y-2 text-sm">
             {rows.map((row) => (
               <div
                 key={row.label}
-                className={`flex justify-between border-b pb-2 last:border-0 last:pb-0 ${
+                className={`flex min-w-0 items-baseline justify-between gap-3 border-b pb-2 last:border-0 last:pb-0 ${
                   row.strong ? "font-semibold" : ""
                 }`}
               >
-                <dt>{row.label}</dt>
-                <dd>
+                <dt className="min-w-0 break-words">{row.label}</dt>
+                <dd className="shrink-0 tabular-nums">
                   {row.value < 0 ? "− " : ""}
                   {formatBDT(Math.abs(row.value))}
                 </dd>
@@ -83,8 +83,8 @@ export default async function ProfitReportPage({
         </CardContent>
       </Card>
       <Card>
-        <CardContent className="pt-6">
-          <p className="mb-3 text-sm font-medium">
+        <CardContent className="p-3.5 sm:p-4">
+          <p className="mb-2 text-[15px] font-semibold">
             {t.reports.expensesByCategory}
           </p>
           {byCategory.length === 0 ? (
@@ -92,18 +92,24 @@ export default async function ProfitReportPage({
               {t.reports.noExpensesPeriod}
             </p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="divide-y text-sm">
               {byCategory.map((row) => (
-                <li key={row.category} className="flex justify-between">
-                  <span>
+                <li
+                  key={row.category}
+                  className="flex min-w-0 items-baseline justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <span className="min-w-0 break-words">
                     {
                       t.expenses.categories[
                         row.category as keyof typeof t.expenses.categories
                       ]
                     }
                   </span>
-                  <span>
-                    {formatBDT(row.total)} ({row.expense_count})
+                  <span className="shrink-0 tabular-nums">
+                    {formatBDT(row.total)}{" "}
+                    <span className="text-muted-foreground">
+                      ({row.expense_count})
+                    </span>
                   </span>
                 </li>
               ))}

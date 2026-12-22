@@ -130,7 +130,7 @@ export function PrescriptionForm() {
     input: React.ReactNode,
     hint?: string,
   ) => (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {input}
       {hint ? (
@@ -147,7 +147,7 @@ export function PrescriptionForm() {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3.5"
       noValidate
     >
       {error ? (
@@ -160,7 +160,7 @@ export function PrescriptionForm() {
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <Label htmlFor="photo">{p.photo}</Label>
         <input
           ref={fileInputRef}
@@ -178,11 +178,12 @@ export function PrescriptionForm() {
             <img
               src={previewUrl}
               alt={p.photo}
-              className="max-h-64 w-auto max-w-full rounded-xl border object-contain"
+              className="max-h-72 w-full rounded-xl border bg-muted/30 object-contain"
             />
             <Button
               type="button"
               variant="secondary"
+              className="w-full sm:w-auto"
               onClick={() => fileInputRef.current?.click()}
             >
               <Camera className="size-4" aria-hidden="true" /> {p.photoChange}
@@ -192,7 +193,7 @@ export function PrescriptionForm() {
           <Button
             type="button"
             variant="secondary"
-            className="w-full sm:w-auto"
+            className="h-24 w-full border-dashed [&_svg]:size-6"
             onClick={() => fileInputRef.current?.click()}
           >
             <Camera className="size-4" aria-hidden="true" /> {p.photoChoose}
@@ -213,6 +214,7 @@ export function PrescriptionForm() {
           {...register("patientName")}
         />,
       )}
+      <div className="grid gap-3.5 sm:grid-cols-2">
       {field(
         "patientPhone",
         p.patientPhone,
@@ -235,6 +237,8 @@ export function PrescriptionForm() {
           {...register("doctorName")}
         />,
       )}
+      </div>
+      <div className="grid gap-3.5 sm:grid-cols-2">
       {field(
         "refillDays",
         p.refillDays,
@@ -257,9 +261,12 @@ export function PrescriptionForm() {
         <Input id="note" className="min-w-0" {...register("note")} />,
       )}
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
-        {isPending ? "…" : p.savePrescription}
-      </Button>
+      </div>
+      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur">
+        <Button type="submit" className="h-11 w-full sm:ml-auto sm:w-auto sm:px-6" disabled={isPending}>
+          {isPending ? "…" : p.savePrescription}
+        </Button>
+      </div>
     </form>
   );
 }

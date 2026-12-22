@@ -44,7 +44,7 @@ describe("Setup page — professional welcome", () => {
   });
 
   it("shelf cards are uniform with count and total chip", () => {
-    expect(welcome).toContain("min-h-32");
+    expect(welcome).toContain("min-h-28");
     expect(welcome).toContain("s.shelvesTotal");
     expect(welcome).toContain("s.shelfCount");
     expect(welcome).toContain("scroll-mt-24");

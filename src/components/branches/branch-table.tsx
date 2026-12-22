@@ -35,19 +35,19 @@ export async function BranchTable({ branches }: { branches: BranchRow[] }) {
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
                 <GitBranch className="size-5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+              <span className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug">
                 {branch.name}
               </span>
               {branch.is_default ? <Badge>{t.branches.defaultBadge}</Badge> : null}
             </div>
-            <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-              <span className="flex min-w-0 items-center gap-2">
-                <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{branch.address ?? "—"}</span>
+            <div className="flex flex-col gap-1.5 text-[13px] text-muted-foreground">
+              <span className="flex min-w-0 items-start gap-2">
+                <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">{branch.address ?? "—"}</span>
               </span>
-              <span className="flex min-w-0 items-center gap-2">
-                <Phone className="size-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{branch.phone ?? "—"}</span>
+              <span className="flex min-w-0 items-start gap-2">
+                <Phone className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">{branch.phone ?? "—"}</span>
               </span>
             </div>
             {!branch.is_default ? (

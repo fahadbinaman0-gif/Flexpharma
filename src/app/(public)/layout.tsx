@@ -72,7 +72,7 @@ export default async function PublicLayout({
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <div className="sticky top-3 z-50 mx-auto w-full max-w-6xl px-4 pt-3">
-        <header className="flex items-center justify-between gap-2 rounded-full border bg-white/95 px-2 py-1.5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] backdrop-blur sm:gap-4 sm:px-4 sm:py-2 dark:bg-brand-950/95">
+        <header className="flex items-center justify-between gap-2 rounded-full border border-brand-100 bg-white/90 px-2 py-1.5 shadow-[0_12px_40px_-12px_rgb(10_43_67/0.35)] ring-1 ring-white/60 backdrop-blur-xl sm:gap-4 sm:px-4 sm:py-2 dark:border-white/10 dark:bg-brand-950/90 dark:ring-white/10">
           <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <Image
               src="/flexpharma-mark.png"
@@ -90,14 +90,14 @@ export default async function PublicLayout({
               </span>
             </span>
           </Link>
-          <nav className="hidden items-center gap-5 text-sm font-medium md:flex">
-            <Link href="/pricing" className="hover:text-brand-700">
+          <nav className="hidden items-center gap-1 text-sm font-medium md:flex">
+            <Link href="/pricing" className="rounded-full px-3 py-1.5 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/10">
               {t.landing.navPricing}
             </Link>
-            <Link href="/faq" className="hover:text-brand-700">
+            <Link href="/faq" className="rounded-full px-3 py-1.5 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/10">
               {t.landing.navFaq}
             </Link>
-            <Link href="/contact" className="hover:text-brand-700">
+            <Link href="/contact" className="rounded-full px-3 py-1.5 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/10">
               {t.landing.navContact}
             </Link>
           </nav>
@@ -112,7 +112,7 @@ export default async function PublicLayout({
             </Button>
             <Button
               asChild
-              className="hidden rounded-full bg-brand-600 hover:bg-brand-500 sm:inline-flex"
+              className="hidden rounded-full bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25 hover:shadow-lg sm:inline-flex"
             >
               <Link href="/register">{t.landing.navStartTrial}</Link>
             </Button>
@@ -128,7 +128,7 @@ export default async function PublicLayout({
           inside its wrapper; the document itself never scrolls
           sideways (overflow-x-clip on the root above). */}
       <main className="min-w-0 flex-1 pt-6">{children}</main>
-      <footer className="border-t border-brand-200/60 bg-brand-100/70 px-4 py-10 sm:px-6 dark:bg-white/[0.04]">
+      <footer className="border-t border-brand-200/60 bg-gradient-to-b from-brand-100/70 to-brand-50 px-4 pb-28 pt-12 sm:px-6 sm:pb-12 dark:from-white/[0.04] dark:to-transparent">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center text-sm text-muted-foreground">
           {/* The FA Group line sits on top now (user, 2026-12-06):
               it replaces the "Pharmacy management for Bangladesh"
@@ -179,14 +179,14 @@ export default async function PublicLayout({
             <span
               title="Facebook"
               aria-label="Facebook"
-              className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
+              className="flex size-10 items-center justify-center rounded-xl border border-brand-200 bg-white/80 shadow-sm transition hover:-translate-y-0.5 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
             >
               <FacebookIcon className="size-5" aria-hidden="true" />
             </span>
             <span
               title="Instagram"
               aria-label="Instagram"
-              className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
+              className="flex size-10 items-center justify-center rounded-xl border border-brand-200 bg-white/80 shadow-sm transition hover:-translate-y-0.5 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
             >
               <InstagramIcon className="size-5" aria-hidden="true" />
             </span>
@@ -195,19 +195,34 @@ export default async function PublicLayout({
               aria-label={t.landing.footerWhatsApp}
               target="_blank"
               rel="noreferrer"
-              className="flex size-10 items-center justify-center rounded-md bg-[#25D366] text-white shadow-sm transition hover:brightness-110"
+              className="flex size-10 items-center justify-center rounded-xl bg-[#25D366] text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110"
             >
               <WhatsappIcon className="size-6" />
             </Link>
             <Link
               href="tel:+8801862685903"
               aria-label={t.landing.footerCall}
-              className="flex size-10 items-center justify-center rounded-md border border-brand-200 bg-white/70 text-brand-900/80 transition hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80 dark:hover:bg-white/10"
+              className="flex size-10 items-center justify-center rounded-xl border border-brand-200 bg-white/80 shadow-sm transition hover:-translate-y-0.5 text-brand-900/80 transition hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80 dark:hover:bg-white/10"
             >
               <Phone className="size-5" aria-hidden="true" />
             </Link>
           </div>
-          <p>{t.landing.footerCopyright}</p>
+          <div className="space-y-1.5">
+            <p>{t.landing.footerCopyright}</p>
+            {/* Developer credit (owner, 2026-12-21): small line under
+                the copyright, name links to his portfolio. */}
+            <p className="text-xs">
+              {t.landing.footerDevelopedBy}{" "}
+              <Link
+                href="https://www.mdfahad.cyou/"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+              >
+                Fahad Bin Aman
+              </Link>
+            </p>
+          </div>
         </div>
       </footer>
     </div>

@@ -28,7 +28,8 @@ const inventoryActions = readFileSync(
 
 describe("Demo box shows demo-action errors", () => {
   it("calls the real demo actions and renders their error", () => {
-    expect(demoBox).toContain("seedDemoDataAction");
+    expect(demoBox).not.toContain("seedDemoDataAction");
+    expect(demoBox).toContain("if (demoCount === 0) return null;");
     expect(demoBox).toContain("removeDemoDataAction");
     expect(demoBox).toContain('role="alert"');
     expect(demoBox).toContain("setError(result.error");

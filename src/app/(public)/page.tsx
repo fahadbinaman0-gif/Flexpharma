@@ -32,6 +32,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { Carousel } from "@/components/landing/carousel";
+import { Reveal } from "@/components/landing/reveal";
 import { TrustSteps } from "@/components/landing/trust-steps";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { getPublicCatalogCount } from "@/lib/server/catalog";
@@ -39,9 +40,21 @@ import { getPlanPrices } from "@/lib/server/plan-prices";
 import { formatBDTNumber } from "@/lib/money";
 import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import { PLANS, PLAN_ORDER } from "@/lib/subscriptions/plans";
+import {
+  pageMetadata,
+  SITE_ALTERNATE_NAMES,
+  SITE_DESCRIPTION,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/seo";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  ...pageMetadata({
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    path: "/",
+  }),
+  title: { absolute: SITE_TITLE },
 };
 
 /**
@@ -57,7 +70,7 @@ export const metadata: Metadata = {
  * seed (Paracetamol, Amoxicillin, ORS); the catalog count comes live
  * from public_catalog_count() (migration 0031) and plan prices and
  * limits come from the app's own PLANS data. The pricing note reads
- * "Early access pricing". Every preview is a CSS mock of the real
+ * "Monthly plans". Every preview is a CSS mock of the real
  * UI — charts carry no numbers, and stock and expiry previews use
  * qualitative labels only, never invented quantities or dates.
  */
@@ -84,10 +97,6 @@ const CHART_BARS = [42, 68, 55, 84, 60, 92, 74];
 
 const GRADIENT_BUTTON =
   "rounded-full bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 shadow-lg shadow-brand-900/30 ring-1 ring-inset ring-white/25 hover:shadow-xl";
-
-/** Testimonials stay hidden until real customer quotes are added —
-    set to true only when real customer testimonials are added. */
-const SHOW_TESTIMONIALS = false;
 
 export default async function LandingPage() {
   const [t, catalogCount, prices] = await Promise.all([
@@ -578,36 +587,47 @@ export default async function LandingPage() {
     },
   ];
 
-  /** Feature rows included in every plan — one check mark per plan. */
+  /** Hook features in every plan (owner trim 2026-12-21: 24 → 10
+      strongest only; the rest still live in the feature cards). */
   const includedFeatures = [
     t.landing.pricingFeaturePos,
-    t.landing.pricingFeatureInventory,
+    t.landing.pricingFeatureCatalog,
     t.landing.pricingFeatureExpiry,
-    t.landing.pricingFeaturePurchases,
     t.landing.pricingFeatureCustomers,
-    t.landing.pricingFeatureReturns,
-    t.landing.pricingFeatureReports,
-    t.landing.pricingFeatureLanguages,
-    t.landing.pricingFeatureRoles,
     t.landing.pricingFeatureWhatsapp,
-    t.landing.pricingFeatureRestock,
-    t.landing.pricingFeatureShift,
-    t.landing.pricingFeatureBelowCost,
-    t.landing.pricingFeatureChecklist,
-    t.landing.pricingFeatureAdjustment,
-    t.landing.pricingFeatureInvoiceCheck,
-    t.landing.pricingFeaturePrescription,
+    t.landing.pricingFeatureReports,
+    t.landing.pricingFeatureRoles,
     t.landing.pricingFeatureBarcode,
-    t.landing.pricingFeatureShelves,
-    t.landing.pricingFeatureStockTake,
-    t.landing.pricingFeatureExcel,
-    t.landing.pricingFeatureSearch,
-    t.landing.pricingFeatureAppointments,
-    t.landing.pricingFeatureDebtors,
+    t.landing.pricingFeatureOffline,
+    t.landing.pricingFeatureLanguages,
+  ];
+
+  /** Consistent section heading: small eyebrow pill, title, subtitle. */
+  const sectionHeading = (eyebrow: string, title: ReactNode, subtitle?: string) => (
+    <div className="text-center">
+      <p className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200">
+        {eyebrow}
+      </p>
+      <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+        {title}
+      </h2>
+      {subtitle ? (
+        <p className="mx-auto mt-3 max-w-2xl leading-relaxed text-muted-foreground">
+          {subtitle}
+        </p>
+      ) : null}
+    </div>
+  );
+
+  const faqs = [
+    { q: t.landing.faqQ0, a: t.landing.faqA0 },
+    { q: t.landing.faqQ1, a: t.landing.faqA1 },
+    { q: t.landing.faqQ2, a: t.landing.faqA2 },
+    { q: t.landing.faqQ3, a: t.landing.faqA3 },
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 pb-28 sm:px-6 sm:pb-16">
       {/* Structured data (SEO, user 2026-12-10): what Flexpharma is,
           in Google's own format. The offer price comes from PLANS,
           never hardcoded (the landing test forbids literal prices):
@@ -619,43 +639,91 @@ export default async function LandingPage() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "SoftwareApplication",
-            name: "Flexpharma",
-            url: "https://flexpharma.bond",
-            applicationCategory: "BusinessApplication",
-            operatingSystem: "Web",
-            description:
-              "Pharmacy management software for independent retail pharmacies in Bangladesh: inventory, batch stock, expiry, purchases, POS sales, expenses and reports.",
-            offers: {
-              "@type": "Offer",
-              price: String(
-                Math.min(
-                  ...PLAN_ORDER.map((code) => prices[code]),
-                ),
-              ),
-              priceCurrency: "BDT",
-            },
-          }),
+            "@graph": [
+              {
+                "@type": "Organization",
+                "@id": `${SITE_URL}/#organization`,
+                name: "Flexpharma",
+                alternateName: SITE_ALTERNATE_NAMES,
+                url: SITE_URL,
+                logo: `${SITE_URL}/flexpharma-mark.png`,
+                email: "Flexpharmabd@gmail.com",
+                telephone: "+8801862685903",
+                founder: {
+                  "@type": "Person",
+                  name: "Fahad Bin Aman",
+                  url: "https://www.mdfahad.cyou/",
+                },
+                areaServed: "BD",
+              },
+              {
+                "@type": "WebSite",
+                "@id": `${SITE_URL}/#website`,
+                name: "Flexpharma",
+                alternateName: SITE_ALTERNATE_NAMES,
+                url: SITE_URL,
+                inLanguage: ["en-BD", "bn-BD"],
+                publisher: { "@id": `${SITE_URL}/#organization` },
+              },
+              {
+                "@type": "SoftwareApplication",
+                name: "Flexpharma",
+                alternateName: SITE_ALTERNATE_NAMES,
+                url: SITE_URL,
+                applicationCategory: "BusinessApplication",
+                operatingSystem: "Web",
+                inLanguage: ["en-BD", "bn-BD"],
+                description: SITE_DESCRIPTION,
+                featureList: [
+                  "Strip and piece POS sales",
+                  "Batch stock and expiry alerts",
+                  "Customer dues and WhatsApp invoices",
+                  "Purchases, suppliers and reports",
+                  "Staff roles and email invites",
+                  "Bangla and English",
+                ],
+                offers: {
+                  "@type": "Offer",
+                  price: String(
+                    Math.min(...PLAN_ORDER.map((code) => prices[code])),
+                  ),
+                  priceCurrency: "BDT",
+                },
+              },
+              {
+                "@type": "FAQPage",
+                mainEntity: faqs.map((item) => ({
+                  "@type": "Question",
+                  name: item.q,
+                  acceptedAnswer: { "@type": "Answer", text: item.a },
+                })),
+              },
+            ],
+          }).replace(/</g, "\\u003c"),
         }}
       />
       {/* Hero — dark panel, headline left, dashboard preview right. */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-brand-950 px-6 py-12 text-white sm:px-10 sm:py-16">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-950 via-brand-900 to-brand-950 px-5 py-10 text-white shadow-2xl shadow-brand-950/25 ring-1 ring-brand-900/40 sm:px-10 sm:py-16">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-brand-600/30 blur-3xl"
+          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-brand-500/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-32 -left-24 size-72 rounded-full bg-brand-400/20 blur-3xl"
         />
         <div className="relative grid items-center gap-10 lg:grid-cols-2">
           <div className="min-w-0">
             <p className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-white/85">
               {t.landing.heroEyebrow}
             </p>
-            <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="mt-5 text-balance text-[2rem] font-bold leading-[1.12] tracking-tight sm:text-5xl">
               {t.landing.heroTitleStart}{" "}
               <span className="text-brand-300">
                 {t.landing.heroTitleHighlight}
               </span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
               {t.landing.heroSubtitle}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -678,14 +746,27 @@ export default async function LandingPage() {
                 <Link href="/pricing">{t.landing.heroPricing}</Link>
               </Button>
             </div>
-            <p className="mt-5 text-sm text-white/60">{t.landing.heroNote}</p>
+            <p className="mt-5 text-sm leading-relaxed text-white/60">{t.landing.heroNote}</p>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {[t.landing.heroChipStrip, t.landing.heroChipLanguages, t.landing.heroChipTrial].map(
+                (chip) => (
+                  <li
+                    key={chip}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/85"
+                  >
+                    <Check className="size-3.5 text-brand-300" aria-hidden="true" />
+                    {chip}
+                  </li>
+                ),
+              )}
+            </ul>
           </div>
 
           {/* Dashboard preview — a browser-window mock of the real app:
               mini sidebar, two stat tiles with real numbers, a sales
               chart with no numbers, and the POS receipt. */}
           <div className="relative min-w-0">
-            <div className="overflow-hidden rounded-2xl bg-white text-foreground shadow-2xl dark:bg-brand-950">
+            <div className="overflow-hidden rounded-2xl bg-white text-foreground shadow-2xl ring-1 ring-white/20 dark:bg-brand-950">
               <div className="flex items-center gap-2 border-b border-brand-100 px-4 py-2.5 dark:border-white/10">
                 <span
                   aria-hidden="true"
@@ -764,7 +845,7 @@ export default async function LandingPage() {
           alt={t.landing.heroPhotoAlt}
           width={1125}
           height={750}
-          className="h-64 w-full rounded-[2rem] object-cover sm:h-80 lg:h-96"
+          className="h-56 w-full rounded-[2rem] object-cover shadow-xl shadow-brand-950/15 ring-1 ring-brand-100 sm:h-80 lg:h-96 dark:ring-white/10"
         />
       </figure>
 
@@ -773,20 +854,16 @@ export default async function LandingPage() {
           what the platform includes). A tinted band with a 3-column
           grid of white cards, so the list reads evenly instead of a
           ragged centred wrap. */}
-      <section className="mt-8 rounded-[2rem] bg-brand-50/70 px-6 py-10 sm:px-10">
-        <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">
-          {t.landing.includedInEveryPlan}
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-          {t.landing.includedInEveryPlanSub}
-        </p>
-        <ul className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-3">
+      <Reveal>
+      <section className="mt-8 rounded-[2rem] border border-brand-100 bg-gradient-to-b from-brand-50/90 to-brand-50/40 px-5 py-10 sm:px-10 dark:border-white/10 dark:from-white/[0.05] dark:to-transparent">
+        {sectionHeading(t.landing.eyebrowIncluded, t.landing.includedInEveryPlan, t.landing.includedInEveryPlanSub)}
+        <ul className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-5">
           {includedFeatures.map((label) => (
             <li
               key={label}
-              className="flex items-center gap-2.5 rounded-xl border border-brand-100 bg-white p-3 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] sm:gap-3 sm:p-4 dark:bg-brand-950"
+              className="flex min-w-0 items-center gap-2.5 rounded-xl border border-brand-100 bg-white p-3 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg sm:gap-3 sm:p-4 dark:border-white/10 dark:bg-brand-950"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 sm:size-8">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm sm:size-8">
                 <Check
                   className="size-3.5 shrink-0 sm:size-4"
                   aria-hidden="true"
@@ -806,15 +883,20 @@ export default async function LandingPage() {
           </Link>
         </p>
       </section>
+      </Reveal>
 
       {/* Stats band — real numbers only. */}
-      <section className="mt-6 rounded-[2rem] bg-brand-50/70 px-6 py-12 sm:px-10">
+      <Reveal>
+      <section className="mt-6 rounded-[2rem] border border-brand-100 bg-white px-5 py-10 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.18)] sm:px-10 sm:py-12 dark:border-white/10 dark:bg-brand-950">
         <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:items-center">
           <div>
-            <h2 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">
+            <p className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200">
+              {t.landing.eyebrowStats}
+            </p>
+            <h2 className="mt-4 text-balance text-2xl font-bold tracking-tight sm:text-3xl">
               {t.landing.statsTitle}
             </h2>
-            <p className="mt-3 text-muted-foreground">
+            <p className="mt-3 leading-relaxed text-muted-foreground">
               {t.landing.statsSubtitle}
             </p>
           </div>
@@ -824,12 +906,12 @@ export default async function LandingPage() {
               return (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+                  className="min-w-0 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50/80 to-white p-4 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-0.5 hover:shadow-lg sm:p-5 dark:border-white/10 dark:from-white/[0.05] dark:to-brand-950"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  <p className="mt-3 text-2xl font-bold tracking-tight text-brand-700 sm:text-3xl">
+                  <p className="mt-3 break-words text-[1.35rem] font-bold tracking-tight text-brand-700 sm:text-3xl dark:text-brand-200">
                     {stat.value}
                     {stat.unit ? (
                       <span className="ml-1.5 text-base font-semibold sm:text-lg">
@@ -846,19 +928,16 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+      </Reveal>
 
       {/* Features — one card per feature: the first six carry photo
           previews (user, 2026-12-05/06, his own photos); the rest
           carry small CSS mocks of the real UI. Six more cards
           (barcode scan, shelves, stock take, Excel import, global
           search, appointments) joined 2026-12-14 — 17 in total. */}
-      <section className="mt-16">
-        <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
-          {t.landing.featuresTitle}
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-          {t.landing.featuresSubtitle}
-        </p>
+      <Reveal>
+      <section className="mt-16 sm:mt-20">
+        {sectionHeading(t.landing.eyebrowFeatures, t.landing.featuresTitle, t.landing.featuresSubtitle)}
         <Carousel
           label={t.landing.featuresTitle}
           prevLabel={t.landing.carouselPrevious}
@@ -869,18 +948,18 @@ export default async function LandingPage() {
             return (
               <div
                 key={item.title}
-                className="flex h-full flex-col rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+                className="group flex h-full flex-col rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl dark:border-white/10 dark:bg-brand-950"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <p className="mt-3 font-semibold">{item.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-4 font-semibold">{item.title}</p>
+                <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">
                   {item.body}
                 </p>
                 <div
                   aria-hidden="true"
-                  className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-4 dark:border-white/10"
+                  className="mt-auto rounded-xl border border-brand-100 bg-brand-50/50 p-3 dark:border-white/10"
                 >
                   {item.preview}
                 </div>
@@ -889,22 +968,23 @@ export default async function LandingPage() {
           })}
         </Carousel>
       </section>
+      </Reveal>
 
-      {/* Screenshots — real app screenshots in public/landing/ (user,
-          2026-12-05/06): Dashboard, Inventory, the expiry report, POS,
-          Reports and Expenses, captured from the live app and cropped
-          to 16:10 WebP. */}
-      <section className="mt-16">
-        <h2 className="flex flex-wrap items-center justify-center gap-2 text-center text-3xl font-bold tracking-tight sm:gap-3 sm:text-4xl">
-          {t.landing.screenshotTitle}
-          <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200">
-            <Check className="h-3 w-3" />
-            {t.landing.screenshotRealInterfaceBadge}
-          </span>
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-          {t.landing.screenshotSubtitle}
-        </p>
+      {/* Screenshots — 4 strongest real screens only (owner trim
+          2026-12-21: 6 → 4): Dashboard, POS, Stock, Expiry. */}
+      <Reveal>
+      <section className="mt-16 sm:mt-20">
+        {sectionHeading(
+          t.landing.eyebrowScreenshots,
+          <span className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            {t.landing.screenshotTitle}
+            <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200">
+              <Check className="h-3 w-3" />
+              {t.landing.screenshotRealInterfaceBadge}
+            </span>
+          </span>,
+          t.landing.screenshotSubtitle,
+        )}
         <Carousel
           label={t.landing.screenshotTitle}
           prevLabel={t.landing.carouselPrevious}
@@ -917,6 +997,11 @@ export default async function LandingPage() {
               body: t.landing.screenshotDashboardBody,
             },
             {
+              src: "/landing/screenshot-pos.webp",
+              alt: t.landing.screenshotPos,
+              body: t.landing.screenshotPosBody,
+            },
+            {
               src: "/landing/screenshot-stock.webp",
               alt: t.landing.screenshotStock,
               body: t.landing.screenshotStockBody,
@@ -926,25 +1011,10 @@ export default async function LandingPage() {
               alt: t.landing.screenshotExpiry,
               body: t.landing.screenshotExpiryBody,
             },
-            {
-              src: "/landing/screenshot-pos.webp",
-              alt: t.landing.screenshotPos,
-              body: t.landing.screenshotPosBody,
-            },
-            {
-              src: "/landing/screenshot-reports.webp",
-              alt: t.landing.screenshotReports,
-              body: t.landing.screenshotReportsBody,
-            },
-            {
-              src: "/landing/screenshot-expenses.webp",
-              alt: t.landing.screenshotExpenses,
-              body: t.landing.screenshotExpensesBody,
-            },
           ].map((shot) => (
             <figure
               key={shot.src}
-              className="h-full overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+              className="group h-full overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-brand-950"
             >
               <Image
                 src={shot.src}
@@ -953,7 +1023,7 @@ export default async function LandingPage() {
                 height={500}
                 className="h-auto w-full"
               />
-              <figcaption className="px-4 py-3 text-center">
+              <figcaption className="border-t border-brand-50 px-4 py-3.5 text-center dark:border-white/10">
                 <span className="block text-sm font-medium">{shot.alt}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">
                   {shot.body}
@@ -963,38 +1033,7 @@ export default async function LandingPage() {
           ))}
         </Carousel>
       </section>
-
-      {/* Testimonials — hidden until real customer quotes are added
-          (SHOW_TESTIMONIALS above). The cards below are placeholders
-          only: no invented names, pharmacies or quotes. */}
-      {SHOW_TESTIMONIALS && (
-        <section className="mt-16">
-          <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
-            {t.landing.testimonialsTitle}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-            {t.landing.testimonialsSubtitle}
-          </p>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {[0, 1, 2].map((index) => (
-              <blockquote
-                key={index}
-                className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
-              >
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  &ldquo;[Add a real customer quote here]&rdquo;
-                </p>
-                <footer className="mt-4 text-sm">
-                  <p className="font-semibold">Customer name</p>
-                  <p className="text-muted-foreground">
-                    Pharmacy name, District
-                  </p>
-                </footer>
-              </blockquote>
-            ))}
-          </div>
-        </section>
-      )}
+      </Reveal>
 
       {/* Pricing — plan cards at every width (user, 2026-12-05: the
           comparison table looked cramped on his phone, and his
@@ -1003,15 +1042,13 @@ export default async function LandingPage() {
           they are listed once in the "what you get" section near
           the top instead of a check-mark row per plan. Prices and
           limits from PLANS, Professional featured. */}
-      <section id="pricing" className="mt-16 scroll-mt-24">
-        <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
-          {t.landing.pricingTitle}
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
-          {t.landing.pricingSubtitle}
-        </p>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          {t.landing.pricingNote}
+      <Reveal>
+      <section id="pricing" className="mt-16 scroll-mt-24 sm:mt-20">
+        {sectionHeading(t.landing.eyebrowPricing, t.landing.pricingTitle, t.landing.pricingSubtitle)}
+        <p className="mt-4 text-center">
+          <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-950 dark:text-brand-200">
+            {t.landing.pricingNote}
+          </span>
         </p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PLAN_ORDER.map((key) => {
@@ -1022,12 +1059,12 @@ export default async function LandingPage() {
                 key={key}
                 className={
                   featured
-                    ? "relative flex flex-col rounded-2xl bg-brand-950 p-6 text-white shadow-xl lg:-translate-y-2"
-                    : "flex flex-col rounded-2xl border border-brand-100 bg-white p-6 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+                    ? "relative flex flex-col rounded-3xl bg-gradient-to-b from-brand-900 to-brand-950 p-6 text-white shadow-2xl shadow-brand-950/30 ring-1 ring-brand-700/50 lg:-translate-y-2"
+                    : "flex flex-col rounded-3xl border border-brand-100 bg-white p-6 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl dark:border-white/10 dark:bg-brand-950"
                 }
               >
                 {featured ? (
-                  <span className="absolute -top-3 left-6 rounded-full bg-brand-600 px-3 py-1 text-xs font-medium text-white">
+                  <span className="absolute -top-3 left-6 rounded-full bg-gradient-to-b from-brand-500 to-brand-700 px-3 py-1 text-xs font-semibold text-white shadow-md">
                     {t.landing.recommended}
                   </span>
                 ) : null}
@@ -1119,6 +1156,7 @@ export default async function LandingPage() {
           })}
         </div>
       </section>
+      </Reveal>
 
       {/* Trust & security — only verified facts: separate data, secure
           sign-in, role-based access, clear pricing. Styled like the
@@ -1137,25 +1175,24 @@ export default async function LandingPage() {
       />
 
       {/* How the trial works. */}
-      <section className="mt-16">
-        <h2 className="text-2xl font-bold tracking-tight">
-          {t.landing.trialTitle}
-        </h2>
-        <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+      <Reveal>
+      <section className="mt-16 sm:mt-20">
+        {sectionHeading(t.landing.eyebrowTrial, t.landing.trialTitle)}
+        <ol className="relative mt-8 grid gap-4 sm:grid-cols-3">
           {trialSteps.map((step, index) => (
             <li
               key={step.title}
-              className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] dark:bg-brand-950"
+              className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10 dark:bg-brand-950"
             >
-              <p className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
+              <p className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-bold text-white shadow-md shadow-brand-600/25">
                 {index + 1}
               </p>
-              <p className="mt-3 font-medium">{step.title}</p>
+              <p className="mt-4 font-semibold">{step.title}</p>
               <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
             </li>
           ))}
         </ol>
-        <div className="mt-4 rounded-2xl border border-brand-100 bg-brand-50/50 p-5 dark:border-white/10">
+        <div className="mt-4 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50/80 to-white p-5 sm:p-6 dark:border-white/10 dark:from-white/[0.05] dark:to-brand-950">
           <p className="font-semibold">{t.landing.trialTermsTitle}</p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {t.landing.trialTermsAfter}
@@ -1165,15 +1202,43 @@ export default async function LandingPage() {
           </p>
         </div>
       </section>
+      </Reveal>
+
+      {/* FAQ preview — short answers, full page linked. */}
+      <Reveal>
+      <section className="mt-16 sm:mt-20">
+        {sectionHeading(t.landing.navFaq, t.landing.faqTitle, t.landing.faqSubtitle)}
+        <div className="mx-auto mt-8 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {faqs.map((item) => (
+            <article
+              key={item.q}
+              className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10 dark:bg-brand-950"
+            >
+              <h3 className="font-semibold leading-snug">{item.q}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {item.a}
+              </p>
+            </article>
+          ))}
+        </div>
+        <p className="mt-6 text-center">
+          <Link
+            href="/faq"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-200"
+          >
+            {t.landing.faqCta}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </p>
+      </section>
+      </Reveal>
 
       {/* Mid-page trial band. */}
-      <section className="mt-16 rounded-[2rem] bg-brand-50/70 px-6 py-12 text-center sm:px-10">
+      <Reveal>
+      <section className="relative mt-16 overflow-hidden rounded-[2rem] border border-brand-100 bg-gradient-to-b from-brand-50 to-white px-5 py-12 text-center sm:mt-20 sm:px-10 dark:border-white/10 dark:from-white/[0.05] dark:to-brand-950">
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
           {t.landing.midCtaTitle}
         </h2>
-        <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-          {t.landing.heroNote}
-        </p>
         <Button
           size="lg"
           asChild
@@ -1185,9 +1250,13 @@ export default async function LandingPage() {
           </Link>
         </Button>
       </section>
+      </Reveal>
 
       {/* Closing band. */}
-      <section className="mt-16 rounded-[2rem] bg-brand-950 px-6 py-12 text-center text-white sm:px-10">
+      <Reveal>
+      <section className="relative mt-8 overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-950 via-brand-900 to-brand-950 px-5 py-12 text-center text-white shadow-2xl shadow-brand-950/25 ring-1 ring-brand-900/40 sm:px-10">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 size-64 -translate-x-1/2 rounded-full bg-brand-500/25 blur-3xl" />
+        <div className="relative">
         <h2 className="text-3xl font-bold tracking-tight">
           {t.landing.ctaTitle}
         </h2>
@@ -1204,7 +1273,26 @@ export default async function LandingPage() {
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </Button>
+        </div>
       </section>
+      </Reveal>
+
+      {/* Sticky mobile CTA — trial always one tap away on phones. */}
+      <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-full border border-brand-100 bg-white/95 p-2 shadow-2xl shadow-brand-950/25 backdrop-blur sm:hidden dark:border-white/10 dark:bg-brand-950/95">
+        <Button asChild className={`h-11 flex-1 ${GRADIENT_BUTTON}`}>
+          <Link href="/register">
+            {t.landing.heroTrial}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
+        <Button
+          variant="outline"
+          asChild
+          className="h-11 shrink-0 rounded-full px-4"
+        >
+          <Link href="#pricing">{t.landing.heroPricing}</Link>
+        </Button>
+      </div>
     </div>
   );
 }

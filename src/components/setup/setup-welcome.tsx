@@ -117,7 +117,7 @@ export function SetupWelcome({ s }: { s: Dictionary["welcomeSetup"] }) {
             <Link
               key={shelf.id}
               href={`/setup/${shelf.id}`}
-              className="group flex h-full min-h-32 min-w-0 flex-col gap-2.5 rounded-2xl border border-brand-100 bg-gradient-to-b from-background via-background to-brand-50/25 p-4 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25),0_2px_8px_-2px_rgb(10_43_67/0.12)] outline-none transition-all hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-lg active:translate-y-0 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 dark:border-brand-900"
+              className="group flex h-full min-h-28 min-w-0 flex-col gap-2 rounded-2xl border border-brand-100 bg-gradient-to-b from-background via-background to-brand-50/25 p-3.5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25),0_2px_8px_-2px_rgb(10_43_67/0.12)] outline-none transition-all hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-lg active:translate-y-0 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 dark:border-brand-900"
             >
               <span className="flex items-start justify-between gap-2">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
@@ -128,7 +128,7 @@ export function SetupWelcome({ s }: { s: Dictionary["welcomeSetup"] }) {
                   aria-hidden="true"
                 />
               </span>
-              <span className="block flex-1 text-[15px] font-medium leading-snug">
+              <span className="block flex-1 break-words text-[15px] font-medium leading-snug">
                 {labels.name}
               </span>
               <span className="block text-xs tabular-nums text-muted-foreground">

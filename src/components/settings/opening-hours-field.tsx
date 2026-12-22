@@ -47,7 +47,7 @@ export function OpeningHoursField({
   };
 
   const selectClass =
-    "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
+    "flex h-10 w-full min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-2 text-sm";
   const hours = Array.from({ length: 12 }, (_, i) => i + 1);
   const minutes = ["00", "15", "30", "45"];
 
@@ -58,7 +58,7 @@ export function OpeningHoursField({
     periodKey: "openPeriod" | "closePeriod",
   ) => (
     <div className="flex items-center gap-2">
-      <span className="w-14 shrink-0 text-sm text-muted-foreground">
+      <span className="w-12 shrink-0 break-words text-sm text-muted-foreground">
         {label}
       </span>
       <select

@@ -27,25 +27,25 @@ export async function ReportFilterForm({
 }) {
   const t = await getServerDictionary();
   return (
-    <form method="get" action={action} className="mb-4 flex flex-wrap items-end gap-3">
+    <form method="get" action={action} className="mb-4 grid grid-cols-2 items-end gap-3 rounded-2xl border border-brand-100 bg-card p-3 shadow-sm sm:flex sm:flex-wrap">
       {extra?.map((field) => (
         <input key={field.name} type="hidden" name={field.name} value={field.value} />
       ))}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <Label htmlFor="from">{t.reports.from}</Label>
-        <Input id="from" type="date" name="from" defaultValue={from} />
+        <Input id="from" type="date" name="from" defaultValue={from} className="min-w-0" />
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <Label htmlFor="to">{t.reports.to}</Label>
-        <Input id="to" type="date" name="to" defaultValue={to} />
+        <Input id="to" type="date" name="to" defaultValue={to} className="min-w-0" />
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="col-span-2 flex min-w-0 flex-col gap-1.5 sm:col-span-1 sm:flex-1">
         <Label htmlFor="branchId">{t.reports.branch}</Label>
         <select
           id="branchId"
           name="branchId"
           defaultValue={branchId ?? ""}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="">{t.reports.allBranches}</option>
           {branches.map((branch) => (
@@ -55,7 +55,7 @@ export async function ReportFilterForm({
           ))}
         </select>
       </div>
-      <Button type="submit" variant="secondary">
+      <Button type="submit" variant="secondary" className="col-span-2 h-10 sm:col-span-1">
         {t.reports.show}
       </Button>
     </form>

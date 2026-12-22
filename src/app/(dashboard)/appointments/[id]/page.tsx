@@ -43,7 +43,7 @@ export default async function AppointmentDetailPage({
       <div>
         <PageHeader title={a.title} description={a.description} />
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {a.notSetUp}
           </CardContent>
         </Card>
@@ -69,12 +69,14 @@ export default async function AppointmentDetailPage({
         })
       : null;
 
-  const detail = (label: string, value: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+  const detail = (label: string, value: string, wide = false) => (
+    <div
+      className={`flex min-w-0 flex-col gap-0.5 rounded-xl bg-muted/40 p-3 ${wide ? "col-span-2" : ""}`}
+    >
+      <dt className="truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
-      <dd className="min-w-0 text-sm">{value}</dd>
+      <dd className="min-w-0 break-words text-sm font-medium">{value}</dd>
     </div>
   );
 
@@ -92,9 +94,9 @@ export default async function AppointmentDetailPage({
         }
       />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-4">
         <Card>
-          <CardContent className="flex flex-col gap-4 pt-6">
+          <CardContent className="flex flex-col gap-3.5 p-4">
             <div>
               <AppointmentStatusBadge
                 status={row.status}
@@ -102,7 +104,7 @@ export default async function AppointmentDetailPage({
                 labels={a}
               />
             </div>
-            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-2.5">
               {detail(a.patient, row.patient_name)}
               {detail(
                 a.when,
@@ -110,27 +112,28 @@ export default async function AppointmentDetailPage({
               )}
               {detail(a.phone, row.patient_phone ?? "—")}
               {detail(a.doctor, row.doctor_name ?? "—")}
-              {row.note ? detail(a.note, row.note) : null}
+              {row.note ? detail(a.note, row.note, true) : null}
             </dl>
-            {whatsappUrl ? (
-              <div>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-md bg-[#25D366] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
-                >
-                  <WhatsappIcon className="size-5" /> {a.whatsappReminder}
-                </a>
-              </div>
-            ) : null}
-            <AppointmentStatusActions appointmentId={row.id} status={row.status} />
           </CardContent>
         </Card>
 
+        <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur">
+          {whatsappUrl ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
+            >
+              <WhatsappIcon className="size-4 shrink-0" /> {a.whatsappReminder}
+            </a>
+          ) : null}
+          <AppointmentStatusActions appointmentId={row.id} status={row.status} />
+        </div>
+
         <Card>
-          <CardContent className="pt-6">
-            <h2 className="mb-4 text-lg font-semibold tracking-tight">
+          <CardContent className="p-4">
+            <h2 className="mb-3 text-[15px] font-semibold">
               {a.editAppointment}
             </h2>
             <AppointmentForm

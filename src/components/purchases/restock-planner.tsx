@@ -78,7 +78,7 @@ export function RestockPlanner({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {groups.map((group) => {
         const key = group.supplierId ?? "unassigned";
         const supplierId = group.supplierId ?? unassignedSupplier;
@@ -100,7 +100,7 @@ export function RestockPlanner({
             : null;
         return (
           <Card key={key}>
-            <CardContent className="pt-6">
+            <CardContent className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-base font-semibold">
@@ -310,13 +310,13 @@ export function RestockPlanner({
               </div>
 
               {/* Mobile cards */}
-              <div className="mt-4 flex flex-col gap-3 md:hidden">
+              <div className="mt-3 flex flex-col gap-2 md:hidden">
                 {group.items.map((item) => {
                   const qty = qtyOf(item.medicineId, item.suggestedQty);
                   return (
                     <div
                       key={item.medicineId}
-                      className="rounded-xl border border-brand-100 p-4 shadow-sm"
+                      className="rounded-xl border border-brand-100 p-3.5 shadow-sm"
                     >
                       <p className="font-medium">
                         {medicineDisplayName(item.brandName, item.strength)}
@@ -339,7 +339,7 @@ export function RestockPlanner({
                             : p.restockLowStock}
                         </span>
                       </p>
-                      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                      <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
                         <dt className="text-muted-foreground">
                           {p.restockOnHand}
                         </dt>
@@ -402,7 +402,7 @@ export function RestockPlanner({
                           min="0"
                           step="1"
                           inputMode="numeric"
-                          className="w-24"
+                          className="h-11 w-24 text-center text-base font-semibold"
                           value={qty}
                           onChange={(event) => {
                             const next = Math.floor(
@@ -424,6 +424,7 @@ export function RestockPlanner({
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Button
                   type="button"
+                  className="h-11 w-full sm:w-auto"
                   onClick={() => createPurchase(group)}
                   disabled={!canCreate}
                 >

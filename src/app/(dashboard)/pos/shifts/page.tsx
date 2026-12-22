@@ -55,16 +55,22 @@ export default async function ShiftHistoryPage({
         }
       />
       {branches.length > 1 && branch ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <span className="text-sm font-medium">{t.inventory.branch}</span>
           {branches.map((b) => (
             <Button
               key={b.id}
-              variant={b.id === branch.id ? "default" : "outline"}
+              variant={b.id === branch.id ? "default" : "secondary"}
               size="sm"
+              className="min-h-9 rounded-full px-3.5"
               asChild
             >
-              <Link href={`/pos/shifts?branch=${b.id}`}>{b.name}</Link>
+              <Link
+                href={`/pos/shifts?branch=${b.id}`}
+                aria-current={b.id === branch.id ? "true" : undefined}
+              >
+                {b.name}
+              </Link>
             </Button>
           ))}
         </div>
@@ -76,21 +82,21 @@ export default async function ShiftHistoryPage({
           showHistoryLink={false}
         />
       ) : null}
-      <h2 className="mb-3 text-base font-semibold">{s.historyTitle}</h2>
+      <h2 className="mb-2.5 mt-5 text-base font-semibold">{s.historyTitle}</h2>
       {!history.available ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground sm:p-5">
             {s.notSetup}
           </CardContent>
         </Card>
       ) : history.shifts.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground sm:p-5">
             {s.noClosedShifts}
           </CardContent>
         </Card>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2.5">
           {history.shifts.map((shift) => {
             const variance = Number(shift.variance ?? 0);
             const opener = shift.isOwn
@@ -99,9 +105,9 @@ export default async function ShiftHistoryPage({
             return (
               <li key={shift.id}>
                 <Card>
-                  <CardContent className="space-y-2 pt-6">
+                  <CardContent className="space-y-2.5 p-3.5 sm:p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-medium">
+                      <p className="min-w-0 text-sm font-semibold">
                         {opener}
                         {shift.branchName ? ` · ${shift.branchName}` : ""}
                       </p>
@@ -132,15 +138,15 @@ export default async function ShiftHistoryPage({
                         : ""}
                     </p>
                     <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                      <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                      <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                         <dt className="text-xs text-muted-foreground">
                           {s.openingFloat}
                         </dt>
-                        <dd className="font-semibold">
+                        <dd className="break-words font-semibold tabular-nums">
                           {formatBDT(shift.opening_float, locale)}
                         </dd>
                       </div>
-                      <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                      <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                         <dt className="text-xs text-muted-foreground">
                           {s.cashSales} ·{" "}
                           {s.cashSalesCount.replace(
@@ -148,23 +154,23 @@ export default async function ShiftHistoryPage({
                             String(shift.cash_sales_count ?? 0),
                           )}
                         </dt>
-                        <dd className="font-semibold">
+                        <dd className="break-words font-semibold tabular-nums">
                           {formatBDT(shift.cash_sales_total ?? 0, locale)}
                         </dd>
                       </div>
-                      <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                      <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                         <dt className="text-xs text-muted-foreground">
                           {s.expectedCash}
                         </dt>
-                        <dd className="font-semibold">
+                        <dd className="break-words font-semibold tabular-nums">
                           {formatBDT(shift.expected_cash ?? 0, locale)}
                         </dd>
                       </div>
-                      <div className="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                      <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                         <dt className="text-xs text-muted-foreground">
                           {s.countedCash}
                         </dt>
-                        <dd className="font-semibold">
+                        <dd className="break-words font-semibold tabular-nums">
                           {formatBDT(shift.counted_cash ?? 0, locale)}
                         </dd>
                       </div>

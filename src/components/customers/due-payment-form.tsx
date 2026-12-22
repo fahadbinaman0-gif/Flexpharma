@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
@@ -29,6 +29,9 @@ export function DuePaymentForm({
   due: number;
 }) {
   const { t } = useLanguage();
+  // Several due forms can share one page (customer open dues), so
+  // field ids must be unique per instance for labels to work.
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -61,7 +64,7 @@ export function DuePaymentForm({
 
   const p = t.customers;
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3" noValidate>
       {error ? (
         <div
           role="alert"
@@ -74,13 +77,16 @@ export function DuePaymentForm({
 
       <input type="hidden" {...register("saleId")} />
       <p className="text-sm text-muted-foreground">
-        {p.dueLeft} {formatBDT(due)}
+        {p.dueLeft}{" "}
+        <span className="font-semibold tabular-nums text-destructive">
+          {formatBDT(due)}
+        </span>
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="due-amount">{p.amount}</Label>
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor={`due-amount-${uid}`}>{p.amount}</Label>
           <Input
-            id="due-amount"
+            id={`due-amount-${uid}`}
             type="number"
             min="0"
             step="0.01"
@@ -94,11 +100,11 @@ export function DuePaymentForm({
             </p>
           ) : null}
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="due-method">{p.paymentMethod}</Label>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor={`due-method-${uid}`}>{p.paymentMethod}</Label>
           <select
-            id="due-method"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            id={`due-method-${uid}`}
+            className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
             {...register("method")}
           >
             <option value="cash">{t.purchases.cash}</option>
@@ -109,9 +115,9 @@ export function DuePaymentForm({
           </select>
         </div>
       </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="due-note">{p.note}</Label>
-        <Input id="due-note" {...register("note")} />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`due-note-${uid}`}>{p.note}</Label>
+        <Input id={`due-note-${uid}`} {...register("note")} />
       </div>
 
       <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>

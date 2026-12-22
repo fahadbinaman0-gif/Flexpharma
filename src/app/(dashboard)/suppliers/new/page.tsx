@@ -21,7 +21,7 @@ export default async function NewSupplierPage() {
         }
       />
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           <SupplierForm />
         </CardContent>
       </Card>

@@ -35,11 +35,11 @@ export async function LetterNav({
   };
   const pillClass = (active: boolean) =>
     active
-      ? "rounded-full border border-brand-800 bg-gradient-to-b from-brand-600 to-brand-800 px-2.5 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25"
-      : "rounded-full border border-brand-200 bg-white px-2.5 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
+      ? "shrink-0 rounded-full border border-brand-800 bg-gradient-to-b from-brand-600 to-brand-800 px-2.5 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25"
+      : "shrink-0 rounded-full border border-brand-200 bg-white px-2.5 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-1.5">
+    <div className="-mx-1 mb-3 flex items-center gap-1.5 overflow-x-auto px-1 pb-1">
       <Link href={hrefFor(null)} className={pillClass(letter === null)}>
         {t.directory.letterAll}
       </Link>

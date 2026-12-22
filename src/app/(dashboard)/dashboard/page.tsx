@@ -2,6 +2,10 @@ import { connection } from "next/server";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ChevronRight,
+  Crown,
+  PackagePlus,
+  Plus,
   ShoppingBag,
   ShoppingBasket,
   ShoppingCart,
@@ -38,6 +42,8 @@ import {
   type RevenueDayPoint,
 } from "@/lib/dashboard";
 import { medicineDisplayName } from "@/lib/search";
+import { shortBatchNo } from "@/lib/medicine-labels";
+import { getMySubscription } from "@/lib/server/subscriptions";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD, todayDhakaISO } from "@/lib/dates";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
@@ -91,6 +97,17 @@ export default async function DashboardPage() {
   // in the business summary below. Sales, purchases and stock
   // figures are unchanged for the Manager.
   const canViewCost = canPerform(role, "cost.view");
+  const subscription = canViewReports ? await getMySubscription() : null;
+  const planEnd =
+    subscription?.status === "trial"
+      ? subscription.trial_ends_at
+      : subscription?.current_period_end;
+  const planDaysLeft = planEnd
+    ? Math.max(
+        0,
+        Math.ceil((Date.parse(planEnd) - Date.parse(today)) / 86400000),
+      )
+    : null;
 
   let todayNet = 0;
   let todayCount = 0;
@@ -292,6 +309,58 @@ export default async function DashboardPage() {
         )}
       />
 
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
+        <Button asChild size="sm" className="h-10 rounded-full px-4">
+          <Link href="/pos">
+            <ShoppingCart className="size-4" />
+            {t.dashboard.openPos}
+          </Link>
+        </Button>
+        {canViewReports && (
+          <>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-10 rounded-full px-4"
+            >
+              <Link href="/medicines/new">
+                <PackagePlus className="size-4" />
+                {t.inventory.addMedicine}
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-10 rounded-full px-4"
+            >
+              <Link href="/purchases/new">
+                <Plus className="size-4" />
+                {t.nav.purchases}
+              </Link>
+            </Button>
+          </>
+        )}
+        {subscription && planDaysLeft !== null && (
+          <Link
+            href="/settings/subscription"
+            className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-full bg-amber-50 px-3.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+          >
+            <Crown className="size-4" />
+            {subscription.status === "trial"
+              ? t.dashboard.planTrial.replace("{n}", String(planDaysLeft))
+              : t.dashboard.planDaysLeft
+                  .replace(
+                    "{plan}",
+                    subscription.plan.charAt(0).toUpperCase() +
+                      subscription.plan.slice(1),
+                  )
+                  .replace("{n}", String(planDaysLeft))}
+          </Link>
+        )}
+      </div>
+
       {showWelcome && (
         <Card className="mb-6">
           <CardHeader>
@@ -339,7 +408,7 @@ export default async function DashboardPage() {
 
       <div
         className={cn(
-          "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
+          "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3",
           kpiGridCols,
         )}
       >
@@ -498,7 +567,7 @@ export default async function DashboardPage() {
                           <span className="w-4 shrink-0 font-medium text-muted-foreground">
                             {index + 1}
                           </span>
-                          <span className="flex-1 font-medium">
+                          <span className="min-w-0 flex-1 truncate font-medium">
                             {medicineDisplayName(row.brand_name, row.strength)}
                           </span>
                           <span className="font-medium">
@@ -565,7 +634,7 @@ export default async function DashboardPage() {
                           <span className="flex-1 font-medium">
                             {medicineDisplayName(row.brand_name, row.strength)}
                             <span className="block text-xs font-normal text-muted-foreground">
-                              {t.dashboard.batch} {row.batch_no} ·{" "}
+                              {t.dashboard.batch} {shortBatchNo(row.batch_no) ?? row.batch_no} ·{" "}
                               {formatDateBD(row.expiry_date)}
                             </span>
                           </span>
@@ -613,6 +682,22 @@ export default async function DashboardPage() {
                     outstanding: t.dashboard.outstanding,
                   }}
                 />
+                {paymentSummary.outstanding > 0 && (
+                  <Link
+                    href="/debtors"
+                    className="mt-4 flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300"
+                  >
+                    <Wallet className="size-4 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      {t.dashboard.duesOutstanding}{" "}
+                      {formatBDT(paymentSummary.outstanding)}
+                    </span>
+                    <span className="shrink-0 text-xs">
+                      {t.dashboard.viewDues}
+                    </span>
+                    <ChevronRight className="size-4 shrink-0" />
+                  </Link>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -647,7 +732,10 @@ export default async function DashboardPage() {
                     value: String(monthCount + purchasesCount),
                   },
                 ].map((item) => (
-                  <div key={item.label}>
+                  <div
+                    key={item.label}
+                    className="min-w-0 rounded-xl bg-muted/50 px-3 py-2.5"
+                  >
                     <dt className="text-sm text-muted-foreground">
                       {item.label}
                     </dt>
@@ -690,25 +778,28 @@ export default async function DashboardPage() {
                       href={`/sales/${sale.id}`}
                       className="flex items-center gap-3 py-3 text-sm hover:text-brand-700"
                     >
-                      <span className="font-medium">{sale.invoice_no}</span>
-                      <span className="flex-1 text-muted-foreground">
-                        {formatDateTimeBD(sale.created_at)}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">
+                          {sale.invoice_no}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {formatDateTimeBD(sale.created_at)} ·{" "}
+                          {sale.status === "returned"
+                            ? t.dashboard.returned
+                            : t.purchases[
+                                sale.payment_method as
+                                  | "cash"
+                                  | "bkash"
+                                  | "nagad"
+                                  | "card"
+                                  | "other"
+                              ]}
+                        </span>
                       </span>
-                      <span className="text-muted-foreground">
-                        {sale.status === "returned"
-                          ? t.dashboard.returned
-                          : t.purchases[
-                              sale.payment_method as
-                                | "cash"
-                                | "bkash"
-                                | "nagad"
-                                | "card"
-                                | "other"
-                            ]}
-                      </span>
-                      <span className="font-medium">
+                      <span className="shrink-0 font-semibold tabular-nums">
                         {formatBDT(sale.total)}
                       </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                     </Link>
                   </li>
                 ))}

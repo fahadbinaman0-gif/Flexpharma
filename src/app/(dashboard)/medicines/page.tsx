@@ -5,8 +5,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MedicineLiveSearch } from "@/components/medicines/medicine-live-search";
 import {
   countDemoMedicines,
+  listBatches,
   listMedicines,
 } from "@/lib/server/inventory";
+import { summarizeMedicineStock } from "@/lib/medicine-stock-summary";
+import { todayDhakaISO } from "@/lib/dates";
 import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
 import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -30,10 +33,19 @@ export default async function MedicinesPage({
 }) {
   const params = (await searchParams) ?? {};
   const q = params.q ?? "";
-  const medicines = await listMedicines();
-  const demoCount = await countDemoMedicines();
-  const role = await getCurrentRole();
-  const membership = await getActiveMembershipForUser();
+  const [medicines, batches, demoCount, role, membership] =
+    await Promise.all([
+      listMedicines(),
+      listBatches(),
+      countDemoMedicines(),
+      getCurrentRole(),
+      getActiveMembershipForUser(),
+    ]);
+  const stockSummaries = summarizeMedicineStock(
+    medicines,
+    batches,
+    todayDhakaISO(),
+  );
   const canManage = membership
     ? await canPerformForOrg(
         membership.organization_id,
@@ -103,6 +115,7 @@ export default async function MedicinesPage({
         initialQuery={q}
         demoCount={demoCount}
         canManage={canManage}
+        stockSummaries={stockSummaries}
       />
     </div>
   );

@@ -63,8 +63,8 @@ export function StaffInviteCard({ invites }: { invites: StaffInvite[] }) {
         <div className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-950 dark:text-brand-100">
           <p>{notice}</p>
           {link ? (
-            <div className="mt-2 flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-xs">{link}</span>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1 basis-40 truncate text-xs">{link}</span>
               <Button type="button" size="sm" variant="outline" className="shrink-0"
                 onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); }}>
                 {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -108,8 +108,8 @@ export function StaffInviteCard({ invites }: { invites: StaffInvite[] }) {
         <div className="flex flex-col gap-2">
           <p className="text-sm font-semibold">{p.invitePending}</p>
           {invites.map((invite) => (
-            <div key={invite.id} className="flex items-center gap-2 rounded-xl border p-3">
-              <div className="min-w-0 flex-1">
+            <div key={invite.id} className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
+              <div className="min-w-0 flex-1 basis-40">
                 <p className="truncate text-sm font-medium">{invite.email}</p>
                 <p className="text-xs text-muted-foreground">
                   {invite.role === "manager" ? p.roles.manager : p.roles.staff}

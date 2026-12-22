@@ -19,7 +19,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
   return pages.map(({ path, priority }) => ({
     url: `${base}${path}`,
-    changeFrequency: "monthly",
+    changeFrequency: "monthly" as const,
     priority,
+    // Landing screenshots in the image sitemap so Google Images
+    // can show the real POS/dashboard screens for the brand.
+    ...(path === ""
+      ? {
+          images: [
+            `${base}/landing/screenshot-dashboard.webp`,
+            `${base}/landing/screenshot-pos.webp`,
+            `${base}/landing/screenshot-stock.webp`,
+            `${base}/landing/screenshot-expiry.webp`,
+          ],
+        }
+      : {}),
   }));
 }

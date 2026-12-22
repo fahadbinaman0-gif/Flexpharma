@@ -40,7 +40,7 @@ export default async function SalesPage({
         title={t.pages.sales.title}
         description={t.pages.sales.description}
         actions={
-          <Button asChild>
+          <Button asChild className="w-full sm:w-auto">
             <Link href="/pos">
               <Plus className="size-4" aria-hidden="true" /> {t.sales.newSale}
             </Link>

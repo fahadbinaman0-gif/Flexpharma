@@ -81,7 +81,7 @@ export function StaffResetPasswordForm({ userId }: { userId: string }) {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="flex w-56 flex-col gap-2"
+      className="flex w-full min-w-0 max-w-56 flex-col gap-2"
       noValidate
     >
       <div className="flex flex-col gap-1.5">

@@ -144,7 +144,7 @@ describe("POS row names (owner screenshot 2026-12-20)", () => {
       "src/components/purchases/restock-planner.tsx",
       "src/components/sales/pos-medicine-edit-dialog.tsx",
       "src/components/returns/sale-return-form.tsx",
-      "src/app/(dashboard)/inventory/page.tsx",
+      "src/components/inventory/inventory-batch-list.tsx",
       "src/app/(dashboard)/medicines/[id]/page.tsx",
       "src/app/(dashboard)/medicines/catalog/[id]/page.tsx",
       "src/app/(dashboard)/purchases/[id]/page.tsx",
@@ -154,14 +154,18 @@ describe("POS row names (owner screenshot 2026-12-20)", () => {
       "src/lib/server/global-search.ts",
     ]) {
       const src = read(rel);
-      expect(src, rel).toContain("medicineDisplayName(");
+      expect(
+        src.includes("medicineDisplayName(") ||
+          src.includes("splitMedicineDisplayName("),
+        rel,
+      ).toBe(true);
       expect(src, rel).not.toMatch(/strength \? ` \$\{/);
     }
   });
 
   it("other compact lists show the short company too", () => {
     for (const rel of [
-      "src/components/directory/directory-search.tsx",
+      "src/components/directory/catalog-medicine-row.tsx",
       "src/components/barcode/barcode-link-dialog.tsx",
       "src/components/setup/shelf-detail.tsx",
       "src/components/medicines/add-stock-button.tsx",

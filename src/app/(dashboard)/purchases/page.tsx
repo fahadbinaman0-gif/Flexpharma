@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +17,9 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * Purchases list (Phase 4). Draft purchases change no stock —
  * stock only moves when a purchase is confirmed on its detail page.
  * Staff can view; only Owner / Manager can create.
+ *
+ * Phone: compact tappable rows (invoice + supplier/date left,
+ * total/due right). Desktop keeps the table.
  */
 export default async function PurchasesPage() {
   const [purchases, returnTotals] = await Promise.all([
@@ -26,6 +29,35 @@ export default async function PurchasesPage() {
   const role = await getCurrentRole();
   const canManage = canPerform(role, "purchases.manage");
   const t = await getServerDictionary();
+
+  const rows = purchases.map((purchase) => ({
+    purchase,
+    // Due is total − returned − paid (Phase 14): the list
+    // used to ignore returns and overstate what is owed.
+    due:
+      Number(purchase.total) -
+      (returnTotals.get(purchase.id) ?? 0) -
+      Number(purchase.paid_amount),
+    // Receive check: flag a purchase whose stored invoice
+    // total differs from its lines by more than ৳1.00.
+    invoiceMismatch: compareInvoiceTotal(
+      toPaisa(Number(purchase.total)),
+      purchase.invoice_total === null
+        ? null
+        : Number(purchase.invoice_total),
+    ).mismatch,
+    statusLabel:
+      purchase.status === "draft"
+        ? t.purchases.draft
+        : purchase.status === "confirmed"
+          ? t.purchases.confirmed
+          : t.purchases.reversed,
+    statusVariant: (purchase.status === "draft"
+      ? "secondary"
+      : purchase.status === "confirmed"
+        ? "default"
+        : "destructive") as "secondary" | "default" | "destructive",
+  }));
 
   return (
     <div>
@@ -50,15 +82,64 @@ export default async function PurchasesPage() {
         }
       />
 
-      {purchases.length === 0 ? (
+      {rows.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {t.purchases.noPurchases}
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
+        <Card className="overflow-hidden">
+          {/* Phone rows */}
+          <div className="divide-y md:hidden">
+            {rows.map(({ purchase, due, invoiceMismatch, statusLabel, statusVariant }) => (
+              <Link
+                key={purchase.id}
+                href={`/purchases/${purchase.id}`}
+                className="flex min-w-0 items-center gap-3 px-3.5 py-3 transition hover:bg-muted/50"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-sm font-semibold">
+                      {purchase.invoice_no}
+                    </span>
+                    <Badge variant={statusVariant} className="shrink-0">
+                      {statusLabel}
+                    </Badge>
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {purchase.suppliers.name} · {formatDateBD(purchase.created_at)}
+                  </p>
+                  {invoiceMismatch ? (
+                    <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      {t.purchases.invoiceDiffers}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-semibold tabular-nums">
+                    {formatBDT(purchase.total)}
+                  </p>
+                  <p
+                    className={`mt-0.5 text-xs tabular-nums ${
+                      due > 0
+                        ? "font-medium text-red-700 dark:text-red-400"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {t.purchases.due} {formatBDT(due)}
+                  </p>
+                </div>
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b text-muted-foreground">
@@ -83,22 +164,7 @@ export default async function PurchasesPage() {
                 </tr>
               </thead>
               <tbody>
-                {purchases.map((purchase) => {
-                  // Due is total − returned − paid (Phase 14): the list
-                  // used to ignore returns and overstate what is owed.
-                  const due =
-                    Number(purchase.total) -
-                    (returnTotals.get(purchase.id) ?? 0) -
-                    Number(purchase.paid_amount);
-                  // Receive check: flag a purchase whose stored invoice
-                  // total differs from its lines by more than ৳1.00.
-                  const invoiceMismatch = compareInvoiceTotal(
-                    toPaisa(Number(purchase.total)),
-                    purchase.invoice_total === null
-                      ? null
-                      : Number(purchase.invoice_total),
-                  ).mismatch;
-                  return (
+                {rows.map(({ purchase, due, invoiceMismatch, statusLabel, statusVariant }) => (
                   <tr key={purchase.id} className="border-b last:border-0">
                     <td className="px-4 py-3">
                       <Link
@@ -113,23 +179,9 @@ export default async function PurchasesPage() {
                       {formatDateBD(purchase.created_at)}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge
-                        variant={
-                          purchase.status === "draft"
-                            ? "secondary"
-                            : purchase.status === "confirmed"
-                              ? "default"
-                              : "destructive"
-                        }
-                      >
-                        {purchase.status === "draft"
-                          ? t.purchases.draft
-                          : purchase.status === "confirmed"
-                            ? t.purchases.confirmed
-                            : t.purchases.reversed}
-                      </Badge>
+                      <Badge variant={statusVariant}>{statusLabel}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right tabular-nums">
                       {formatBDT(purchase.total)}
                       {invoiceMismatch ? (
                         <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
@@ -138,13 +190,12 @@ export default async function PurchasesPage() {
                       ) : null}
                     </td>
                     <td
-                      className={`px-4 py-3 text-right ${due > 0 ? "font-medium text-red-700 dark:text-red-400" : "text-muted-foreground"}`}
+                      className={`px-4 py-3 text-right tabular-nums ${due > 0 ? "font-medium text-red-700 dark:text-red-400" : "text-muted-foreground"}`}
                     >
                       {formatBDT(due)}
                     </td>
                   </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
           </div>

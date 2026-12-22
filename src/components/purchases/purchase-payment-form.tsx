@@ -71,7 +71,7 @@ export function PurchasePaymentForm({ purchaseId }: { purchaseId: string }) {
           <Label htmlFor="method">{p.paymentMethod}</Label>
           <select
             id="method"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
             {...register("method")}
           >
             <option value="cash">{p.cash}</option>
@@ -109,7 +109,7 @@ export function PurchasePaymentForm({ purchaseId }: { purchaseId: string }) {
         </div>
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full sm:w-auto" disabled={isPending}>
         {isPending ? "…" : p.recordPayment}
       </Button>
     </form>

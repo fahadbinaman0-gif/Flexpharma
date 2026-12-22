@@ -1,10 +1,12 @@
-import Link from "next/link";
+import { Building2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { LetterNav } from "@/components/directory/letter-nav";
+import { DirectoryListRow } from "@/components/directory/catalog-medicine-row";
+import { shortCompanyName } from "@/lib/medicine-labels";
 import { DirectoryPagination } from "@/components/directory/pagination";
 import {
   DIRECTORY_PAGE_SIZE,
@@ -66,13 +68,20 @@ export default async function DirectoryCompaniesPage({
 
       <form method="get" className="mb-4 flex gap-2">
         {letter ? <input type="hidden" name="letter" value={letter} /> : null}
-        <Input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder={t.directory.searchCompaniesPlaceholder}
-          aria-label={t.directory.searchCompaniesPlaceholder}
-        />
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder={t.directory.searchCompaniesPlaceholder}
+            aria-label={t.directory.searchCompaniesPlaceholder}
+            className="h-11 pl-9"
+          />
+        </div>
         <Button type="submit" variant="secondary">
           {t.common.search}
         </Button>
@@ -91,53 +100,19 @@ export default async function DirectoryCompaniesPage({
           </p>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.manufacturer}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.directory.brands}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.directory.generics}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr
-                    key={row.manufacturer}
-                    className="border-b last:border-0"
-                  >
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/directory/companies/${encodeURIComponent(row.manufacturer)}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {row.manufacturer}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      {t.directory.brandCount.replace(
-                        "{count}",
-                        String(row.brands),
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {t.directory.genericCount.replace(
-                        "{count}",
-                        String(row.generics),
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {rows.map((row) => (
+              <li key={row.manufacturer}>
+                <DirectoryListRow
+                  href={`/directory/companies/${encodeURIComponent(row.manufacturer)}`}
+                  icon={Building2}
+                  title={shortCompanyName(row.manufacturer) ?? row.manufacturer}
+                  subtitle={`${t.directory.brandCount.replace("{count}", String(row.brands))} · ${t.directory.genericCount.replace("{count}", String(row.generics))}`}
+                />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

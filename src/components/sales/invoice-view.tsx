@@ -118,7 +118,7 @@ export function InvoiceView({
       <Card
         className={
           format === "thermal"
-            ? "mx-auto w-[80mm] print:w-[80mm] print:border-0 print:shadow-none"
+            ? "mx-auto w-full max-w-[80mm] print:w-[80mm] print:border-0 print:shadow-none"
             : "mx-auto w-full max-w-[210mm] print:border-0 print:shadow-none"
         }
       >

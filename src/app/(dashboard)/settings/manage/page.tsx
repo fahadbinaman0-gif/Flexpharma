@@ -1,11 +1,11 @@
-import { Database, GitBranch, Users } from "lucide-react";
+import { GitBranch, Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { HubLinkCard } from "@/components/layout/hub-link-card";
 import { BackToSettingsLink } from "@/components/settings/back-to-settings-link";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
- * Settings sub-page — Manage (Branches, Staff, Demo data).
+ * Settings sub-page — Manage (Branches, Staff).
  * Compact professional rows like the Settings hub (owner,
  * 2026-12-17: no description paragraphs). Owner only; the
  * settings layout enforces settings.manage.
@@ -23,11 +23,6 @@ export default async function SettingsManagePage() {
       href: "/staff",
       icon: Users,
       title: t.pages.settings.staff,
-    },
-    {
-      href: "/medicines",
-      icon: Database,
-      title: t.pages.settings.demoData,
     },
   ];
 

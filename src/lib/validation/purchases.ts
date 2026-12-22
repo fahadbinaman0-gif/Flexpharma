@@ -28,7 +28,7 @@ const moneyAmount = z
   .refine((value) => Number.isFinite(value) && value >= 0, {
     message: "Enter an amount of 0 or more",
   })
-  .refine((value) => Math.round(value * 100) === value * 100, {
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9, {
     message: "Use at most 2 decimal places",
   });
 
@@ -39,7 +39,7 @@ const positiveMoneyAmount = z
   .refine((value) => Number.isFinite(value) && value > 0, {
     message: "Enter an amount more than zero",
   })
-  .refine((value) => Math.round(value * 100) === value * 100, {
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9, {
     message: "Use at most 2 decimal places",
   });
 
@@ -62,7 +62,7 @@ const optionalMoneyAmount = z
     { message: "Enter an amount of 0 or more" },
   )
   .refine(
-    (value) => value === null || Math.round(value * 100) === value * 100,
+    (value) => value === null || Math.abs(value * 100 - Math.round(value * 100)) < 1e-9,
     { message: "Use at most 2 decimal places" },
   )
   .nullable()

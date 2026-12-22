@@ -111,7 +111,7 @@ export default async function ExpiryReportPage({
         description={t.reports.expiryDesc}
       />
 
-      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {cards.map((card) => (
           <Link
             key={card.key}
@@ -119,15 +119,15 @@ export default async function ExpiryReportPage({
             aria-current={bucket === card.key ? "page" : undefined}
             className={`rounded-2xl border border-brand-100 bg-card shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition-all hover:-translate-y-0.5 hover:shadow-lg ${bucket === card.key ? "ring-2 ring-brand-700" : ""}`}
           >
-            <CardContent className="space-y-1 pt-4">
+            <CardContent className="space-y-1 p-3.5">
               <span
-                className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${card.pill}`}
+                className={`inline-block max-w-full break-words rounded px-1.5 py-0.5 text-left text-xs font-medium leading-tight ${card.pill}`}
               >
                 {card.label}
               </span>
-              <p className="text-2xl font-bold">{card.count}</p>
+              <p className="text-xl font-bold tabular-nums sm:text-2xl">{card.count}</p>
               {canViewCost ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-[13px] tabular-nums text-muted-foreground">
                   {t.reports.expiryValue}: {formatBDT(card.value)}
                 </p>
               ) : null}
@@ -152,12 +152,12 @@ export default async function ExpiryReportPage({
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-3 flex flex-wrap gap-1.5">
         {buckets.map((b) => (
           <Link
             key={b.key}
             href={`/reports/expiry?bucket=${b.key}${branchId ? `&branchId=${branchId}` : ""}`}
-            className={`rounded-full border px-3 py-1.5 text-sm ${
+            className={`rounded-full border px-2.5 py-1.5 text-[13px] ${
               bucket === b.key
                 ? "border-brand-800 bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
                 : "border-brand-200 bg-white text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950"
@@ -168,15 +168,15 @@ export default async function ExpiryReportPage({
           </Link>
         ))}
       </div>
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
+      <form method="get" className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5 rounded-2xl border border-brand-100 bg-card p-3 shadow-sm sm:flex sm:flex-wrap">
         <input type="hidden" name="bucket" value={bucket} />
-        <label className="flex flex-col gap-1.5 text-sm" htmlFor="branchId">
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm sm:flex-1" htmlFor="branchId">
           {t.reports.branch}
           <select
             id="branchId"
             name="branchId"
             defaultValue={branchId ?? ""}
-            className="flex h-10 rounded-xl border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             <option value="">{t.reports.allBranches}</option>
             {branches.map((branch) => (
@@ -186,18 +186,82 @@ export default async function ExpiryReportPage({
             ))}
           </select>
         </label>
-        <Button type="submit" variant="secondary">
+        <Button type="submit" variant="secondary" className="h-10">
           {t.reports.show}
         </Button>
       </form>
       {rows.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {t.reports.noBatchesBucket}
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <>
+        <div className="flex flex-col gap-2.5 md:hidden">
+          {rows.map((row) => {
+            const days = Math.round(
+              (Date.parse(row.expiry_date) - Date.parse(today)) / 86_400_000,
+            );
+            return (
+              <Card key={row.batch_id} className="min-w-0">
+                <CardContent className="p-3.5">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="min-w-0 flex-1">
+                      <Link
+                        href={`/medicines/${row.medicine_id}`}
+                        className="block truncate text-[15px] font-semibold hover:underline"
+                      >
+                        {medicineDisplayName(row.brand_name, row.strength)}
+                      </Link>
+                      <span className="block truncate text-[13px] text-muted-foreground">
+                        {t.inventory.batchNo} {row.batch_no}
+                      </span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {bucketLabel[row.bucket] ?? row.bucket}
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-1 border-t pt-2.5">
+                    <span className="min-w-0 text-[13px]">
+                      {formatDateBD(row.expiry_date)}
+                      <span
+                        className={`block text-xs ${
+                          days <= 30
+                            ? "font-medium text-red-700 dark:text-red-400"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {days < 0
+                          ? t.dashboard.expiredDaysAgo.replace(
+                              "{n}",
+                              String(-days),
+                            )
+                          : t.dashboard.daysLeft.replace("{n}", String(days))}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[11px] text-muted-foreground">
+                        {t.reports.leftHeader}
+                      </span>
+                      <span className="block text-[15px] font-bold tabular-nums">
+                        {row.quantity_on_hand}
+                      </span>
+                      {canViewCost ? (
+                        <span className="block break-words text-[13px] tabular-nums text-muted-foreground">
+                          {formatBDT(
+                            row.quantity_on_hand * Number(row.purchase_price),
+                          )}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+        <Card className="hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -278,6 +342,7 @@ export default async function ExpiryReportPage({
             </table>
           </div>
         </Card>
+        </>
       )}
     </div>
   );

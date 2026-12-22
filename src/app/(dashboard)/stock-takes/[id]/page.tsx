@@ -35,7 +35,7 @@ export default async function StockTakeDetailPage({
       <div>
         <PageHeader title={s.title} description={s.description} />
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {s.notSetUp}
           </CardContent>
         </Card>

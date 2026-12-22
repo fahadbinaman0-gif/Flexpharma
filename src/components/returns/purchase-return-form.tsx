@@ -132,7 +132,45 @@ export function PurchaseReturnForm({
         </div>
       ) : null}
 
-      <div className="overflow-x-auto">
+      {/* Phone rows: name + bought/returned left, qty input right */}
+      <div className="divide-y rounded-xl border md:hidden">
+        {returnable.map((item) => {
+          const remaining = item.quantity - (item.quantity_returned ?? 0);
+          return (
+            <div
+              key={item.id}
+              className="flex min-w-0 items-center gap-3 px-3.5 py-3"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">
+                  {medicineNames.get(item.medicine_id) ?? item.medicine_id}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {p.batch} {item.batch_no} · {p.bought} {item.quantity} ·{" "}
+                  {p.returned} {item.quantity_returned ?? 0}
+                </p>
+              </div>
+              <Input
+                type="number"
+                min={0}
+                max={remaining}
+                step={1}
+                inputMode="numeric"
+                aria-label={`${p.returnQty} — ${medicineNames.get(item.medicine_id) ?? item.medicine_id}`}
+                className="h-11 w-20 shrink-0 text-center text-base font-semibold"
+                value={quantities[item.id] ?? ""}
+                onChange={(event) =>
+                  setQuantities((prev) => ({
+                    ...prev,
+                    [item.id]: event.target.value,
+                  }))
+                }
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b text-muted-foreground">
@@ -193,8 +231,12 @@ export function PurchaseReturnForm({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={isPending || chosen.length === 0}>
+      <div className="sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+        <Button
+          type="submit"
+          className="h-11 flex-1 sm:flex-none"
+          disabled={isPending || chosen.length === 0}
+        >
           {isPending ? p.returning : p.returnItems}
         </Button>
         <p className="text-sm text-muted-foreground">

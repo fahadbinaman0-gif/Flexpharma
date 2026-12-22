@@ -34,7 +34,7 @@ describe("Landing page redesign (Saasify style)", () => {
   });
 
   it("has the Saasify sections: dark hero, stats, pricing, features, trial, closing band", () => {
-    expect(landingPage).toContain("rounded-[2rem] bg-brand-950");
+    expect(landingPage).toContain("rounded-[2rem] bg-gradient-to-br from-brand-950");
     expect(landingPage).toContain("t.landing.statsTitle");
     expect(landingPage).toContain("t.landing.pricingTitle");
     expect(landingPage).toContain("t.landing.featuresTitle");
@@ -115,9 +115,10 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).not.toContain("t.landing.receiptCatalog");
   });
 
-  it("pricing note reads Early access pricing, not a proposals warning", () => {
-    expect(dictionary).toContain("Early access pricing");
-    expect(dictionary).toContain("আর্লি অ্যাক্সেস মূল্য");
+  it("pricing note reads Monthly plans, not a proposals warning", () => {
+    expect(dictionary).toContain("Monthly plans");
+    expect(dictionary).not.toContain("Early access");
+    expect(dictionary).toContain("মাসিক প্ল্যান");
     expect(dictionary).not.toContain("may change before launch");
     expect(landingPage).toContain("t.landing.pricingNote");
   });
@@ -129,12 +130,13 @@ describe("Landing page redesign (Saasify style)", () => {
     // bKash/Nagad (it is the real instruction), and the FAQ still
     // explains paying by bKash/Nagad from Settings.
     expect(dictionary).toContain(
-      "When you're ready, pay by mobile banking — no interest, no late fees, no hidden charges.",
+      "Pay by mobile banking — no hidden charges.",
     );
-    expect(dictionary).toContain(
-      "When you're ready, pay by mobile banking — no interest, no hidden charges.",
-    );
-    expect(dictionary).toContain("মোবাইল ব্যাংকিংয়ে নিরাপদে পেমেন্ট করুন");
+    // Owner, 2026-12-22: hero note is just "No card needed." — the
+    // pay/mobile-banking part was removed, keep it short.
+    expect(dictionary).toContain('heroNote: "No card needed.",');
+    expect(dictionary).toContain('heroNote: "কার্ড লাগবে না।",');
+    expect(dictionary).not.toContain("Pay later by mobile banking.");
     expect(landingPage).toContain("t.landing.pricingSubtitle");
     expect(landingPage).toContain("t.landing.heroNote");
   });
@@ -146,7 +148,9 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(publicLayout).toContain("export const instant = false");
     // Trial is the solid brand button everywhere (hero, pricing, header);
     // Log in is the quiet ghost button.
-    expect(publicLayout).toContain("bg-brand-600 hover:bg-brand-500");
+    expect(publicLayout).toContain(
+      "bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800",
+    );
     expect(publicLayout).not.toContain('variant="secondary"');
   });
 
@@ -316,9 +320,9 @@ describe("Landing page redesign (Saasify style)", () => {
     // Polished wording (user, 2026-12-05: "sundor English word use
     // koro") — no jargon ("POS & FEFO", "module control") and no
     // Bangla word ("baki") inside the English feature names.
-    expect(dictionary).toContain('"Smart POS billing"');
+    expect(dictionary).toContain('"Smart POS — strip & piece billing"');
     expect(dictionary).toContain('"Customers & dues"');
-    expect(dictionary).toContain('"Staff roles & permissions"');
+    expect(dictionary).toContain('"Staff invite, roles & permissions"');
     expect(dictionary).not.toContain("POS & FEFO billing");
     expect(dictionary).not.toContain("Customers & baki");
     expect(dictionary).not.toContain("module control");
@@ -348,24 +352,16 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("t.landing.includedInEveryPlanCta");
     expect(landingPage).toContain("t.landing.pricingFeaturePos");
     expect(landingPage).toContain("t.landing.pricingFeatureRoles");
-    // The 2026-12-11 features joined the includes list too: the
-    // four card features as lines, plus the smaller three
-    // (setup checklist, adjustment reasons, invoice total check).
-    // Cost hiding lives in the Trust separate-data card instead.
+    // Owner trim 2026-12-21: 24 lines → 10 hook features only.
     expect(landingPage).toContain("t.landing.pricingFeatureWhatsapp");
-    expect(landingPage).toContain("t.landing.pricingFeatureRestock");
-    expect(landingPage).toContain("t.landing.pricingFeatureShift");
-    expect(landingPage).toContain("t.landing.pricingFeatureBelowCost");
-    expect(landingPage).toContain("t.landing.pricingFeatureChecklist");
-    expect(landingPage).toContain("t.landing.pricingFeatureAdjustment");
-    expect(landingPage).toContain("t.landing.pricingFeatureInvoiceCheck");
-    // Prescriptions joined the includes list with their card:
-    // 17 lines in every plan now.
-    expect(landingPage).toContain("t.landing.pricingFeaturePrescription");
+    expect(landingPage).toContain("t.landing.pricingFeatureCatalog");
+    expect(landingPage).toContain("t.landing.pricingFeatureOffline");
+    expect(landingPage).not.toContain("t.landing.pricingFeatureRestock");
+    expect(landingPage).not.toContain("t.landing.pricingFeatureChecklist");
     expect(dictionary).toContain("Staff never see your purchase cost.");
     expect(dictionary).toContain("কর্মীরা কখনো আপনার কেনা দাম দেখতে পায় না।");
     expect(landingPage).toContain(
-      '"mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-3"',
+      '"mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-5"',
     );
     expect(landingPage).toContain('href="#pricing"');
     expect(landingPage).toContain('id="pricing"');
@@ -424,21 +420,10 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(trustSteps).toContain("translate-y-0 opacity-100");
   });
 
-  it("screenshot section shows real app screenshots; testimonials stay hidden", () => {
-    // Real screenshots (user, 2026-12-05/06): captured from the live
-    // app — Dashboard, Inventory, the expiry report, POS, Reports
-    // and Expenses — cropped to 16:10 and stored locally as WebP.
-    // No placeholder badge any more. Purchases and Customers were
-    // skipped (their pages are empty states: "No purchases yet" /
-    // "No customers yet").
-    for (const shot of [
-      "dashboard",
-      "stock",
-      "expiry",
-      "pos",
-      "reports",
-      "expenses",
-    ]) {
+  it("screenshot section shows real app screenshots; no placeholder testimonials", () => {
+    // Real screenshots; owner trim 2026-12-21: 6 → 4 strongest
+    // (Dashboard, POS, Stock, Expiry). Reports/Expenses dropped.
+    for (const shot of ["dashboard", "stock", "expiry", "pos"]) {
       expect(
         existsSync(
           path.resolve(
@@ -456,22 +441,16 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("/landing/screenshot-stock.webp");
     expect(landingPage).toContain("/landing/screenshot-expiry.webp");
     expect(landingPage).toContain("/landing/screenshot-pos.webp");
-    expect(landingPage).toContain("/landing/screenshot-reports.webp");
-    expect(landingPage).toContain("/landing/screenshot-expenses.webp");
-    // Each screenshot now carries a one-line description of what the
-    // screen shows (user, 2026-12-06: "aro information dew").
+    expect(landingPage).not.toContain("/landing/screenshot-reports.webp");
+    expect(landingPage).not.toContain("/landing/screenshot-expenses.webp");
     expect(landingPage).toContain("t.landing.screenshotDashboardBody");
     expect(landingPage).toContain("t.landing.screenshotStockBody");
     expect(landingPage).toContain("t.landing.screenshotExpiryBody");
     expect(landingPage).toContain("t.landing.screenshotPosBody");
-    expect(landingPage).toContain("t.landing.screenshotReportsBody");
-    expect(landingPage).toContain("t.landing.screenshotExpensesBody");
     expect(dictionary).toContain("everything at a glance");
     expect(dictionary).toContain("the oldest batch sells first");
     expect(dictionary).toContain("so nothing is wasted");
     expect(dictionary).toContain("take payment");
-    expect(dictionary).toContain("lowest stock right now");
-    expect(dictionary).toContain("recorded once, never changed");
     // "Real interface" badge beside the section title (user, 2026-12-06).
     expect(landingPage).toContain("t.landing.screenshotRealInterfaceBadge");
     expect(dictionary).toContain("screenshotRealInterfaceBadge");
@@ -488,10 +467,8 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(
       landingPage.indexOf("t.landing.screenshotTitle"),
     ).toBeLessThan(landingPage.indexOf("t.landing.pricingTitle"));
-    expect(landingPage).toContain("const SHOW_TESTIMONIALS = false;");
-    expect(landingPage).toContain("SHOW_TESTIMONIALS && (");
-    expect(landingPage).toContain("t.landing.testimonialsTitle");
-    expect(landingPage).toContain("t.landing.testimonialsSubtitle");
+    expect(landingPage).not.toContain("SHOW_TESTIMONIALS");
+    expect(landingPage).not.toContain("Add a real customer quote");
     expect(landingPage).not.toContain("★");
   });
 
@@ -499,9 +476,9 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("t.landing.trialTermsTitle");
     expect(landingPage).toContain("t.landing.trialTermsAfter");
     expect(landingPage).toContain("t.landing.trialTermsCancel");
-    expect(dictionary).toContain("7 more days to pay");
+    expect(dictionary).toContain("7 extra days to pay");
     expect(dictionary).toContain("your data is never deleted");
-    expect(dictionary).toContain("nothing is charged automatically");
+    expect(dictionary).toContain("no auto charge");
   });
 
   it("footer links the real business call and WhatsApp number", () => {
@@ -528,7 +505,7 @@ describe("Landing page redesign (Saasify style)", () => {
     // band was deepened and the links put in one row on desktop on
     // 2026-12-11 — the pale band + vertical stack looked empty and
     // washed out on his laptop; phones keep the stacked links.
-    expect(publicLayout).toContain("bg-brand-100/70");
+    expect(publicLayout).toContain("from-brand-100/70");
     expect(publicLayout).toContain("sm:flex-row sm:gap-8");
     expect(publicLayout).toContain("tracking-[0.2em]");
     expect(publicLayout).toContain("items-center gap-6 text-center");

@@ -36,7 +36,8 @@ describe("R3 min stock (migration 0022)", () => {
 
   it("shows min_stock on the inventory list and uses one stock rule", () => {
     const page = read("src/app/(dashboard)/inventory/page.tsx");
-    expect(page).toContain("t.inventory.minStock");
+    const list = read("src/components/inventory/inventory-batch-list.tsx");
+    expect(list).toContain("t.inventory.minStock");
     expect(page).toContain("stockStatus(");
     const expiry = read("src/app/(dashboard)/reports/expiry/page.tsx");
     expect(expiry).toContain("t.reports.urgent");

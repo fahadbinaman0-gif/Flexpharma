@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import { normalizeLeadingZeros } from "@/lib/number-input";
 import { cn } from "@/lib/utils";

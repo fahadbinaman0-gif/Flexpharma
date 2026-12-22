@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { DirectoryPagination } from "@/components/directory/pagination";
+import { DirectoryListRow } from "@/components/directory/catalog-medicine-row";
+import { Pill } from "lucide-react";
 import {
   DIRECTORY_PAGE_SIZE,
   decodeDirectoryParam,
@@ -84,12 +85,12 @@ export default async function DirectoryCompanyPage({
         }
       />
 
-      <div className="mb-6 grid gap-4 grid-cols-3">
+      <div className="mb-4 grid gap-3 grid-cols-3">
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="pt-6">
+            <CardContent className="p-3 sm:p-4">
               <p className="text-xs text-muted-foreground">{stat.label}</p>
-              <p className="mt-1 text-2xl font-bold">
+              <p className="mt-1 text-xl font-bold sm:text-2xl">
                 {stat.count.toLocaleString("en-US")}
               </p>
             </CardContent>
@@ -107,62 +108,28 @@ export default async function DirectoryCompanyPage({
           </p>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.brandName}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.genericName}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.catalog.system}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.directory.variants}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.brand_name} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/directory/brands/${encodeURIComponent(row.brand_name)}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {row.brand_name}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.generic_name ? (
-                        <Link
-                          href={`/directory/generics/${encodeURIComponent(row.generic_name)}`}
-                          className="text-brand-700 hover:underline"
-                        >
-                          {row.generic_name}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {systemLabel(row.system as CatalogSystem)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {t.directory.variantCount.replace(
-                        "{count}",
-                        String(row.variants),
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {rows.map((row) => (
+              <li key={row.brand_name}>
+                <DirectoryListRow
+                  href={`/directory/brands/${encodeURIComponent(row.brand_name)}`}
+                  icon={Pill}
+                  title={row.brand_name}
+                  subtitle={[
+                    row.generic_name,
+                    systemLabel(row.system as CatalogSystem),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  value={t.directory.variantCount.replace(
+                    "{count}",
+                    String(row.variants),
+                  )}
+                />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

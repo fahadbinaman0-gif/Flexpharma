@@ -47,53 +47,53 @@ export default async function SalesReportPage({
         branchId={branchId}
         branches={branches}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.grossSales}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(summary.gross_sales)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.discountsLabel}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(summary.discounts)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.returnsLabel}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(summary.returns)}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.netSales}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(summary.net_sales)}
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
+        <Card className="col-span-2 sm:col-span-1">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.salesCount}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {summary.sale_count}
             </p>
           </CardContent>
@@ -101,12 +101,57 @@ export default async function SalesReportPage({
       </div>
       {byDay.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {t.reports.noSalesPeriod}
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <>
+        <div className="flex flex-col gap-2.5 md:hidden">
+          {byDay.map((row) => (
+            <Card key={row.day} className="min-w-0">
+              <CardContent className="p-3.5">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-semibold">
+                      {formatDateBD(row.day)}
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {t.reports.salesCount}: {row.sale_count}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[11px] text-muted-foreground">
+                      {t.reports.netSales}
+                    </span>
+                    <span className="block break-words text-[15px] font-bold tabular-nums">
+                      {formatBDT(row.net_sales)}
+                    </span>
+                  </span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-3 gap-2 border-t pt-2.5">
+                  {(
+                    [
+                      [t.reports.gross, row.gross_sales],
+                      [t.reports.discountsLabel, row.discounts],
+                      [t.reports.returnsLabel, row.returns],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <span key={label} className="min-w-0">
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {label}
+                      </span>
+                      <span className="block break-words text-[13px] font-medium tabular-nums">
+                        {formatBDT(value)}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <Card className="hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -154,6 +199,7 @@ export default async function SalesReportPage({
             </table>
           </div>
         </Card>
+        </>
       )}
     </div>
   );

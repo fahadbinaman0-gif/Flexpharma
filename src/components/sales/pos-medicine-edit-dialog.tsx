@@ -56,7 +56,7 @@ export function PosMedicineEditDialog({
   only, and the server keeps the recorded purchase price. */
   canViewCost?: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (medicine: MedicineRow, batches: PosBatchRow[]) => void;
   /** Refresh behind the dialog (batch removed) without closing it. */
   onChanged?: () => void;
 }) {
@@ -173,7 +173,7 @@ export function PosMedicineEditDialog({
         return;
       }
       toast.success(t.common.saved);
-      onSaved();
+      onSaved(result.medicine, result.batches);
     });
   };
 

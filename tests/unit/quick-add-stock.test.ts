@@ -545,7 +545,7 @@ describe("POS stocked list: a few rows, then a More button", () => {
     expect(pos).toContain(".slice(0, browseStockVisible)");
     expect(pos).toContain("t.pos.showMore");
     expect(pos).toContain("t.pos.showLess");
-    expect(pos).toContain("orderPosDefaultList(sellable, recentMedicineIds)");
+    expect(pos).toContain("orderPosDefaultList(effectiveSellable, recentMedicineIds)");
     expect(pos).not.toContain("sellable.slice(0, 8)");
   });
 });

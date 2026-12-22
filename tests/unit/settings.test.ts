@@ -586,7 +586,7 @@ describe("Settings — actions and page", () => {
     expect(subPage("subscription")).toContain("SubscriptionSection");
     expect(subPage("manage")).toContain('href: "/branches"');
     expect(subPage("manage")).toContain('href: "/staff"');
-    expect(subPage("manage")).toContain('href: "/medicines"');
+    expect(subPage("manage")).not.toContain('href: "/medicines"');
     for (const name of ["profile", "account", "password", "preferences", "subscription", "manage"]) {
       expect(subPage(name)).toContain("BackToSettingsLink");
     }

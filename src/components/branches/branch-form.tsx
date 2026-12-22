@@ -60,7 +60,7 @@ export function BranchForm() {
     label: string,
     input: React.ReactNode,
   ) => (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <Label htmlFor={name}>{label}</Label>
       {input}
       {errors[name] ? (
@@ -73,7 +73,7 @@ export function BranchForm() {
 
   const p = t.branches;
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3.5" noValidate>
       {error ? (
         <div
           role="alert"
@@ -105,7 +105,7 @@ export function BranchForm() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3.5 sm:grid-cols-2">
         {field(
           "name",
           p.branchName,
@@ -133,7 +133,7 @@ export function BranchForm() {
         <Input id="address" aria-invalid={Boolean(errors.address)} {...register("address")} />,
       )}
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full sm:w-auto" disabled={isPending}>
         {isPending ? p.creating : p.createBranch}
       </Button>
     </form>

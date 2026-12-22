@@ -31,7 +31,7 @@ export default async function EditSupplierPage({
         }
       />
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           <SupplierForm
             supplierId={supplier.id}
             defaultValues={{

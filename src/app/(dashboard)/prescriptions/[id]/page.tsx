@@ -41,7 +41,7 @@ export default async function PrescriptionDetailPage({
       <div>
         <PageHeader title={p.title} description={p.description} />
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {p.notSetUp}
           </CardContent>
         </Card>
@@ -62,12 +62,14 @@ export default async function PrescriptionDetailPage({
     patientPhone: row.patient_phone,
   });
 
-  const detail = (label: string, value: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+  const detail = (label: string, value: string, wide = false) => (
+    <div
+      className={`flex min-w-0 flex-col gap-0.5 rounded-xl bg-muted/40 p-3 ${wide ? "col-span-2" : ""}`}
+    >
+      <dt className="truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
-      <dd className="min-w-0 text-sm">{value}</dd>
+      <dd className="min-w-0 break-words text-sm font-medium">{value}</dd>
     </div>
   );
 
@@ -88,9 +90,9 @@ export default async function PrescriptionDetailPage({
         }
       />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-4">
         <Card>
-          <CardContent className="flex flex-col gap-4 pt-6">
+          <CardContent className="flex flex-col gap-3.5 p-4">
             <div>
               <RefillBadge status={status} labels={p} />
             </div>
@@ -101,12 +103,12 @@ export default async function PrescriptionDetailPage({
               <img
                 src={photoUrl}
                 alt={p.photo}
-                className="max-h-[32rem] w-auto max-w-full rounded-xl border object-contain"
+                className="max-h-[32rem] w-full rounded-xl border bg-muted/30 object-contain"
               />
             ) : (
               <p className="text-sm text-muted-foreground">{p.photoMissing}</p>
             )}
-            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-2.5">
               {detail(p.patient, row.patient_name)}
               {detail(p.phone, row.patient_phone ?? "—")}
               {detail(p.doctor, row.doctor_name ?? "—")}
@@ -120,22 +122,22 @@ export default async function PrescriptionDetailPage({
                     formatDateBD(row.refill_due_date, locale),
                   )
                 : null}
-              {row.note ? detail(p.note, row.note) : null}
+              {row.note ? detail(p.note, row.note, true) : null}
             </dl>
-            <div>
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-md bg-[#25D366] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
-              >
-                <WhatsappIcon className="size-5" /> {p.whatsappReminder}
-              </a>
-            </div>
           </CardContent>
         </Card>
 
-        {canDelete ? <DeletePrescriptionButton prescriptionId={row.id} /> : null}
+        <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur [&>div]:w-full">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
+          >
+            <WhatsappIcon className="size-4 shrink-0" /> {p.whatsappReminder}
+          </a>
+          {canDelete ? <DeletePrescriptionButton prescriptionId={row.id} /> : null}
+        </div>
       </div>
     </div>
   );

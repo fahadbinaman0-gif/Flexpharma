@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -22,11 +21,11 @@ import {
 } from "@/lib/server/directory";
 import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/membership";
 import { canPerformForOrg } from "@/lib/server/module-access";
-import { getServerDictionary } from "@/lib/i18n/server";
-import { formatBDT } from "@/lib/money";
+import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
+import { CatalogMedicineRow } from "@/components/directory/catalog-medicine-row";
 
 const SELECT_CLASS =
-  "flex h-10 rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-10 min-w-0 w-full sm:w-auto rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * Generic page (MedEx "generic detail"): every brand that carries
@@ -87,6 +86,7 @@ export default async function DirectoryGenericPage({
       )
     : false;
   const t = await getServerDictionary();
+  const locale = await getServerLocale();
   const extraParams: Record<string, string> = {};
   if (company) extraParams.company = company;
   if (strength) extraParams.strength = strength;
@@ -109,7 +109,7 @@ export default async function DirectoryGenericPage({
         }
       />
 
-      <form method="get" className="mb-4 flex flex-wrap gap-2">
+      <form method="get" className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <label className="sr-only" htmlFor="company-filter">
           {t.directory.filterByCompany}
         </label>
@@ -166,94 +166,49 @@ export default async function DirectoryGenericPage({
           </p>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.brandName}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.strength}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.dosageForm}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.manufacturer}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.catalog.retailPrice}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    <span className="sr-only">{t.catalog.add}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((entry) => {
-                  const added = catalogAlreadyAdded(entry, keys);
-                  return (
-                    <tr key={entry.id} className="border-b last:border-0">
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/directory/brands/${encodeURIComponent(entry.brand_name)}`}
-                          className="font-medium text-brand-700 hover:underline"
-                        >
-                          {entry.brand_name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3">{entry.strength ?? "—"}</td>
-                      <td className="px-4 py-3">
-                        {entry.dosage_form ?? "—"}
-                      </td>
-                      <td className="px-4 py-3">
-                        {entry.manufacturer ? (
-                          <Link
-                            href={`/directory/companies/${encodeURIComponent(entry.manufacturer)}`}
-                            className="text-brand-700 hover:underline"
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {rows.map((entry) => {
+              const added = catalogAlreadyAdded(entry, keys);
+              return (
+                <li key={entry.id}>
+                  <CatalogMedicineRow
+                    href={`/directory/brands/${encodeURIComponent(entry.brand_name)}`}
+                    brandName={entry.brand_name}
+                    strength={entry.strength}
+                    genericName={entry.generic_name}
+                    manufacturer={entry.manufacturer}
+                    dosageForm={entry.dosage_form}
+                    retailPrice={entry.retail_price}
+                    locale={locale}
+                    actions={
+                      <>
+                        {added ? (
+                          <Badge variant="secondary">{t.catalog.added}</Badge>
+                        ) : canManage ? (
+                          <form
+                            action={addCatalogMedicineFormAction.bind(
+                              null,
+                              entry.id,
+                            )}
                           >
-                            {entry.manufacturer}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {entry.retail_price === null
-                          ? "—"
-                          : formatBDT(entry.retail_price)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {added ? (
-                            <Badge variant="secondary">{t.catalog.added}</Badge>
-                          ) : canManage ? (
-                            <form
-                              action={addCatalogMedicineFormAction.bind(
-                                null,
-                                entry.id,
-                              )}
-                            >
-                              <Button type="submit" size="sm">
-                                <Plus className="size-4" aria-hidden="true" />{" "}
-                                {t.catalog.add}
-                              </Button>
-                            </form>
-                          ) : null}
-                          <AddStockButton
-                            entry={entry}
-                            canAddStock={canAddStock}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                            <Button type="submit" size="sm">
+                              <Plus className="size-4" aria-hidden="true" />{" "}
+                              {t.catalog.add}
+                            </Button>
+                          </form>
+                        ) : null}
+                        <AddStockButton
+                          entry={entry}
+                          canAddStock={canAddStock}
+                        />
+                      </>
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
         </Card>
       )}
 

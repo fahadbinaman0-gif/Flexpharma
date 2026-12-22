@@ -23,7 +23,9 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const rawNext = requestUrl.searchParams.get("next") ?? "/dashboard";
   const next =
-    rawNext.startsWith("/") && !rawNext.startsWith("//")
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.startsWith("/\\")
       ? rawNext
       : "/dashboard";
 

@@ -46,7 +46,7 @@ export default async function ShelfPage({
       <div className="min-w-0">
         {header}
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {s.forbidden}
           </CardContent>
         </Card>

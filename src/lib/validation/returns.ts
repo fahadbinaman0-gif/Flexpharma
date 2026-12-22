@@ -29,7 +29,14 @@ export const saleReturnItemSchema = z.object({
 
 export const saleReturnSchema = z.object({
   saleId: z.string().uuid("Choose a sale"),
-  items: z.array(saleReturnItemSchema).min(1, "Choose at least one item"),
+  items: z
+    .array(saleReturnItemSchema)
+    .min(1, "Choose at least one item")
+    .refine(
+      (items) =>
+        new Set(items.map((i) => i.saleItemId)).size === items.length,
+      { message: "Each item can be returned only once" },
+    ),
   condition: returnConditionSchema,
 });
 
@@ -43,7 +50,14 @@ export const purchaseReturnItemSchema = z.object({
 
 export const purchaseReturnSchema = z.object({
   purchaseId: z.string().uuid("Choose a purchase"),
-  items: z.array(purchaseReturnItemSchema).min(1, "Choose at least one item"),
+  items: z
+    .array(purchaseReturnItemSchema)
+    .min(1, "Choose at least one item")
+    .refine(
+      (items) =>
+        new Set(items.map((i) => i.purchaseItemId)).size === items.length,
+      { message: "Each item can be returned only once" },
+    ),
 });
 
 export type PurchaseReturnFormValues = z.input<typeof purchaseReturnSchema>;

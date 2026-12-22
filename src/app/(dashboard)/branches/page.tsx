@@ -68,6 +68,17 @@ export default async function BranchesPage() {
       <PageHeader title={t.branches.title} />
 
       <SettingsSectionCard icon={GitBranch} title={usageText}>
+        <p className="mb-2 text-2xl font-bold leading-none tabular-nums">
+          {branches.length}
+          <span className="text-sm font-medium text-muted-foreground">
+            {" / "}
+            {limits.maxBranches === null
+              ? t.branches.unlimited
+              : limits.maxBranches}
+            {" · "}
+            {limits.name}
+          </span>
+        </p>
         {usagePct !== null ? (
           <div
             className="h-2 overflow-hidden rounded-full bg-muted"
@@ -88,7 +99,7 @@ export default async function BranchesPage() {
             />
           </div>
         ) : null}
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
           {t.branches.defaultNote}
         </p>
       </SettingsSectionCard>

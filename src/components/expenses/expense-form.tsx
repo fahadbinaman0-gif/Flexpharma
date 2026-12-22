@@ -105,7 +105,7 @@ export function ExpenseForm({
           <select
             id="branchId"
             aria-invalid={Boolean(errors.branchId)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
             {...register("branchId")}
           >
             {branches.map((branch) => (
@@ -121,7 +121,7 @@ export function ExpenseForm({
           <select
             id="category"
             aria-invalid={Boolean(errors.category)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
             {...register("category")}
           >
             {categories.map((category) => (
@@ -138,6 +138,7 @@ export function ExpenseForm({
           p.amount,
           <Input
             id="amount"
+            className="h-11 text-base sm:text-sm"
             type="number"
             inputMode="decimal"
             min="0"
@@ -152,6 +153,7 @@ export function ExpenseForm({
           p.date,
           <Input
             id="expenseDate"
+            className="h-11 text-base sm:text-sm"
             type="date"
             aria-invalid={Boolean(errors.expenseDate)}
             {...register("expenseDate")}
@@ -163,13 +165,14 @@ export function ExpenseForm({
         p.note,
         <Input
           id="note"
+            className="h-11 text-base sm:text-sm"
           placeholder={p.notePlaceholder}
           aria-invalid={Boolean(errors.note)}
           {...register("note")}
         />,
       )}
       <div>
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" className="h-11 w-full sm:w-auto" disabled={isPending}>
           {isPending ? p.saving : p.saveExpense}
         </Button>
       </div>

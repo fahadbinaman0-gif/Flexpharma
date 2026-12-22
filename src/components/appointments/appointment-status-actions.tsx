@@ -87,7 +87,7 @@ export function AppointmentStatusActions({
           {error}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:whitespace-normal sm:[&>button]:flex-none">
         {status === "scheduled" ? (
           <>
             <Button

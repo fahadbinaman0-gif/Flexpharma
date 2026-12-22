@@ -29,15 +29,15 @@ export default async function StockTakesPage() {
 
       {!available ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {s.notSetUp}
           </CardContent>
         </Card>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           <Card>
-            <CardContent className="pt-6">
-              <h2 className="mb-4 text-base font-semibold">
+            <CardContent className="p-4">
+              <h2 className="mb-3 text-base font-semibold">
                 {s.newStockTake}
               </h2>
               <NewStockTakeForm />
@@ -46,25 +46,25 @@ export default async function StockTakesPage() {
 
           {entries.length === 0 ? (
             <Card>
-              <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+              <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
                 {s.noStockTakes}
               </CardContent>
             </Card>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               {entries.map(
                 ({ take, batchesTotal, batchesCounted, batchesWithVariance }) => (
                   <Link
                     key={take.id}
                     href={`/stock-takes/${take.id}`}
-                    className="block min-w-0 rounded-2xl border bg-card p-4 shadow-sm transition hover:shadow"
+                    className="block min-w-0 rounded-2xl border bg-card px-3.5 py-3 shadow-sm transition hover:shadow"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">
+                        <p className="truncate text-sm font-semibold">
                           {take.name ?? s.unnamed}
                         </p>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
+                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                           {take.status === "completed" && take.completed_at
                             ? s.completedOn.replace(
                                 "{date}",
@@ -82,6 +82,29 @@ export default async function StockTakesPage() {
                             ? ` · ${s.varianceBatches.replace("{n}", String(batchesWithVariance))}`
                             : ""}
                         </p>
+                        {batchesTotal > 0 ? (
+                          <div
+                            className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+                            role="progressbar"
+                            aria-valuenow={batchesCounted}
+                            aria-valuemin={0}
+                            aria-valuemax={batchesTotal}
+                            aria-label={s.progress
+                              .replace("{counted}", String(batchesCounted))
+                              .replace("{total}", String(batchesTotal))}
+                          >
+                            <div
+                              className={`h-full rounded-full ${
+                                take.status === "completed"
+                                  ? "bg-emerald-500"
+                                  : "bg-amber-500"
+                              }`}
+                              style={{
+                                width: `${Math.min(100, Math.round((batchesCounted / batchesTotal) * 100))}%`,
+                              }}
+                            />
+                          </div>
+                        ) : null}
                       </div>
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -93,7 +116,7 @@ export default async function StockTakesPage() {
                         {take.status === "draft" ? s.draft : s.completed}
                       </span>
                       <ChevronRight
-                        className="size-5 shrink-0 text-muted-foreground"
+                        className="size-4 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />
                     </div>

@@ -30,7 +30,7 @@ import {
   stripPrice,
   tapAddQuantity,
 } from "@/lib/strip-pricing";
-import { formatDateBD, formatMonthYearBD } from "@/lib/dates";
+import { formatMonthYearBD } from "@/lib/dates";
 import { belowCostTotalLoss, findBelowCostLines } from "@/lib/below-cost";
 import {
   orderPosDefaultList,
@@ -47,6 +47,7 @@ import {
   medicineSearchRank,
 } from "@/lib/search";
 import {
+  shortBatchNo,
   shortCompanyName,
   shortDosageFormLabel,
   splitMedicineDisplayName,
@@ -334,6 +335,13 @@ export function PosScreen({
   // the section stays short on a phone.
   const [primaryVisible, setPrimaryVisible] = useState(8);
   const [editingMedicine, setEditingMedicine] = useState<SellableMedicine | null>(null);
+  // Edits saved from the pencil dialog, applied over the server
+  // list so saving closes instantly — no full POS page refetch
+  // (router.refresh re-ran every POS query; save felt slow,
+  // owner 2026-12-20). Server data wins again on next navigation.
+  const [editedSellable, setEditedSellable] = useState<
+    Record<string, SellableMedicine>
+  >({});
   // The out-of-stock medicine whose add-to-stock card is open
   // (tapped from the POS list's "0 in stock" rows).
   const [stockMedicine, setStockMedicine] = useState<MedicineRow | null>(
@@ -370,11 +378,16 @@ export function PosScreen({
   const searchRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  const effectiveSellable = useMemo(
+    () =>
+      sellable.map((entry) => editedSellable[entry.medicine.id] ?? entry),
+    [sellable, editedSellable],
+  );
   const priceByMedicine = useMemo(() => {
     const map = new Map<string, SellableMedicine>();
-    for (const entry of sellable) map.set(entry.medicine.id, entry);
+    for (const entry of effectiveSellable) map.set(entry.medicine.id, entry);
     return map;
-  }, [sellable]);
+  }, [effectiveSellable]);
 
   const {
     register,
@@ -421,10 +434,10 @@ export function PosScreen({
     const trimmed = term.trim();
     const ranked =
       trimmed === ""
-        ? [...sellable].sort((a, b) =>
+        ? [...effectiveSellable].sort((a, b) =>
             a.medicine.brand_name.localeCompare(b.medicine.brand_name),
           )
-        : sellable
+        : effectiveSellable
             .filter((entry) => {
               const m = entry.medicine;
               return medicineMatchesQuery(
@@ -462,8 +475,8 @@ export function PosScreen({
   // in their existing order (owner, 2026-12-12). Typed search
   // keeps its ranked order below.
   const orderedSellable = useMemo(
-    () => orderPosDefaultList(sellable, recentMedicineIds),
-    [sellable, recentMedicineIds],
+    () => orderPosDefaultList(effectiveSellable, recentMedicineIds),
+    [effectiveSellable, recentMedicineIds],
   );
 
   const matches = useMemo(() => {
@@ -473,7 +486,7 @@ export function PosScreen({
     // quickStockVisible and reveals more with the More button.
     if (!query.trim()) return orderedSellable;
     return searchSellable(query);
-  }, [query, sellable, orderedSellable]);
+  }, [query, effectiveSellable, orderedSellable]);
 
   // With no query the list also carries the pharmacy's own medicines
   // that have no sellable stock, so the counter sees what is missing
@@ -654,11 +667,13 @@ export function PosScreen({
         : dueCustomerReady) &&
     (paymentMethod === "cash" || received <= total);
 
+  // Cart detail (owner 2026-12-20): short batch tail + month-year
+  // expiry so the line never wraps mid-number on a phone.
   function batchLine(entry: SellableMedicine): string | null {
     if (!entry.fefoBatch) return null;
     return t.pos.batchLine
-      .replace("{batch}", entry.fefoBatch.batchNo)
-      .replace("{date}", formatDateBD(entry.fefoBatch.expiryDate));
+      .replace("{batch}", shortBatchNo(entry.fefoBatch.batchNo) ?? "")
+      .replace("{date}", formatMonthYearBD(entry.fefoBatch.expiryDate, locale));
   }
 
   // Compact row expiry: "Exp Aug 2028" — the batch number stays in
@@ -1400,8 +1415,16 @@ export function PosScreen({
         formData.set("dueCustomerAddress", dueAddress.trim());
       }
       formData.set("idempotencyKey", idempotencyKey);
-      const result = await createSaleAction(formData);
-      if (!result.ok) setError(result.error);
+      try {
+        const result = await createSaleAction(formData);
+        if (!result.ok) setError(result.error);
+      } catch {
+        // Network/server failure: keep the cart, show a clear error
+        // instead of crashing (audit 2026-12-21).
+        setError(
+          "Sale could not be completed. Check your connection and try again — your cart is unchanged.",
+        );
+      }
     });
   };
 
@@ -1816,22 +1839,54 @@ export function PosScreen({
                           : "flex flex-col gap-2 rounded-2xl border border-brand-100 bg-background px-3 py-2.5 shadow-sm"
                       }
                     >
-                      {/* Tidy cart card (owner 2026-12-19): name +
-                          price left, line total right on the same
-                          line; controls in one calm row below. */}
-                      <span className="flex min-w-0 items-start justify-between gap-3">
-                        <span className="min-w-0">
+                      {/* Tidy cart card (owner 2026-12-20): name +
+                          total + trash on top line, price and
+                          stock/batch/expiry in two short lines,
+                          controls in one row — card stays compact. */}
+                      <span className="flex min-w-0 items-start justify-between gap-2">
+                        <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">
-                          {medicineDisplayName(
-                            entry.medicine.brand_name,
-                            entry.medicine.strength,
-                          )}
+                          {(() => {
+                            const display = splitMedicineDisplayName(
+                              entry.medicine.brand_name,
+                              entry.medicine.strength,
+                            );
+                            return (
+                              <>
+                                {display.name}
+                                {display.strength ? (
+                                  <span className="whitespace-nowrap text-xs font-normal text-muted-foreground">
+                                    {" "}
+                                    {display.strength}
+                                  </span>
+                                ) : null}
+                              </>
+                            );
+                          })()}
                         </span>
-                        <span className="block text-xs text-muted-foreground">
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1">
+                          <span className="text-sm font-bold tabular-nums">
+                            {formatBDT(saleLineTotal(Number(item?.quantity ?? 1), entry.unitPrice))}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="-mr-1 size-8 rounded-full text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
+                            aria-label={t.pos.removeFromCart}
+                            onClick={() => remove(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </span>
+                      </span>
+                      <span className="-mt-1 block truncate text-xs text-muted-foreground">
                           {pieces
-                            ? `${formatBDT(stripPrice(entry.unitPrice, pieces))} / ${t.pos.strip} · ${formatBDT(entry.unitPrice)} / ${t.pos.piece}`
-                            : `${formatBDT(entry.unitPrice)} ${t.pos.each}`}{" "}
-                          ·{" "}
+                            ? `${formatBDTCompact(stripPrice(entry.unitPrice, pieces), locale)}/${t.pos.strip} · ${formatBDTCompact(entry.unitPrice, locale)}/${t.pos.piece}`
+                            : `${formatBDTCompact(entry.unitPrice, locale)} ${t.pos.each}`}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
                           {t.pos.inStock.replace(
                             "{n}",
                             String(entry.availableQty),
@@ -1850,12 +1905,7 @@ export function PosScreen({
                             )}
                           </span>
                         ) : null}
-                        </span>
-                        <span className="shrink-0 text-sm font-bold tabular-nums">
-                          {formatBDT(saleLineTotal(Number(item?.quantity ?? 1), entry.unitPrice))}
-                        </span>
-                      </span>
-                      <span className="flex flex-wrap items-center gap-2">
+                      <span className="flex flex-nowrap items-center gap-1.5">
                       <span className="flex items-center gap-0.5 rounded-full border border-brand-100 bg-brand-50/60 p-0.5 dark:bg-brand-950/40">
                         <Button
                           type="button"
@@ -1882,12 +1932,12 @@ export function PosScreen({
                         </Button>
                       </span>
                       {pieces && breakdown ? (
-                        <span className="flex items-center gap-1.5">
+                        <>
                           <Button
                             type="button"
                             variant="secondary"
                             size="sm"
-                            className="h-8 rounded-full px-2.5 text-xs font-semibold"
+                            className="h-8 shrink-0 rounded-full px-2.5 text-xs font-semibold"
                             disabled={qty >= entry.availableQty}
                             onClick={() =>
                               changeQty(
@@ -1898,23 +1948,13 @@ export function PosScreen({
                           >
                             {t.pos.addStrip}
                           </Button>
-                          <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+                          <span className="shrink-0 rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
                             {breakdown.strips > 0
                               ? `= ${breakdown.strips} ${t.pos.strip}${breakdown.rest > 0 ? ` + ${breakdown.rest} ${t.pos.piece}` : ""}`
                               : `= ${qty} ${t.pos.piece}`}
                           </span>
-                        </span>
+                        </>
                       ) : null}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="ml-auto size-8 rounded-full text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
-                        aria-label={t.pos.removeFromCart}
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
                       </span>
                     </li>
                   );
@@ -2135,20 +2175,6 @@ export function PosScreen({
               <h2 className="text-base font-semibold">{t.pos.paymentTitle}</h2>
             </div>
             <div>
-              <Label htmlFor="pos-discount">{t.pos.discount}</Label>
-              <Input
-                id="pos-discount"
-                type="number"
-                min="0"
-                step="0.01"
-                {...register("discount")}
-              />
-              {errors.discount ? (
-                <p className="mt-1 text-sm text-destructive">{errors.discount.message}</p>
-              ) : null}
-            </div>
-
-            <div>
               <Label>{t.pos.paymentMethod}</Label>
               <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3">
                 {PAYMENT_METHODS.map((method) => (
@@ -2175,6 +2201,20 @@ export function PosScreen({
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div>
+              <Label htmlFor="pos-discount">{t.pos.discount}</Label>
+              <Input
+                id="pos-discount"
+                type="number"
+                min="0"
+                step="0.01"
+                {...register("discount")}
+              />
+              {errors.discount ? (
+                <p className="mt-1 text-sm text-destructive">{errors.discount.message}</p>
+              ) : null}
             </div>
 
             <div>
@@ -2525,9 +2565,31 @@ export function PosScreen({
           canEditPrices={canEditPrices}
           canViewCost={canViewCost}
           onClose={() => setEditingMedicine(null)}
-          onSaved={() => {
+          onSaved={(medicine, batches) => {
             setEditingMedicine(null);
-            router.refresh();
+            // Recompute the row from the returned batches (FEFO:
+            // earliest expiry with stock sets price/qty) — the
+            // list updates in place, no page refetch.
+            const today = new Date().toISOString().slice(0, 10);
+            const live = batches
+              .filter((b) => b.quantityOnHand > 0 && b.expiryDate >= today)
+              .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+            setEditedSellable((prev) => ({
+              ...prev,
+              [medicine.id]: {
+                medicine,
+                availableQty: live.reduce((sum, b) => sum + b.quantityOnHand, 0),
+                unitPrice: live[0]?.sellingPrice ?? 0,
+                fefoBatch: live[0]
+                  ? {
+                      batchNo: live[0].batchNo,
+                      expiryDate: live[0].expiryDate,
+                      qty: live[0].quantityOnHand,
+                      purchasePrice: live[0].purchasePrice,
+                    }
+                  : null,
+              },
+            }));
           }}
           onChanged={() => router.refresh()}
         />

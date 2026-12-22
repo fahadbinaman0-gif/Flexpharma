@@ -11,7 +11,11 @@ import {
   movementReasonLabel,
   type AdjustmentReasonLabels,
 } from "@/lib/inventory/adjustment-reasons";
-import { getServerDictionary } from "@/lib/i18n/server";
+import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
+import { formatBDTCompact } from "@/lib/money";
+import { formatMonthYearBD, todayDhakaISO } from "@/lib/dates";
+import { piecesPerStrip, stripPrice } from "@/lib/strip-pricing";
+import { shortBatchNo } from "@/lib/medicine-labels";
 import {
   getBatch,
   listMovementsForBatch,
@@ -46,6 +50,7 @@ export default async function BatchDetailPage({
   const batch = await getBatch(id);
   if (!batch) notFound();
   const t = await getServerDictionary();
+  const locale = await getServerLocale();
   const movements = await listMovementsForBatch(id);
   const role = await getCurrentRole();
   const canManage = canPerform(role, "inventory.manage");
@@ -68,26 +73,77 @@ export default async function BatchDetailPage({
     <div>
       <BackLink href="/inventory" label={t.inventory.backToInventory} />
       <PageHeader
-        title={`${t.dashboard.batch} ${batch.batch_no}`}
+        title={`${t.dashboard.batch} ${shortBatchNo(batch.batch_no) ?? batch.batch_no}`}
         description={`${medicineDisplayName(batch.medicines.brand_name, batch.medicines.strength)} — ${t.inventory.expiresOn.replace("{date}", formatDateBD(batch.expiry_date))}`}
       />
+
+      {(() => {
+        const pieces = piecesPerStrip(batch.medicines.pack_size);
+        const daysLeft = Math.round(
+          (Date.parse(batch.expiry_date) - Date.parse(todayDhakaISO())) /
+            86_400_000,
+        );
+        const stats = [
+          {
+            label: t.inventory.stockOnHand,
+            value: String(batch.quantity_on_hand),
+          },
+          {
+            label: t.inventory.sellingPrice,
+            value: pieces
+              ? `${formatBDTCompact(stripPrice(Number(batch.selling_price), pieces), locale)}/${t.pos.strip}`
+              : formatBDTCompact(Number(batch.selling_price), locale),
+          },
+          {
+            label: t.inventory.expiryDate,
+            value: formatMonthYearBD(batch.expiry_date, locale),
+            warn: daysLeft <= 30,
+          },
+          ...(canViewCost
+            ? [
+                {
+                  label: t.inventory.purchasePrice,
+                  value: formatBDT(batch.purchase_price),
+                },
+              ]
+            : []),
+        ];
+        return (
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {stats.map((stat) => (
+              <Card key={stat.label}>
+                <CardContent className="p-3 sm:p-4">
+                  <p className="truncate text-xs text-muted-foreground">
+                    {stat.label}
+                  </p>
+                  <p
+                    className={`mt-1 truncate text-lg font-bold ${"warn" in stat && stat.warn ? "text-red-700 dark:text-red-400" : ""}`}
+                  >
+                    {stat.value}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        );
+      })()}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Batch details</CardTitle>
+            <CardTitle>{t.inventory.batchDetails}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm leading-relaxed">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
               {canViewCost ? (
                 <>
-                  <dt className="text-muted-foreground">Purchase price</dt>
+                  <dt className="text-muted-foreground">{t.inventory.purchasePrice}</dt>
                   <dd>{formatBDT(batch.purchase_price)}</dd>
                 </>
               ) : null}
-              <dt className="text-muted-foreground">Selling price</dt>
+              <dt className="text-muted-foreground">{t.inventory.sellingPrice}</dt>
               <dd>{formatBDT(batch.selling_price)}</dd>
-              <dt className="text-muted-foreground">Stock on hand</dt>
+              <dt className="text-muted-foreground">{t.inventory.stockOnHand}</dt>
               <dd className="font-medium">{batch.quantity_on_hand}</dd>
             </dl>
             {canManage ? (
@@ -104,7 +160,7 @@ export default async function BatchDetailPage({
         {canManage ? (
           <Card>
             <CardHeader>
-              <CardTitle>Adjust stock</CardTitle>
+              <CardTitle>{t.inventory.adjustStock}</CardTitle>
             </CardHeader>
             <CardContent>
               <AdjustmentForm batchId={batch.id} />
@@ -113,67 +169,50 @@ export default async function BatchDetailPage({
         ) : null}
       </div>
 
-      <h2 className="mb-3 text-lg font-semibold">Stock movements</h2>
+      <h2 className="mb-3 text-lg font-semibold">{t.inventory.stockMovements}</h2>
       {movements.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
-            No movements yet for this batch.
+            {t.inventory.noMovements}
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    When
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Type
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.adjustmentReason}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Change
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Note
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {movements.map((movement) => (
-                  <tr key={movement.id} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      {formatDateTimeBD(movement.created_at)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {MOVEMENT_LABEL[movement.type] ?? movement.type}
-                    </td>
-                    <td className="px-4 py-3">
-                      {movementReasonLabel(
-                        movement,
-                        reasonLabels,
-                        t.inventory.reasonNotRecorded,
-                      )}
-                    </td>
-                    <td
-                      className={`px-4 py-3 font-medium ${
-                        movement.qty_change > 0
-                          ? "text-brand-700"
-                          : "text-red-700 dark:text-red-400"
-                      }`}
-                    >
-                      {movement.qty_change > 0 ? `+${movement.qty_change}` : movement.qty_change}
-                    </td>
-                    <td className="px-4 py-3">{movement.note ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {movements.map((movement) => (
+              <li
+                key={movement.id}
+                className="flex items-center gap-3 px-3 py-2.5"
+              >
+                <span
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+                    movement.qty_change > 0
+                      ? "bg-brand-50 text-brand-700 dark:bg-brand-950"
+                      : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
+                  }`}
+                >
+                  {movement.qty_change > 0
+                    ? `+${movement.qty_change}`
+                    : movement.qty_change}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold leading-tight">
+                    {MOVEMENT_LABEL[movement.type] ?? movement.type}
+                    {" · "}
+                    {movementReasonLabel(
+                      movement,
+                      reasonLabels,
+                      t.inventory.reasonNotRecorded,
+                    )}
+                  </span>
+                  <span className="block truncate text-xs leading-tight text-muted-foreground">
+                    {formatDateTimeBD(movement.created_at)}
+                    {movement.note ? ` · ${movement.note}` : ""}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
     </div>

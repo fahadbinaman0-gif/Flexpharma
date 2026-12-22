@@ -99,13 +99,13 @@ export default async function ReportsPage() {
     <div>
       <PageHeader title={t.pages.reports.title} />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.dashboard.salesToday}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(todaySales.net_sales)}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -122,11 +122,11 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.dashboard.salesThisMonth}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(monthSales.net_sales)}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -138,11 +138,11 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.dashboard.expiring30}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {expiring.length}{" "}
               {expiring.length === 1
                 ? t.inventory.batchOne
@@ -156,11 +156,11 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className="p-3.5">
+            <p className="truncate text-xs text-muted-foreground">
               {t.reports.supplierOutstanding}
             </p>
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-0.5 break-words text-xl font-bold tabular-nums sm:text-2xl">
               {formatBDT(outstanding)}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -175,20 +175,30 @@ export default async function ReportsPage() {
 
       {lowStock.length > 0 ? (
         <Card className="mb-4">
-          <CardContent className="p-4">
-            <p className="mb-3 text-sm font-medium">
+          <CardContent className="p-3.5">
+            <p className="mb-1 text-[15px] font-semibold">
               {t.reports.lowestStockNow}
             </p>
-            <ul className="space-y-1 text-sm">
+            <ul className="divide-y text-sm">
               {lowStock.map((row) => (
-                <li key={`${row.medicine_id}-${row.batch_no}`}>
-                  {medicineDisplayName(row.brand_name, row.strength)} —{" "}
-                  {t.dashboard.batch}{" "}
-                  {row.batch_no}:{" "}
-                  {t.dashboard.left.replace(
-                    "{n}",
-                    String(row.quantity_on_hand),
-                  )}
+                <li
+                  key={`${row.medicine_id}-${row.batch_no}`}
+                  className="flex min-w-0 items-center justify-between gap-3 py-2.5 last:pb-0"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">
+                      {medicineDisplayName(row.brand_name, row.strength)}
+                    </span>
+                    <span className="block truncate text-[13px] text-muted-foreground">
+                      {t.dashboard.batch} {row.batch_no}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                    {t.dashboard.left.replace(
+                      "{n}",
+                      String(row.quantity_on_hand),
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -196,7 +206,7 @@ export default async function ReportsPage() {
         </Card>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {links.map((link) => (
           <HubLinkCard
             key={link.href}

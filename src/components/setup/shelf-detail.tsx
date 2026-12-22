@@ -189,7 +189,7 @@ export function ShelfDetail({
   return (
     <div className="min-w-0 space-y-4">
       <Card>
-        <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <CardContent className="p-3.5 text-[13px] leading-relaxed text-muted-foreground">
           {s.shelfNote.replace("{branch}", branchName)}
         </CardContent>
       </Card>
@@ -206,7 +206,7 @@ export function ShelfDetail({
 
       {result ? (
         <Card>
-          <CardContent className="space-y-2 pt-6 text-sm">
+          <CardContent className="space-y-2 p-3.5 text-sm">
             <p className="flex items-center gap-2 font-semibold">
               <CheckCircle2
                 className="size-5 text-green-600 dark:text-green-400"
@@ -262,7 +262,7 @@ export function ShelfDetail({
         </Card>
       ) : null}
 
-      <ul className="space-y-3">
+      <ul className="space-y-2.5">
         {rows.map((row) => {
           const rowFields = fields[row.itemId];
           const stripPieces = piecesForRow(row);
@@ -275,7 +275,7 @@ export function ShelfDetail({
           return (
             <li key={row.itemId}>
               <Card>
-                <CardContent className="pt-6">
+                <CardContent className="p-3.5">
                   <div className="flex items-start gap-3">
                     <Input
                       type="checkbox"
@@ -291,7 +291,7 @@ export function ShelfDetail({
                     <div className="min-w-0 flex-1">
                       <Label
                         htmlFor={`shelf-${row.itemId}`}
-                        className="text-sm font-semibold"
+                        className="break-words text-[15px] font-semibold leading-snug"
                       >
                         {name}
                       </Label>
@@ -319,7 +319,7 @@ export function ShelfDetail({
                       ) : null}
 
                       {rowFields.ticked && !disabled ? (
-                        <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+                        <div className="mt-3 grid min-w-0 gap-2.5 sm:grid-cols-2">
                           <div className="flex min-w-0 flex-col gap-1.5">
                             <Label htmlFor={`qty-${row.itemId}`}>
                               {inv.quantity}
@@ -419,7 +419,7 @@ export function ShelfDetail({
 
       {/* Sticky save bar: save after ticking even one medicine,
           without scrolling to the very bottom (owner 2026-12-18). */}
-      <div className="sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur">
         <p className="min-w-0 text-sm font-medium" aria-live="polite">
           {s.selectedCount.replace("{n}", String(selectedCount))}
         </p>

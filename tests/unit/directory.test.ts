@@ -180,7 +180,8 @@ describe("Medicine Directory navigation and pages", () => {
   });
 
   it("search suggestions show a dosage-form icon and link to detail", () => {
-    expect(search).toContain("dosageFormIcon");
+    // Icon tile lives in the shared catalog row now.
+    expect(search).toContain("CatalogMedicineRow");
     expect(search).toContain("/medicines/catalog/");
     expect(search).toContain("searchDirectorySuggestionsAction");
   });

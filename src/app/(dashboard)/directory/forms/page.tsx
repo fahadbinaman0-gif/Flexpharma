@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { DirectoryListRow } from "@/components/directory/catalog-medicine-row";
+import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
@@ -34,41 +35,22 @@ export default async function DirectoryFormsPage() {
           </p>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.inventory.dosageForm}
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    {t.catalog.totalMedicines}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {forms.map((row) => (
-                  <tr key={row.dosage_form} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/directory/brands?form=${encodeURIComponent(row.dosage_form)}`}
-                        className="font-medium text-brand-700 hover:underline"
-                      >
-                        {row.dosage_form}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      {t.directory.medicineCount.replace(
-                        "{count}",
-                        row.medicines.toLocaleString("en-US"),
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {forms.map((row) => (
+              <li key={row.dosage_form}>
+                <DirectoryListRow
+                  href={`/directory/brands?form=${encodeURIComponent(row.dosage_form)}`}
+                  icon={dosageFormIcon(row.dosage_form)}
+                  title={row.dosage_form}
+                  value={t.directory.medicineCount.replace(
+                    "{count}",
+                    row.medicines.toLocaleString("en-US"),
+                  )}
+                />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

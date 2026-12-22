@@ -17,6 +17,10 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * Expenses list (Phase 6). Business expenses for a date range,
  * newest first. Expenses are append-only — there is no edit or
  * delete; a wrong entry is corrected by a new entry.
+ *
+ * Phone: compact rows (category + date/branch/note left, amount
+ * right) and the two stat cards side by side. Desktop keeps the
+ * table.
  */
 export default async function ExpensesPage({
   searchParams,
@@ -61,40 +65,72 @@ export default async function ExpensesPage({
         branches={branches}
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <div className="mb-4 grid grid-cols-2 gap-3">
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">
-              {t.expenses.totalLabel} ({formatDateBD(from)} – {formatDateBD(to)})
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">
+              {t.expenses.totalLabel}
+              <span className="mt-0.5 block">
+                {formatDateBD(from)} – {formatDateBD(to)}
+              </span>
             </p>
-            <p className="mt-1 text-2xl font-semibold">{formatBDT(total)}</p>
+            <p className="mt-1 truncate text-xl font-semibold tabular-nums sm:text-2xl">
+              {formatBDT(total)}
+            </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">{t.expenses.entries}</p>
-            <p className="mt-1 text-2xl font-semibold">{expenses.length}</p>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">{t.expenses.entries}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
+              {expenses.length}
+            </p>
           </CardContent>
         </Card>
       </div>
 
       {expenses.length === 0 ? (
         <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
             {t.expenses.noExpenses}
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <div className="overflow-x-auto">
+        <Card className="overflow-hidden">
+          {/* Phone rows */}
+          <div className="divide-y md:hidden">
+            {expenses.map((expense) => (
+              <div
+                key={expense.id}
+                className="flex min-w-0 items-center gap-3 px-3.5 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">
+                    {t.expenses.categories[expense.category]}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {formatDateBD(expense.expense_date)} ·{" "}
+                    {branchName(expense.branch_id)}
+                    {expense.note ? ` · ${expense.note}` : ""}
+                  </p>
+                </div>
+                <p className="shrink-0 text-sm font-semibold tabular-nums">
+                  {formatBDT(Number(expense.amount))}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">{t.expenses.date}</th>
-                  <th className="px-4 py-3 font-medium">{t.expenses.category}</th>
-                  <th className="px-4 py-3 font-medium">{t.expenses.branch}</th>
-                  <th className="px-4 py-3 font-medium">{t.expenses.noteHeader}</th>
-                  <th className="px-4 py-3 text-right font-medium">{t.expenses.amount}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{t.expenses.date}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{t.expenses.category}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{t.expenses.branch}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{t.expenses.noteHeader}</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">{t.expenses.amount}</th>
                 </tr>
               </thead>
               <tbody>
@@ -112,7 +148,7 @@ export default async function ExpensesPage({
                     <td className="px-4 py-3 text-muted-foreground">
                       {expense.note ?? "—"}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right tabular-nums">
                       {formatBDT(Number(expense.amount))}
                     </td>
                   </tr>

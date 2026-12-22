@@ -28,11 +28,11 @@ export function SettingsSectionCard({
   return (
     <Card className={className}>
       <CardContent className="p-4 sm:p-5">
-        <h2 className="mb-4 flex items-center gap-3 text-[15px] font-semibold">
+        <h2 className="mb-3.5 flex min-w-0 items-center gap-3 text-[15px] font-semibold">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
             <Icon className="size-[18px]" aria-hidden="true" />
           </span>
-          {title}
+          <span className="min-w-0 break-words">{title}</span>
         </h2>
         {children}
       </CardContent>

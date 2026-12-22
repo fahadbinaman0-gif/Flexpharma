@@ -81,25 +81,17 @@ export async function createStaffAction(
   const existing = listed?.users.find(
     (u) => u.email?.toLowerCase() === parsed.data.email,
   );
-  let userId: string | null = existing?.id ?? null;
+  let userId: string | null = null;
   if (existing) {
-    // The account exists: set the password the Owner chose + the name.
-    const { error: updateError } = await admin.auth.admin.updateUserById(
-      existing.id,
-      {
-        password: parsed.data.password,
-        user_metadata: { full_name: parsed.data.name },
-      },
-    );
-    if (updateError) {
-      return {
-        ok: false,
-        error: safeDbError(
-          updateError.message,
-          "Could not set the password for this account.",
-        ),
-      };
-    }
+    // SECURITY (audit 2026-12-21): never reset an existing account's
+    // password here — any owner could otherwise take over another
+    // pharmacy's account by typing its email. Existing accounts join
+    // only through the email invite, where they prove ownership.
+    return {
+      ok: false,
+      error:
+        "This email already has a Flexpharma account. Use Invite by email so they can join with their own password.",
+    };
   } else {
     const { data: created, error: createError } =
       await admin.auth.admin.createUser({

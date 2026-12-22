@@ -23,7 +23,7 @@ export default async function NewExpensePage() {
         description={t.expenses.newDesc}
       />
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           <ExpenseForm branches={branches} defaultDate={todayDhakaISO()} />
         </CardContent>
       </Card>
