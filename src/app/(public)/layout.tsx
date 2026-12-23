@@ -159,6 +159,9 @@ export default async function PublicLayout({
             <Link href="/faq" className="hover:text-brand-700">
               {t.landing.navFaq}
             </Link>
+            <Link href="/guide" className="hover:text-brand-700">
+              {t.landing.navGuide}
+            </Link>
             <Link href="/contact" className="hover:text-brand-700">
               {t.landing.navContact}
             </Link>

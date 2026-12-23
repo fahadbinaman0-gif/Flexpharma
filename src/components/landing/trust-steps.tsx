@@ -77,7 +77,7 @@ export function TrustSteps({
     count === 0 ? 100 : 100 - (revealedCount / count) * 100;
 
   return (
-    <section className="relative mt-16 overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-800 via-brand-600 to-brand-900 px-5 py-12 sm:px-10">
+    <section className="relative mt-16 overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-800 via-brand-600 to-brand-900 px-4 py-10 sm:px-10 sm:py-12">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.18),transparent_65%)]"
@@ -190,7 +190,7 @@ export function TrustSteps({
               }`}
             >
               <div
-                className={`relative flex min-w-0 flex-1 items-center gap-3 rounded-[1.75rem] bg-white p-4 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.35)] sm:p-5 ${
+                className={`relative flex min-w-0 flex-1 items-center gap-2.5 rounded-[1.75rem] bg-white p-3.5 sm:gap-3 sm:p-5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.35)] ${
                   cardOnLeft ? "flex-row-reverse" : ""
                 }`}
               >
@@ -200,7 +200,7 @@ export function TrustSteps({
                     cardOnLeft ? "-right-1.5" : "-left-1.5"
                   }`}
                 />
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 via-brand-600 to-brand-800 text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.4)] ring-2 ring-brand-100">
+                <span className="flex size-11 shrink-0 sm:size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 via-brand-600 to-brand-800 text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.4)] ring-2 ring-brand-100">
                   {item.icon}
                 </span>
                 <span className="min-w-0">
@@ -212,17 +212,17 @@ export function TrustSteps({
                   </span>
                 </span>
               </div>
-              <span className="flex w-6 shrink-0 justify-center">
+              <span className="hidden w-6 shrink-0 justify-center sm:flex">
                 <span className="relative size-5">
                   <span className="absolute inset-0 rounded-full border-2 border-white/90" />
                   <span className="absolute inset-0 m-auto size-1.5 rounded-full bg-white" />
                 </span>
               </span>
-              <div className="w-[4.5rem] shrink-0 text-center sm:w-28">
-                <p className="text-lg font-bold tracking-wide text-white sm:text-2xl">
+              <div className="w-12 shrink-0 text-center sm:w-28">
+                <p className="text-xs font-bold tracking-wide text-white sm:text-2xl">
                   STEP
                 </p>
-                <p className="text-5xl font-black leading-none text-brand-950 sm:text-6xl">
+                <p className="text-3xl font-black leading-none text-brand-950 sm:text-6xl">
                   {String(index + 1).padStart(2, "0")}
                 </p>
               </div>

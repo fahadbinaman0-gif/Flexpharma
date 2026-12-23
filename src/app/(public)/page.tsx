@@ -2,31 +2,23 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
-  Banknote,
   BarChart3,
   Boxes,
-  CalendarCheck,
   Check,
-  ClipboardCheck,
-  ClipboardList,
-  Clock,
-  FileImage,
-  FileSpreadsheet,
   Layers,
   LayoutDashboard,
   LayoutGrid,
   Lock,
   Pill,
   Receipt,
-  ScanBarcode,
   Search,
   ShieldCheck,
   Tag,
   Truck,
   Users,
   Wallet,
+  WifiOff,
 } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -182,6 +174,7 @@ export default async function LandingPage() {
     { icon: BarChart3, label: t.nav.reports, active: false },
   ];
 
+  // Owner trim 2026-12-22: 17 feature cards → 8 important only.
   const features: {
     icon: ComponentType<{ className?: string }>;
     title: string;
@@ -192,9 +185,6 @@ export default async function LandingPage() {
       icon: Receipt,
       title: t.landing.featurePosTitle,
       body: t.landing.featurePosBody,
-      // Photo preview (user, 2026-12-06): the bright pharmacy
-      // counter with monitor + shelves he sent, cropped to the
-      // counter. (receiptPreview is still used by the hero.)
       preview: (
         <Image
           src="/landing/feature-pos.webp"
@@ -209,8 +199,6 @@ export default async function LandingPage() {
       icon: Boxes,
       title: t.landing.featureStockTitle,
       body: t.landing.featureStockBody,
-      // Photo preview (user, 2026-12-06): the colourful shelves
-      // full of medicine boxes he sent.
       preview: (
         <Image
           src="/landing/feature-stock.webp"
@@ -222,79 +210,27 @@ export default async function LandingPage() {
       ),
     },
     {
-      icon: Clock,
-      title: t.landing.featureExpiryTitle,
-      body: t.landing.featureExpiryBody,
-      // Photo preview (user, 2026-12-06): the magnifier over the
-      // expiry date on a medicine box, cropped out of the poster
-      // he sent (headline, logo, icons, website + phone removed).
+      icon: Pill,
+      title: t.landing.featureCatalogTitle,
+      body: t.landing.featureCatalogBody,
       preview: (
-        <Image
-          src="/landing/feature-expiry.webp"
-          alt=""
-          width={736}
-          height={320}
-          className="h-32 w-full rounded-lg object-cover"
-        />
-      ),
-    },
-    {
-      icon: Wallet,
-      title: t.landing.featureExpensesTitle,
-      body: t.landing.featureExpensesBody,
-      // Photo preview (user, 2026-12-06): hands on a calculator
-      // over expense sheets — no faces, but hands are visible;
-      // no fully people-free expenses photo was in his batch.
-      preview: (
-        <Image
-          src="/landing/feature-expenses.webp"
-          alt=""
-          width={735}
-          height={339}
-          className="h-32 w-full rounded-lg object-cover"
-        />
-      ),
-    },
-    {
-      icon: BarChart3,
-      title: t.landing.featureReportsTitle,
-      body: t.landing.featureReportsBody,
-      // Photo preview (user, 2026-12-05): the laptop-with-charts
-      // photo he sent, cropped to the laptop + medicines slice.
-      preview: (
-        <Image
-          src="/landing/feature-reports.webp"
-          alt=""
-          width={736}
-          height={339}
-          className="h-32 w-full rounded-lg object-cover"
-        />
-      ),
-    },
-    {
-      icon: Truck,
-      title: t.landing.featurePurchasesTitle,
-      body: t.landing.featurePurchasesBody,
-      // Photo preview (user, 2026-12-05): the mini cart full of
-      // medicines he sent, cropped to the basket.
-      preview: (
-        <Image
-          src="/landing/feature-purchases.webp"
-          alt=""
-          width={736}
-          height={339}
-          className="h-32 w-full rounded-lg object-cover"
-        />
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="space-y-2">
+            <span className="block h-2 w-3/4 rounded bg-brand-100" />
+            <span className="block h-2 w-1/2 rounded bg-brand-100" />
+            <span className="block h-2 w-2/3 rounded bg-brand-100" />
+          </div>
+          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white">
+            <Search className="size-4" />
+            {t.nav.directory}
+          </span>
+        </div>
       ),
     },
     {
       icon: WhatsappIcon,
       title: t.landing.featureWhatsappTitle,
       body: t.landing.featureWhatsappBody,
-      // CSS mock of the invoice page's share button (the four
-      // cards added 2026-12-11 have no photos, so their previews
-      // are small mocks of the real UI — qualitative only, no
-      // invented numbers, same h-32 as the photo previews).
       preview: (
         <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
           <div className="space-y-2">
@@ -310,225 +246,69 @@ export default async function LandingPage() {
       ),
     },
     {
-      icon: ClipboardList,
-      title: t.landing.featureRestockTitle,
-      body: t.landing.featureRestockBody,
-      // CSS mock of the restock planner's order rows.
+      icon: Truck,
+      title: t.landing.featurePurchasesTitle,
+      body: t.landing.featurePurchasesBody,
       preview: (
-        <div className="flex h-32 flex-col justify-center gap-2.5 rounded-lg bg-white p-4 dark:bg-brand-950">
-          {["w-2/3", "w-1/2", "w-3/5"].map((width) => (
-            <div key={width} className="flex items-center gap-3">
-              <span className="size-2 shrink-0 rounded-full bg-brand-500" />
-              <span className={`h-2 ${width} rounded bg-brand-100`} />
-              <span className="ml-auto h-6 w-10 shrink-0 rounded-md border border-brand-200" />
-            </div>
-          ))}
+        <Image
+          src="/landing/feature-purchases.webp"
+          alt=""
+          width={736}
+          height={339}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
+    },
+    {
+      icon: BarChart3,
+      title: t.landing.featureReportsTitle,
+      body: t.landing.featureReportsBody,
+      preview: (
+        <Image
+          src="/landing/feature-reports.webp"
+          alt=""
+          width={736}
+          height={339}
+          className="h-32 w-full rounded-lg object-cover"
+        />
+      ),
+    },
+    {
+      icon: Users,
+      title: t.landing.featureSecurityTitle,
+      body: t.landing.featureSecurityBody,
+      preview: (
+        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
+          <div className="space-y-2">
+            <span className="block h-2 w-3/4 rounded bg-brand-100" />
+            <span className="block h-2 w-1/2 rounded bg-brand-100" />
+            <span className="block h-2 w-2/3 rounded bg-brand-100" />
+          </div>
+          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white">
+            <Users className="size-4" />
+            {t.staff.title}
+          </span>
         </div>
       ),
     },
     {
-      icon: Banknote,
-      title: t.landing.featureShiftTitle,
-      body: t.landing.featureShiftBody,
-      // CSS mock of the POS shift panel's open-shift row.
+      icon: WifiOff,
+      title: t.landing.featureOfflineTitle,
+      body: t.landing.featureOfflineBody,
       preview: (
         <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
-          <div className="flex items-center gap-2">
-            <span className="h-9 flex-1 rounded-lg border border-brand-200" />
-            <span className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-3 text-sm font-medium text-white">
-              {t.shifts.openShift}
-            </span>
+          <div className="flex items-center gap-2 text-brand-700">
+            <WifiOff className="size-5 shrink-0" aria-hidden="true" />
+            <span className="h-2 w-1/2 rounded bg-brand-100" />
           </div>
           <div className="flex items-center gap-2 text-brand-700">
             <Check className="size-4 shrink-0" aria-hidden="true" />
-            <span className="h-2 w-1/2 rounded bg-brand-100" />
+            <span className="h-2 w-2/3 rounded bg-brand-100" />
           </div>
-        </div>
-      ),
-    },
-    {
-      icon: AlertTriangle,
-      title: t.landing.featureBelowCostTitle,
-      body: t.landing.featureBelowCostBody,
-      // CSS mock of the below-cost warning banner at the POS.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
-          <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-            <AlertTriangle
-              className="mt-0.5 size-4 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-sm font-medium">
-              {t.pos.belowCostConfirmTitle}
-            </span>
-          </div>
-          <div className="space-y-2">
-            <span className="block h-2 w-3/5 rounded bg-brand-100" />
-            <span className="block h-2 w-2/5 rounded bg-brand-100" />
-          </div>
-        </div>
-      ),
-    },
-    {
-      icon: FileImage,
-      title: t.landing.featurePrescriptionTitle,
-      body: t.landing.featurePrescriptionBody,
-      // CSS mock of a saved prescription photo with its WhatsApp
-      // refill-reminder button — qualitative only, no invented
-      // patient names, phone numbers or figures.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
-          <div className="flex items-center gap-3 rounded-lg border border-brand-200 p-3 dark:border-brand-800">
-            <FileImage
-              className="size-6 shrink-0 text-brand-600"
-              aria-hidden="true"
-            />
-            <div className="flex-1 space-y-2">
-              <span className="block h-2 w-3/4 rounded bg-brand-100" />
-              <span className="block h-2 w-1/2 rounded bg-brand-100" />
-            </div>
-          </div>
-          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#25D366] px-4 py-2 text-sm font-medium text-white">
-            <WhatsappIcon className="size-4" />
-            {t.prescriptions.whatsappReminder}
-          </span>
-        </div>
-      ),
-    },
-    {
-      icon: ScanBarcode,
-      title: t.landing.featureBarcodeTitle,
-      body: t.landing.featureBarcodeBody,
-      // CSS mock of the camera scanner: barcode stripes inside a
-      // scan frame with the real scan button label.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
-          <div className="flex items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand-300 py-3 dark:border-brand-700">
-            {["w-1", "w-0.5", "w-1.5", "w-0.5", "w-1", "w-2", "w-0.5", "w-1", "w-0.5", "w-1.5"].map(
-              (width, index) => (
-                <span
-                  key={index}
-                  className={`h-8 ${width} rounded-sm bg-brand-900 dark:bg-brand-100`}
-                />
-              ),
-            )}
-          </div>
-          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white">
-            <ScanBarcode className="size-4" />
-            {t.barcode.scan}
-          </span>
-        </div>
-      ),
-    },
-    {
-      icon: LayoutGrid,
-      title: t.landing.featureShelvesTitle,
-      body: t.landing.featureShelvesBody,
-      // CSS mock of the shelf picker: shelf tiles with ticked rows.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-2.5 rounded-lg bg-white p-4 dark:bg-brand-950">
-          {["w-2/3", "w-1/2", "w-3/5"].map((width) => (
-            <div
-              key={width}
-              className="flex items-center gap-3 rounded-lg border border-brand-200 px-3 py-2 dark:border-brand-800"
-            >
-              <span className="flex size-5 shrink-0 items-center justify-center rounded bg-brand-600 text-white">
-                <Check className="size-3.5" aria-hidden="true" />
-              </span>
-              <span className={`h-2 ${width} rounded bg-brand-100`} />
-            </div>
-          ))}
-        </div>
-      ),
-    },
-    {
-      icon: ClipboardCheck,
-      title: t.landing.featureStockTakeTitle,
-      body: t.landing.featureStockTakeBody,
-      // CSS mock of the stock-take counting rows.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-2.5 rounded-lg bg-white p-4 dark:bg-brand-950">
-          {["w-3/5", "w-2/3", "w-1/2"].map((width) => (
-            <div key={width} className="flex items-center gap-3">
-              <ClipboardCheck
-                className="size-4 shrink-0 text-brand-600"
-                aria-hidden="true"
-              />
-              <span className={`h-2 ${width} rounded bg-brand-100`} />
-              <span className="ml-auto h-6 w-10 shrink-0 rounded-md border border-brand-200" />
-            </div>
-          ))}
-        </div>
-      ),
-    },
-    {
-      icon: FileSpreadsheet,
-      title: t.landing.featureExcelTitle,
-      body: t.landing.featureExcelBody,
-      // CSS mock of the import preview table.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-2 rounded-lg bg-white p-4 dark:bg-brand-950">
-          <div className="flex items-center gap-2 text-brand-700">
-            <FileSpreadsheet className="size-5 shrink-0" aria-hidden="true" />
-            <span className="h-2 w-1/3 rounded bg-brand-200" />
-          </div>
-          {["w-full", "w-5/6", "w-4/6"].map((width) => (
-            <span
-              key={width}
-              className={`block h-2 ${width} rounded bg-brand-100`}
-            />
-          ))}
-        </div>
-      ),
-    },
-    {
-      icon: Search,
-      title: t.landing.featureSearchTitle,
-      body: t.landing.featureSearchBody,
-      // CSS mock of the Ctrl+K search box with grouped results.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
-          <div className="flex items-center gap-2 rounded-lg border border-brand-200 px-3 py-2 dark:border-brand-800">
-            <Search className="size-4 shrink-0 text-brand-600" aria-hidden="true" />
-            <span className="h-2 w-1/2 rounded bg-brand-100" />
-            <span className="ml-auto rounded border border-brand-200 px-1.5 py-0.5 text-[10px] font-medium text-brand-700">
-              Ctrl+K
-            </span>
-          </div>
-          <div className="space-y-2">
-            <span className="block h-2 w-3/5 rounded bg-brand-100" />
-            <span className="block h-2 w-2/5 rounded bg-brand-100" />
-          </div>
-        </div>
-      ),
-    },
-    {
-      icon: CalendarCheck,
-      title: t.landing.featureAppointmentsTitle,
-      body: t.landing.featureAppointmentsBody,
-      // CSS mock of today's appointment rows with the WhatsApp
-      // reminder button.
-      preview: (
-        <div className="flex h-32 flex-col justify-center gap-3 rounded-lg bg-white p-4 dark:bg-brand-950">
-          <div className="flex items-center gap-3 rounded-lg border border-brand-200 p-3 dark:border-brand-800">
-            <CalendarCheck
-              className="size-6 shrink-0 text-brand-600"
-              aria-hidden="true"
-            />
-            <div className="flex-1 space-y-2">
-              <span className="block h-2 w-3/4 rounded bg-brand-100" />
-              <span className="block h-2 w-1/2 rounded bg-brand-100" />
-            </div>
-          </div>
-          <span className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#25D366] px-4 py-2 text-sm font-medium text-white">
-            <WhatsappIcon className="size-4" />
-            {t.prescriptions.whatsappReminder}
-          </span>
         </div>
       ),
     },
   ];
-
   const stats = [
     {
       icon: Pill,
@@ -992,22 +772,22 @@ export default async function LandingPage() {
         >
           {[
             {
-              src: "/landing/screenshot-dashboard.webp",
+              src: "/landing/screenshot-dashboard-v2.webp",
               alt: t.landing.screenshotDashboard,
               body: t.landing.screenshotDashboardBody,
             },
             {
-              src: "/landing/screenshot-pos.webp",
+              src: "/landing/screenshot-pos-v2.webp",
               alt: t.landing.screenshotPos,
               body: t.landing.screenshotPosBody,
             },
             {
-              src: "/landing/screenshot-stock.webp",
+              src: "/landing/screenshot-stock-v2.webp",
               alt: t.landing.screenshotStock,
               body: t.landing.screenshotStockBody,
             },
             {
-              src: "/landing/screenshot-expiry.webp",
+              src: "/landing/screenshot-expiry-v2.webp",
               alt: t.landing.screenshotExpiry,
               body: t.landing.screenshotExpiryBody,
             },
@@ -1221,7 +1001,7 @@ export default async function LandingPage() {
             </article>
           ))}
         </div>
-        <p className="mt-6 text-center">
+        <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">
           <Link
             href="/faq"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-200"
@@ -1229,32 +1009,20 @@ export default async function LandingPage() {
             {t.landing.faqCta}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-        </p>
-      </section>
-      </Reveal>
-
-      {/* Mid-page trial band. */}
-      <Reveal>
-      <section className="relative mt-16 overflow-hidden rounded-[2rem] border border-brand-100 bg-gradient-to-b from-brand-50 to-white px-5 py-12 text-center sm:mt-20 sm:px-10 dark:border-white/10 dark:from-white/[0.05] dark:to-brand-950">
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          {t.landing.midCtaTitle}
-        </h2>
-        <Button
-          size="lg"
-          asChild
-          className={`mt-7 px-8 ${GRADIENT_BUTTON}`}
-        >
-          <Link href="/register">
-            {t.landing.heroTrial}
+          <Link
+            href="/guide"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-200"
+          >
+            {t.landing.guideCta}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-        </Button>
+        </p>
       </section>
       </Reveal>
 
       {/* Closing band. */}
       <Reveal>
-      <section className="relative mt-8 overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-950 via-brand-900 to-brand-950 px-5 py-12 text-center text-white shadow-2xl shadow-brand-950/25 ring-1 ring-brand-900/40 sm:px-10">
+      <section className="relative mt-16 overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-950 sm:mt-20 via-brand-900 to-brand-950 px-5 py-12 text-center text-white shadow-2xl shadow-brand-950/25 ring-1 ring-brand-900/40 sm:px-10">
         <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 size-64 -translate-x-1/2 rounded-full bg-brand-500/25 blur-3xl" />
         <div className="relative">
         <h2 className="text-3xl font-bold tracking-tight">

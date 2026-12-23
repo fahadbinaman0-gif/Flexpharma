@@ -1816,6 +1816,7 @@ const en = {
   landing: {
     navPricing: "Pricing",
     navFaq: "FAQ",
+    navGuide: "Guide",
     navContact: "Contact",
     navLogin: "Log in",
     navStartTrial: "Start Free Trial",
@@ -1862,60 +1863,30 @@ const en = {
     branches: "branches",
     featuresTitle: "Everything You Need to Run Your Pharmacy",
     featuresSubtitle: "Stock, sales and money — straight, simple.",
-    featureStockTitle: "Batch-wise stock",
+    featureStockTitle: "Batch stock & expiry",
     featureStockBody:
-      "Batch and expiry tracked. Fix or remove it — past sales unchanged.",
+      "Batch, expiry alerts, oldest first — fix it or remove it.",
     featurePurchasesTitle: "Purchases and suppliers",
     featurePurchasesBody:
       "Purchases, supplier dues, stock updated automatically.",
     featurePosTitle: "POS sales",
     featurePosBody:
       "Sell by the strip or piece — one tap adds a whole strip.",
-    featureExpiryTitle: "Expiry alerts",
-    featureExpiryBody:
-      "90, 60, 30-day warnings — oldest batch first.",
-    featureExpensesTitle: "Expenses",
-    featureExpensesBody:
-      "Rent, salaries, transport — all in one place.",
     featureReportsTitle: "Reports",
     featureReportsBody:
       "Sales, stock value and real profit — clearly separate.",
-    featureSecurityTitle: "Separate and secure",
+    featureSecurityTitle: "Staff invite & roles",
     featureSecurityBody:
       "Your data stays yours. Invite staff by email, role-based access.",
-    featureWhatsappTitle: "WhatsApp invoice sharing",
+    featureWhatsappTitle: "Dues & WhatsApp invoice",
     featureWhatsappBody:
-      "Invoice straight to the customer's WhatsApp.",
-    featureRestockTitle: "Restock planner",
-    featureRestockBody:
-      "Low stock? Ready supplier-wise order list.",
-    featureShiftTitle: "Shift cash reconciliation",
-    featureShiftBody:
-      "Drawer float in, cash counted out — shortage shows at once.",
-    featureBelowCostTitle: "Below-cost sale warning",
-    featureBelowCostBody:
-      "Warned before you sell under cost.",
-    featurePrescriptionTitle: "Prescription photos & refill reminders",
-    featurePrescriptionBody:
-      "Prescription photo saved, WhatsApp refill reminder in one tap.",
-    featureBarcodeTitle: "Camera barcode scanning",
-    featureBarcodeBody:
-      "Phone camera scans the box — no machine needed.",
-    featureShelvesTitle: "Ready-made shelves",
-    featureShelvesBody:
-      "20 ready shelves — tick, and your shop is set up.",
-    featureStockTakeTitle: "Stock take",
-    featureStockTakeBody:
-      "Count the shelf, differences fixed in the system.",
-    featureExcelTitle: "Excel import",
-    featureExcelBody:
-      "Upload Excel or CSV, preview, import in one go.",
-    featureSearchTitle: "Search everything",
-    featureSearchBody:
-      "Medicines, customers, sales — one Ctrl+K search.",
-    featureAppointmentsTitle: "Patient appointments",
-    featureAppointmentsBody:
-      "Today's appointments, WhatsApp reminder in one tap.",
+      "Customer dues tracked, invoice to WhatsApp in one tap.",
+    featureCatalogTitle: "Medicine catalog",
+    featureCatalogBody:
+      "DGDA registered medicines — search, tap, add to stock.",
+    featureOfflineTitle: "Offline selling",
+    featureOfflineBody:
+      "Net gone? Keep selling — sales sync when it returns.",
     trialTitle: "How the trial works",
     trialStep1Title: "Create your account",
     trialStep1Body: "Register with Google or email, then create your pharmacy.",
@@ -1966,19 +1937,18 @@ const en = {
     pricingFeatureDebtors: "Outstanding dues list",
     pricingFeatureCatalog: "DGDA registered medicine catalog",
     pricingFeatureOffline: "Offline selling, auto sync",
-    trustTitle: "Your data, protected at every step",
+    trustTitle: "Your data, protected",
     trustSubtitle: "Safe at every step.",
-    trustSeparateTitle: "Your pharmacy's data stays separate",
+    trustSeparateTitle: "Your data stays separate",
     trustSeparateBody:
-      "Only your pharmacy sees it. Staff never see your purchase cost.",
+      "Only your pharmacy sees it. Cost stays hidden from staff.",
     trustSigninTitle: "Secure sign-in",
     trustSigninBody: "Google or email. Staff join by invite.",
     trustRolesTitle: "Role-based access",
-    trustRolesBody: "Each person sees only what their role allows.",
-    trustPricingTitle: "Clear pricing, no hidden charges",
+    trustRolesBody: "Everyone sees only their role's work.",
+    trustPricingTitle: "Clear pricing",
     trustPricingBody:
-      "Pay by mobile banking when you're ready — no hidden charge.",
-    midCtaTitle: "Start your free trial today",
+      "Mobile banking. No hidden charge.",
     screenshotTitle: "See Flexpharma inside",
     screenshotSubtitle: "Real screens from the app.",
     screenshotRealInterfaceBadge: "Real interface",
@@ -2024,8 +1994,61 @@ const en = {
     faqQ3: "Is my pharmacy's data separate?",
     faqA3: "Yes — only your pharmacy sees it.",
     faqCta: "See all questions",
+    guideCta: "Read the buying guide",
     ctaTitle: "Ready to simplify your pharmacy?",
     ctaSubtitle: "14-day free trial. No card needed.",
+    ctaButton: "Start Free Trial",
+  },
+  guide: {
+    eyebrow: "Buying guide · 2026",
+    title: "Pharmacy Software in Bangladesh: How to Choose",
+    subtitle:
+      "A short, honest guide for medicine shop owners — what to check, what it should cost, and how Flexpharma fits.",
+    checkTitle: "What to check before you buy",
+    check1Title: "Fast POS billing",
+    check1Body: "Search, tap, bill. A slow counter loses customers at busy hours.",
+    check2Title: "Strip & piece selling",
+    check2Body:
+      "In Bangladesh most medicines sell by strip (pata) and by piece. The software must handle both prices.",
+    check3Title: "Batch & expiry",
+    check3Body:
+      "Stock by batch, oldest batch sold first (FEFO), and alerts before medicines expire.",
+    check4Title: "Customer dues (baki)",
+    check4Body: "Who owes how much, partial payments, and a clear due list.",
+    check5Title: "Supplier dues",
+    check5Body: "Purchases, supplier payments and what is still payable.",
+    check6Title: "Offline selling",
+    check6Body: "Internet or load-shedding should not stop the counter. Sales sync when back online.",
+    check7Title: "Bangla screen",
+    check7Body: "Staff should read the screen in Bangla or English, as they prefer.",
+    check8Title: "Staff permissions",
+    check8Body:
+      "Staff sell; owners control. Purchase prices stay hidden from staff who do not need them.",
+    priceTitle: "What should it cost?",
+    priceBody:
+      "Checked in December 2026, many pharmacy software plans in Bangladesh start around ৳800–2,000 per month, and busy-shop plans go higher. Flexpharma starts at ৳{starter}/month, with a 14-day free trial and no card needed. Always ask: is VAT included, and does the price stay the same next year?",
+    priceCta: "See Flexpharma pricing",
+    flexTitle: "What Flexpharma gives you",
+    flex1: "Strip & piece POS with batch-wise stock and expiry alerts",
+    flex2: "{catalog} DGDA registered medicines in the built-in catalog",
+    flex3: "Customer dues, WhatsApp invoices and supplier payments",
+    flex4: "Prescription photos with refill reminders",
+    flex5: "Offline selling that syncs when the internet returns",
+    flex6: "Bangla & English, staff roles, purchase prices hidden from staff",
+    faqTitle: "Common questions",
+    faqQ1: "Will it run on my phone?",
+    faqA1:
+      "Yes. Flexpharma runs in the browser on phone, tablet and computer — nothing to install.",
+    faqQ2: "What if the internet goes?",
+    faqA2:
+      "You can keep selling offline. Queued sales sync automatically when the connection returns.",
+    faqQ3: "Is my pharmacy data safe?",
+    faqA3:
+      "Every pharmacy's data is kept separate. Only your pharmacy's users can see it, each by their role.",
+    faqQ4: "Do I need a card for the trial?",
+    faqA4: "No card needed. The 14-day trial starts when you create your pharmacy.",
+    ctaTitle: "Try it in your own shop",
+    ctaBody: "14-day free trial. No card needed.",
     ctaButton: "Start Free Trial",
   },
 };
@@ -3833,6 +3856,7 @@ const bn: Dictionary = {
   landing: {
     navPricing: "মূল্য",
     navFaq: "জিজ্ঞাসা",
+    navGuide: "গাইড",
     navContact: "যোগাযোগ",
     navLogin: "লগ ইন",
     navStartTrial: "ফ্রি ট্রায়াল শুরু করুন",
@@ -3879,60 +3903,30 @@ const bn: Dictionary = {
     branches: "টি শাখা",
     featuresTitle: "আপনার ফার্মেসি চালাতে যা যা দরকার",
     featuresSubtitle: "স্টক, বিক্রয় ও টাকার হিসাব — সহজে ঠিক।",
-    featureStockTitle: "ব্যাচভিত্তিক স্টক",
+    featureStockTitle: "ব্যাচ স্টক ও মেয়াদ",
     featureStockBody:
-      "ব্যাচ ও মেয়াদ ট্র্যাক হয়। ঠিক করুন বা সরিয়ে দিন — আগের বিক্রয় অপরিবর্তিত।",
+      "ব্যাচ, মেয়াদের সতর্কতা, পুরনো আগে — যেকোনো সময় ঠিক করুন।",
     featurePurchasesTitle: "ক্রয় ও সরবরাহকারী",
     featurePurchasesBody:
       "ক্রয়, সরবরাহকারীর বাকি, স্টক অটো আপডেট।",
     featurePosTitle: "POS বিক্রয়",
     featurePosBody:
       "পাতা বা পিস ধরে বিক্রি — এক ট্যাপে পুরো পাতা।",
-    featureExpiryTitle: "মেয়াদোত্তীর্ণের সতর্কতা",
-    featureExpiryBody:
-      "৯০, ৬০, ৩০ দিনের সতর্কতা — পুরনো ব্যাচ আগে।",
-    featureExpensesTitle: "খরচ",
-    featureExpensesBody:
-      "ভাড়া, বেতন, পরিবহন — সব এক জায়গায়।",
     featureReportsTitle: "রিপোর্ট",
     featureReportsBody:
       "বিক্রয়, স্টকের মূল্য ও আসল লাভ — আলাদা করে স্পষ্ট।",
-    featureSecurityTitle: "আলাদা ও নিরাপদ",
+    featureSecurityTitle: "কর্মী আমন্ত্রণ ও ভূমিকা",
     featureSecurityBody:
       "আপনার ডেটা আপনারই। ইমেইলে কর্মী আমন্ত্রণ, ভূমিকা অনুযায়ী অ্যাক্সেস।",
-    featureWhatsappTitle: "WhatsApp-এ ইনভয়েস পাঠানো",
+    featureWhatsappTitle: "বাকি ও WhatsApp ইনভয়েস",
     featureWhatsappBody:
-      "ইনভয়েস সরাসরি কাস্টমারের WhatsApp-এ।",
-    featureRestockTitle: "রিস্টক প্ল্যানার",
-    featureRestockBody:
-      "স্টক কমলে সাপ্লায়ার অনুযায়ী অর্ডারের তালিকা তৈরি।",
-    featureShiftTitle: "শিফটের ক্যাশ মেলানো",
-    featureShiftBody:
-      "ফ্লোট দিয়ে শুরু, ক্যাশ গুনে শেষ — কম-বেশি সঙ্গে সঙ্গে।",
-    featureBelowCostTitle: "খরচের নিচে বিক্রির সতর্কতা",
-    featureBelowCostBody:
-      "কেনা দামের নিচে বিক্রির আগেই সতর্কতা।",
-    featurePrescriptionTitle: "প্রেসক্রিপশনের ছবি ও রিফিল রিমাইন্ডার",
-    featurePrescriptionBody:
-      "প্রেসক্রিপশনের ছবি সেভ, এক ট্যাপে WhatsApp রিমাইন্ডার।",
-    featureBarcodeTitle: "ক্যামেরা দিয়ে বারকোড স্ক্যান",
-    featureBarcodeBody:
-      "ফোনের ক্যামেরায় বারকোড স্ক্যান — মেশিন লাগবে না।",
-    featureShelvesTitle: "তৈরি শেলফ",
-    featureShelvesBody:
-      "২০টি তৈরি শেলফ — টিক দিলেই দোকান সেটআপ।",
-    featureStockTakeTitle: "স্টক টেক (গণনা)",
-    featureStockTakeBody:
-      "তাক গুনুন, পার্থক্য সিস্টেমে ঠিক হয়ে যাবে।",
-    featureExcelTitle: "Excel ইমপোর্ট",
-    featureExcelBody:
-      "Excel বা CSV আপলোড, প্রিভিউ, একবারেই ইমপোর্ট।",
-    featureSearchTitle: "সবকিছু খুঁজুন",
-    featureSearchBody:
-      "ওষুধ, কাস্টমার, বিক্রয় — এক Ctrl+K সার্চে।",
-    featureAppointmentsTitle: "রোগীর অ্যাপয়েন্টমেন্ট",
-    featureAppointmentsBody:
-      "আজকের অ্যাপয়েন্টমেন্ট, এক ট্যাপে WhatsApp রিমাইন্ডার।",
+      "কাস্টমারের বাকি হিসাব, এক ট্যাপে WhatsApp-এ ইনভয়েস।",
+    featureCatalogTitle: "ঔষধের ক্যাটালগ",
+    featureCatalogBody:
+      "DGDA নিবন্ধিত ঔষধ — খুঁজুন, ট্যাপ করুন, স্টকে যোগ করুন।",
+    featureOfflineTitle: "অফলাইনে বিক্রয়",
+    featureOfflineBody:
+      "নেট নেই? বিক্রি চলবে — নেট ফিরলে সিঙ্ক হয়ে যাবে।",
     trialTitle: "ট্রায়াল কীভাবে কাজ করে",
     trialStep1Title: "অ্যাকাউন্ট তৈরি করুন",
     trialStep1Body: "Google বা ইমেইল দিয়ে রেজিস্টার করে ফার্মেসি তৈরি করুন।",
@@ -3983,18 +3977,17 @@ const bn: Dictionary = {
     pricingFeatureDebtors: "বাকির তালিকা",
     pricingFeatureCatalog: "DGDA নিবন্ধিত ওষুধের ক্যাটালগ",
     pricingFeatureOffline: "অফলাইনে বিক্রয়, অটো সিঙ্ক",
-    trustTitle: "আপনার ডেটা, প্রতিটি ধাপে সুরক্ষিত",
+    trustTitle: "আপনার ডেটা সুরক্ষিত",
     trustSubtitle: "প্রতিটি ধাপে নিরাপদ।",
-    trustSeparateTitle: "আপনার ফার্মেসির ডেটা আলাদা থাকে",
+    trustSeparateTitle: "আপনার ডেটা আলাদা থাকে",
     trustSeparateBody:
-      "শুধু আপনার ফার্মেসিই দেখে। কর্মীরা কখনো আপনার কেনা দাম দেখতে পায় না।",
+      "শুধু আপনার ফার্মেসিই দেখে। কেনা দাম কর্মীদের কাছে লুকানো।",
     trustSigninTitle: "নিরাপদ সাইন-ইন",
     trustSigninBody: "Google বা ইমেইল। কর্মী আমন্ত্রণে যোগ দেয়।",
     trustRolesTitle: "ভূমিকাভিত্তিক অ্যাক্সেস",
-    trustRolesBody: "প্রত্যেকে শুধু নিজের ভূমিকা অনুযায়ী দেখতে পায়।",
-    trustPricingTitle: "স্বচ্ছ মূল্য, কোনো লুকানো চার্জ নেই",
-    trustPricingBody: "প্রস্তুত হলে মোবাইল ব্যাংকিংয়ে পে করুন — কোনো লুকানো চার্জ নেই।",
-    midCtaTitle: "আজই আপনার ফ্রি ট্রায়াল শুরু করুন",
+    trustRolesBody: "প্রত্যেকে শুধু নিজের কাজটুকু দেখে।",
+    trustPricingTitle: "স্বচ্ছ মূল্য",
+    trustPricingBody: "মোবাইল ব্যাংকিং। লুকানো চার্জ নেই।",
     screenshotTitle: "Flexpharma ভেতর থেকে দেখুন",
     screenshotSubtitle: "অ্যাপের আসল স্ক্রিন।",
     screenshotRealInterfaceBadge: "Real interface",
@@ -4040,8 +4033,61 @@ const bn: Dictionary = {
     faqQ3: "আমার ফার্মেসির ডেটা কি আলাদা থাকে?",
     faqA3: "হ্যাঁ — শুধু আপনার ফার্মেসিই দেখে।",
     faqCta: "সব প্রশ্ন দেখুন",
+    guideCta: "কেনার গাইড পড়ুন",
     ctaTitle: "আপনার ফার্মেসি সহজ করতে প্রস্তুত?",
     ctaSubtitle: "১৪ দিনের ফ্রি ট্রায়াল। কার্ড লাগে না।",
+    ctaButton: "ফ্রি ট্রায়াল শুরু করুন",
+  },
+  guide: {
+    eyebrow: "কেনার গাইড · ২০২৬",
+    title: "বাংলাদেশে ফার্মেসি সফটওয়্যার: কীভাবে বাছবেন",
+    subtitle:
+      "ওষুধের দোকানের মালিকদের জন্য ছোট, সৎ গাইড — কী দেখবেন, দাম কেমন হওয়া উচিত, আর Flexpharma কোথায় মানানসই।",
+    checkTitle: "কেনার আগে যা দেখবেন",
+    check1Title: "দ্রুত POS বিলিং",
+    check1Body: "খুঁজুন, ট্যাপ করুন, বিল করুন। ব্যস্ত সময়ে ধীর কাউন্টার মানে কাস্টমার হারানো।",
+    check2Title: "পাতা ও পিস বিক্রি",
+    check2Body:
+      "বাংলাদেশে বেশিরভাগ ওষুধ পাতা ও পিস — দুইভাবেই বিক্রি হয়। সফটওয়্যারে দুই দামই থাকতে হবে।",
+    check3Title: "ব্যাচ ও মেয়াদ",
+    check3Body:
+      "ব্যাচ অনুযায়ী স্টক, পুরনো ব্যাচ আগে বিক্রি (FEFO), আর মেয়াদ শেষের আগেই সতর্কতা।",
+    check4Title: "কাস্টমারের বাকি",
+    check4Body: "কার কাছে কত বাকি, আংশিক পেমেন্ট, আর পরিষ্কার বাকির তালিকা।",
+    check5Title: "সাপ্লায়ারের বাকি",
+    check5Body: "ক্রয়, সাপ্লায়ার পেমেন্ট আর কত বাকি আছে — সব এক জায়গায়।",
+    check6Title: "অফলাইন বিক্রি",
+    check6Body: "ইন্টারনেট বা লোডশেডিংয়ে কাউন্টার থামবে না। অনলাইন হলে বিক্রি সিঙ্ক হয়ে যাবে।",
+    check7Title: "বাংলা স্ক্রিন",
+    check7Body: "স্টাফ যার যেমন সুবিধা — বাংলা বা ইংরেজিতে স্ক্রিন পড়তে পারবে।",
+    check8Title: "স্টাফের অনুমতি",
+    check8Body:
+      "স্টাফ বিক্রি করবে, নিয়ন্ত্রণ মালিকের। ক্রয়মূল্য যার দরকার নেই, তার কাছে লুকানো থাকবে।",
+    priceTitle: "দাম কেমন হওয়া উচিত?",
+    priceBody:
+      "ডিসেম্বর ২০২৬-এ দেখা অনুযায়ী, বাংলাদেশে অনেক ফার্মেসি সফটওয়্যারের প্ল্যান মাসে ৳৮০০–২,০০০ থেকে শুরু, ব্যস্ত দোকানের প্ল্যান আরও বেশি। Flexpharma শুরু মাসে ৳{starter} থেকে, ১৪ দিনের ফ্রি ট্রায়াল, কার্ড লাগবে না। কেনার আগে জিজ্ঞাসা করুন: ভ্যাটসহ কিনা, আর পরের বছর দাম একই থাকবে কিনা।",
+    priceCta: "Flexpharma-র দাম দেখুন",
+    flexTitle: "Flexpharma-তে যা পাবেন",
+    flex1: "পাতা ও পিস POS, ব্যাচ অনুযায়ী স্টক আর মেয়াদ সতর্কতা",
+    flex2: "বিল্ট-ইন ক্যাটালগে {catalog} DGDA নিবন্ধিত ওষুধ",
+    flex3: "কাস্টমারের বাকি, WhatsApp ইনভয়েস আর সাপ্লায়ার পেমেন্ট",
+    flex4: "প্রেসক্রিপশনের ছবি আর রিফিল রিমাইন্ডার",
+    flex5: "অফলাইন বিক্রি, ইন্টারনেট ফিরলে সিঙ্ক",
+    flex6: "বাংলা ও ইংরেজি, স্টাফ রোল, স্টাফের কাছে ক্রয়মূল্য লুকানো",
+    faqTitle: "সাধারণ প্রশ্ন",
+    faqQ1: "আমার ফোনে চলবে?",
+    faqA1:
+      "হ্যাঁ। ফোন, ট্যাবলেট আর কম্পিউটারের ব্রাউজারেই চলে — কিছু ইনস্টল করতে হয় না।",
+    faqQ2: "ইন্টারনেট চলে গেলে?",
+    faqA2:
+      "অফলাইনেই বিক্রি চালিয়ে যেতে পারবেন। সংযোগ ফিরলে বিক্রি নিজে থেকে সিঙ্ক হয়ে যাবে।",
+    faqQ3: "আমার ফার্মেসির ডেটা নিরাপদ?",
+    faqA3:
+      "প্রতিটি ফার্মেসির ডেটা আলাদা থাকে। শুধু আপনার ফার্মেসির ব্যবহারকারীরাই রোল অনুযায়ী দেখতে পারে।",
+    faqQ4: "ট্রায়ালে কার্ড লাগবে?",
+    faqA4: "কার্ড লাগবে না। ফার্মেসি তৈরি করলেই ১৪ দিনের ট্রায়াল শুরু।",
+    ctaTitle: "নিজের দোকানে চালিয়ে দেখুন",
+    ctaBody: "১৪ দিনের ফ্রি ট্রায়াল। কার্ড লাগবে না।",
     ctaButton: "ফ্রি ট্রায়াল শুরু করুন",
   },
 };

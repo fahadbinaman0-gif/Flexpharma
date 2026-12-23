@@ -35,6 +35,8 @@ const PUBLIC_PATHS = [
   "/pricing",
   "/contact",
   "/faq",
+  // Buying guide (owner, 2026-12-22): public SEO page.
+  "/guide",
   "/privacy",
   "/terms",
   "/login",

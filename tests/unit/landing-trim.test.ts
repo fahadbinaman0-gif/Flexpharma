@@ -34,7 +34,7 @@ describe("Landing trim", () => {
   });
 
   it("screenshots trimmed to 4 strongest", () => {
-    expect(page.match(/screenshot-[a-z]+\.webp/g)?.length).toBe(4);
+    expect(page.match(/screenshot-[a-z]+-v2\.webp/g)?.length).toBe(4);
     expect(page).not.toContain("screenshot-reports.webp");
     expect(page).not.toContain("screenshot-expenses.webp");
   });

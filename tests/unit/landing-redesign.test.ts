@@ -211,33 +211,17 @@ describe("Landing page redesign (Saasify style)", () => {
     // invoice sharing, restock planner, shift cash reconciliation,
     // below-cost warning) with small CSS mocks of the real UI —
     // no photos exist for them, and the mocks carry no numbers.
-    expect(landingPage).toContain("t.landing.featurePosTitle");
-    expect(landingPage).toContain("t.landing.featureStockTitle");
-    expect(landingPage).toContain("t.landing.featureExpiryTitle");
-    expect(landingPage).toContain("t.landing.featureExpensesTitle");
-    expect(landingPage).toContain("t.landing.featureReportsTitle");
-    expect(landingPage).toContain("t.landing.featurePurchasesTitle");
-    expect(landingPage).toContain("t.landing.featureWhatsappTitle");
-    expect(landingPage).toContain("t.landing.featureRestockTitle");
-    expect(landingPage).toContain("t.landing.featureShiftTitle");
-    expect(landingPage).toContain("t.landing.featureBelowCostTitle");
-    // The prescription card joined later the same day (the module
-    // shipped 2026-12-11): 11 cards in the carousel now.
-    expect(landingPage).toContain("t.landing.featurePrescriptionTitle");
-    expect(dictionary).toContain('"WhatsApp invoice sharing"');
-    expect(dictionary).toContain('"Restock planner"');
-    expect(dictionary).toContain('"Shift cash reconciliation"');
-    expect(dictionary).toContain('"Below-cost sale warning"');
-    expect(dictionary).toContain("WhatsApp-এ ইনভয়েস পাঠানো");
-    expect(dictionary).toContain("শিফটের ক্যাশ মেলানো");
-    expect(dictionary).toContain(
-      '"Prescription photos & refill reminders"',
-    );
-    expect(dictionary).toContain("প্রেসক্রিপশনের ছবি ও রিফিল রিমাইন্ডার");
+    // Owner trim 2026-12-22: 17 cards → 8 important only.
+    for (const key of ["featurePosTitle","featureStockTitle","featureCatalogTitle","featureWhatsappTitle","featurePurchasesTitle","featureReportsTitle","featureSecurityTitle","featureOfflineTitle"]) {
+      expect(landingPage).toContain(`t.landing.${key}`);
+    }
+    for (const key of ["featureExpiryTitle","featureExpensesTitle","featureRestockTitle","featureShiftTitle","featureBelowCostTitle","featurePrescriptionTitle","featureBarcodeTitle","featureShelvesTitle","featureStockTakeTitle","featureExcelTitle","featureSearchTitle","featureAppointmentsTitle"]) {
+      expect(landingPage).not.toContain(`t.landing.${key}`);
+    }
+    expect(dictionary).toContain('"Dues & WhatsApp invoice"');
+    expect(dictionary).toContain("বাকি ও WhatsApp ইনভয়েস");
     expect(landingPage).toContain("/landing/feature-pos.webp");
     expect(landingPage).toContain("/landing/feature-stock.webp");
-    expect(landingPage).toContain("/landing/feature-expiry.webp");
-    expect(landingPage).toContain("/landing/feature-expenses.webp");
     expect(landingPage).toContain("/landing/feature-reports.webp");
     expect(landingPage).toContain("/landing/feature-purchases.webp");
     expect(landingPage).not.toContain("t.landing.previewInStock");
@@ -249,8 +233,6 @@ describe("Landing page redesign (Saasify style)", () => {
     for (const file of [
       "feature-pos.webp",
       "feature-stock.webp",
-      "feature-expiry.webp",
-      "feature-expenses.webp",
       "feature-reports.webp",
       "feature-purchases.webp",
     ]) {
@@ -358,8 +340,8 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("t.landing.pricingFeatureOffline");
     expect(landingPage).not.toContain("t.landing.pricingFeatureRestock");
     expect(landingPage).not.toContain("t.landing.pricingFeatureChecklist");
-    expect(dictionary).toContain("Staff never see your purchase cost.");
-    expect(dictionary).toContain("কর্মীরা কখনো আপনার কেনা দাম দেখতে পায় না।");
+    expect(dictionary).toContain("Cost stays hidden from staff.");
+    expect(dictionary).toContain("কেনা দাম কর্মীদের কাছে লুকানো।");
     expect(landingPage).toContain(
       '"mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-5"',
     );
@@ -428,7 +410,7 @@ describe("Landing page redesign (Saasify style)", () => {
         existsSync(
           path.resolve(
             __dirname,
-            `../../public/landing/screenshot-${shot}.webp`,
+            `../../public/landing/screenshot-${shot}-v2.webp`,
           ),
         ),
       ).toBe(true);
@@ -437,10 +419,10 @@ describe("Landing page redesign (Saasify style)", () => {
     // between Screenshots and Pricing but render nothing until real
     // customer quotes exist — no invented names or star ratings.
     expect(landingPage).toContain("t.landing.screenshotTitle");
-    expect(landingPage).toContain("/landing/screenshot-dashboard.webp");
-    expect(landingPage).toContain("/landing/screenshot-stock.webp");
-    expect(landingPage).toContain("/landing/screenshot-expiry.webp");
-    expect(landingPage).toContain("/landing/screenshot-pos.webp");
+    expect(landingPage).toContain("/landing/screenshot-dashboard-v2.webp");
+    expect(landingPage).toContain("/landing/screenshot-stock-v2.webp");
+    expect(landingPage).toContain("/landing/screenshot-expiry-v2.webp");
+    expect(landingPage).toContain("/landing/screenshot-pos-v2.webp");
     expect(landingPage).not.toContain("/landing/screenshot-reports.webp");
     expect(landingPage).not.toContain("/landing/screenshot-expenses.webp");
     expect(landingPage).toContain("t.landing.screenshotDashboardBody");
@@ -533,13 +515,8 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(dictionary).toContain("সর্বস্বত্ব সংরক্ষিত");
   });
 
-  it("mid-page trial band sits between the trial steps and the closing band", () => {
-    expect(landingPage).toContain("t.landing.midCtaTitle");
-    expect(
-      landingPage.indexOf("t.landing.trialTitle"),
-    ).toBeLessThan(landingPage.indexOf("t.landing.midCtaTitle"));
-    expect(
-      landingPage.indexOf("t.landing.midCtaTitle"),
-    ).toBeLessThan(landingPage.indexOf("t.landing.ctaTitle"));
+  it("only the dark closing CTA remains (owner 2026-12-22)", () => {
+    expect(landingPage).not.toContain("midCtaTitle");
+    expect(landingPage).toContain("t.landing.ctaTitle");
   });
 });
