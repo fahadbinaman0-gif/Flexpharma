@@ -123,22 +123,34 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("t.landing.pricingNote");
   });
 
-  it("pricing and trial copy say mobile banking, never bKash or Nagad", () => {
-    // User, 2026-12-07: the landing copy names no payment brand —
-    // "mobile banking" instead. The Trust pricing card changed too
-    // (user, 2026-12-07 23:34). The in-app payment form still names
-    // bKash/Nagad (it is the real instruction), and the FAQ still
-    // explains paying by bKash/Nagad from Settings.
-    expect(dictionary).toContain(
-      "Pay by mobile banking — no hidden charges.",
-    );
-    // Owner, 2026-12-22: hero note is just "No card needed." — the
-    // pay/mobile-banking part was removed, keep it short.
-    expect(dictionary).toContain('heroNote: "No card needed.",');
-    expect(dictionary).toContain('heroNote: "কার্ড লাগবে না।",');
-    expect(dictionary).not.toContain("Pay later by mobile banking.");
+  it("pricing and trial copy name no payment method", () => {
+    // Owner, 2026-12-23: "Pay by mobile banking" removed from all
+    // marketing copy (pricing chip, landing pricing/trust, FAQ) EN+BN.
+    // Payment method explanation stays only in the subscription/payment
+    // flow and legal/FAQ pages where it is the real instruction.
+    expect(dictionary).not.toContain("mobile banking");
+    expect(dictionary).not.toContain("মোবাইল ব্যাংকিং");
+    expect(dictionary).toContain('pricingPayNote: "No hidden charge",');
+    expect(dictionary).toContain('pricingPayNote: "লুকানো চার্জ নেই",');
+    // Owner, 2026-12-23: hero note and chips removed from the hero.
+    expect(dictionary).not.toContain("heroNote:");
     expect(landingPage).toContain("t.landing.pricingSubtitle");
-    expect(landingPage).toContain("t.landing.heroNote");
+    expect(landingPage).not.toContain("t.landing.heroNote");
+  });
+
+  it("stats eyebrow is At a glance and trial steps are connected icons", () => {
+    expect(dictionary).toContain('eyebrowStats: "At a glance",');
+    expect(dictionary).toContain('eyebrowStats: "এক নজরে",');
+    expect(dictionary).not.toContain("Real numbers");
+    expect(landingPage).toContain("icon: UserPlus");
+    expect(landingPage).toContain("icon: Rocket");
+    expect(landingPage).toContain("icon: Wallet");
+  });
+
+  it("common questions are a details accordion with answers in DOM", () => {
+    expect(landingPage).toContain("<details");
+    expect(landingPage).toContain("group-open:rotate-180");
+    expect(landingPage).toContain("ChevronDown");
   });
 
   it("public header is a floating rounded bar with dictionary labels", () => {
@@ -292,7 +304,9 @@ describe("Landing page redesign (Saasify style)", () => {
     // you get" section near the top instead of a check-mark row
     // per plan.
     expect(landingPage).not.toContain("<table");
-    expect(landingPage).not.toContain("overflow-x-auto");
+    // Hero mock nav scrolls in one row (owner 2026-12-23); pricing must not.
+    const pricingSection = landingPage.slice(landingPage.indexOf('id="pricing"'));
+    expect(pricingSection).not.toContain("overflow-x-auto");
     expect(landingPage).not.toContain("min-w-[600px]");
     expect(landingPage).not.toContain("sticky left-0");
     expect(landingPage).toContain(
@@ -350,7 +364,7 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(dictionary).toContain("includedInEveryPlan:");
     expect(dictionary).toContain("includedInEveryPlanSub:");
     expect(dictionary).toContain("includedInEveryPlanCta:");
-    expect(dictionary).toContain("no add-ons, no hidden charges");
+    expect(dictionary).toContain("no add-ons, no hidden charge");
   });
 
   it("trust section states only verified facts, with no backup claim", () => {
@@ -458,9 +472,10 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(landingPage).toContain("t.landing.trialTermsTitle");
     expect(landingPage).toContain("t.landing.trialTermsAfter");
     expect(landingPage).toContain("t.landing.trialTermsCancel");
-    expect(dictionary).toContain("7 extra days to pay");
+    expect(dictionary).toContain("You get an extra 7 days to pay");
+    expect(dictionary).not.toContain("7 extra days");
     expect(dictionary).toContain("your data is never deleted");
-    expect(dictionary).toContain("no auto charge");
+    expect(dictionary).toContain("no automatic charge");
   });
 
   it("footer links the real business call and WhatsApp number", () => {
@@ -482,15 +497,13 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(publicLayout).toContain("#25D366");
     expect(publicLayout).not.toContain("footerCall} +8801862685903");
     expect(publicLayout).not.toContain("MessageCircle");
-    // Reference-style footer (user, 2026-12-06): pale tinted band,
-    // centred column, small-caps links, square icon buttons. The
-    // band was deepened and the links put in one row on desktop on
-    // 2026-12-11 — the pale band + vertical stack looked empty and
-    // washed out on his laptop; phones keep the stacked links.
-    expect(publicLayout).toContain("from-brand-100/70");
-    expect(publicLayout).toContain("sm:flex-row sm:gap-8");
-    expect(publicLayout).toContain("tracking-[0.2em]");
-    expect(publicLayout).toContain("items-center gap-6 text-center");
+    // Premium compact footer (owner, 2026-12-23): dark brand
+    // gradient, pill links wrapping in rows (no tall stack),
+    // round icon buttons, sticky-CTA bottom padding.
+    expect(publicLayout).toContain("from-brand-950");
+    expect(publicLayout).toContain("flex-wrap items-center justify-center");
+    expect(publicLayout).toContain("pb-32");
+    expect(publicLayout).toContain("t.landing.footerPrivacy");
     // Facebook and Instagram icons are present but NOT linked yet —
     // the pages are not opened, so there is nothing to link to.
     expect(publicLayout).toContain("Facebook");

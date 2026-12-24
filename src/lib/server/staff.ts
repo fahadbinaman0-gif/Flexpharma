@@ -69,7 +69,7 @@ export async function checkUserLimit(): Promise<string | null> {
   ).length;
   if (!limitReached(count, limits.maxUsers)) return null;
   return (
-    `Your ${limits.name} plan allows up to ${limits.maxUsers} users. ` +
+    `Your ${limits.name} plan allows up to ${limits.maxUsers} staff accounts. ` +
     `Upgrade your plan to add more.`
   );
 }

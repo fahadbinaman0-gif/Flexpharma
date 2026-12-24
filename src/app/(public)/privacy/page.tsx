@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         and the business records you enter — medicines, batches, purchases,
         sales, expenses and reports. If your pharmacy uses the
         Prescriptions module, we also store the prescription photos and
-        patient name and phone number you enter, so you can find a
+        the patient name and phone number you enter, so you can find a
         patient&apos;s prescription again and remind them when a refill is
         due. Prescription photos are kept in private storage.
       </p>

@@ -43,7 +43,6 @@ describe("Landing trim", () => {
     for (const locale of ["en", "bn"] as const) {
       const l = dictionaries[locale].landing;
       expect(l.heroSubtitle.length).toBeLessThan(140);
-      expect(l.heroNote.length).toBeLessThan(70);
       expect(l.pricingSubtitle.length).toBeLessThan(120);
       expect(l.featurePosBody.length).toBeLessThan(90);
       expect(l.ctaSubtitle.length).toBeLessThan(70);

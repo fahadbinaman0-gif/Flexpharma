@@ -22,7 +22,14 @@ describe("formatBDT", () => {
 });
 
 describe("formatBDTNumber", () => {
-  it("formats without the currency symbol", () => {
-    expect(formatBDTNumber(1250, "en")).toBe("1,250.00");
+  it("whole taka has no .00 — plan prices read 499, not 499.00", () => {
+    expect(formatBDTNumber(499, "en")).toBe("499");
+    expect(formatBDTNumber(1999, "en")).toBe("1,999");
+    expect(formatBDTNumber(1250, "en")).toBe("1,250");
+  });
+
+  it("paisa amounts keep both decimals", () => {
+    expect(formatBDTNumber(222.1, "en")).toBe("222.10");
+    expect(formatBDTNumber("12.50", "en")).toBe("12.50");
   });
 });

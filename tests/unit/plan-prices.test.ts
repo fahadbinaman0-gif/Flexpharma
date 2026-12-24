@@ -20,9 +20,9 @@ describe("plan prices merge", () => {
     expect(mergePlanPrices([])).toEqual(defaultPlanPrices());
     expect(defaultPlanPrices()).toEqual({
       starter: 499,
-      standard: 799,
-      professional: 1499,
-      business: 2499,
+      standard: 999,
+      professional: 1999,
+      business: 3499,
     });
   });
 
@@ -36,8 +36,8 @@ describe("plan prices merge", () => {
     ]);
     expect(prices.starter).toBe(599);
     expect(prices.business).toBe(2999);
-    expect(prices.standard).toBe(799);
-    expect(prices.professional).toBe(1499);
+    expect(prices.standard).toBe(999);
+    expect(prices.professional).toBe(1999);
   });
 });
 

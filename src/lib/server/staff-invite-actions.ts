@@ -64,7 +64,7 @@ async function limitError(organizationId: string): Promise<string | null> {
   ).length;
   const pending = await pendingInviteCount(organizationId);
   if (!inviteLimitReached(counted, pending, limits.maxUsers)) return null;
-  return `Your ${limits.name} plan allows up to ${limits.maxUsers} users. Upgrade your plan to add more.`;
+  return `Your ${limits.name} plan allows up to ${limits.maxUsers} staff accounts. Upgrade your plan to add more.`;
 }
 
 export async function inviteStaffAction(

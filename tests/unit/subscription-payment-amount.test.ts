@@ -27,7 +27,7 @@ describe("subscription payment amount follows the plan (user, 2026-12-05)", () =
 
   it("every plan has a monthly price to fill in", () => {
     const plans = read("lib/subscriptions/plans.ts");
-    for (const price of [499, 799, 1499, 2499]) {
+    for (const price of [499, 999, 1999, 3499]) {
       expect(plans).toContain(`priceMonthly: ${price}`);
     }
   });

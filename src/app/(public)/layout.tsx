@@ -5,6 +5,8 @@ import { Phone } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle } from "@/components/layout/language-toggle";
+import { MobileMenu } from "@/components/landing/mobile-menu";
+import { ContactChat } from "@/components/landing/contact-chat";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -90,9 +92,15 @@ export default async function PublicLayout({
               </span>
             </span>
           </Link>
-          <nav className="hidden items-center gap-1 text-sm font-medium md:flex">
+          <nav className="hidden items-center gap-1 text-sm font-medium lg:flex">
+            <Link href="/#features" className="rounded-full px-3 py-1.5 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/10">
+              {t.landing.navFeatures}
+            </Link>
             <Link href="/pricing" className="rounded-full px-3 py-1.5 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/10">
               {t.landing.navPricing}
+            </Link>
+            <Link href="/guide" className="rounded-full px-3 py-1.5 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/10">
+              {t.landing.navGuide}
             </Link>
             <Link href="/faq" className="rounded-full px-3 py-1.5 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/10">
               {t.landing.navFaq}
@@ -116,6 +124,7 @@ export default async function PublicLayout({
             >
               <Link href="/register">{t.landing.navStartTrial}</Link>
             </Button>
+            <MobileMenu />
           </div>
         </header>
       </div>
@@ -128,89 +137,95 @@ export default async function PublicLayout({
           inside its wrapper; the document itself never scrolls
           sideways (overflow-x-clip on the root above). */}
       <main className="min-w-0 flex-1 pt-6">{children}</main>
-      <footer className="border-t border-brand-200/60 bg-gradient-to-b from-brand-100/70 to-brand-50 px-4 pb-28 pt-12 sm:px-6 sm:pb-12 dark:from-white/[0.04] dark:to-transparent">
-        <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center text-sm text-muted-foreground">
-          {/* The FA Group line sits on top now (user, 2026-12-06):
-              it replaces the "Pharmacy management for Bangladesh"
-              tagline here — the tagline stays on the hero, it is just
-              not repeated in the footer. */}
-          <p className="text-base">
-            <span className="font-semibold text-foreground">Flexpharma</span>{" "}
-            — A Brand of{" "}
-            <Link
-              href="https://fagroupco.com"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
-            >
-              FA Group
-            </Link>
-          </p>
-          {/* Centred small-caps link stack, like the reference footer
-              the user sent (user, 2026-12-06). On a laptop the links
-              sit in ONE row now (user, 2026-12-11 — the vertical
-              stack looked empty and washed out on his laptop screen);
-              on phones they stay stacked. The band is a touch deeper
-              than before for the same reason. */}
-          <nav className="flex flex-col items-center gap-2.5 text-xs font-medium uppercase tracking-[0.2em] sm:flex-row sm:gap-8">
-            <Link href="/pricing" className="hover:text-brand-700">
-              {t.landing.navPricing}
-            </Link>
-            <Link href="/faq" className="hover:text-brand-700">
-              {t.landing.navFaq}
-            </Link>
-            <Link href="/guide" className="hover:text-brand-700">
-              {t.landing.navGuide}
-            </Link>
-            <Link href="/contact" className="hover:text-brand-700">
-              {t.landing.navContact}
-            </Link>
-            <Link href="/privacy" className="hover:text-brand-700">
-              Privacy
-            </Link>
-            <Link href="/terms" className="hover:text-brand-700">
-              Terms
-            </Link>
+      {/* Premium compact footer (owner, 2026-12-23): dark brand
+          gradient, logo brand row, pill links wrapping in rows
+          (no tall stack on phones), tidy icon row, divider, then
+          copyright + developer credit. Bottom padding keeps the
+          sticky mobile CTA clear of the credit line. FA Group and
+          developer links kept; Facebook/Instagram icons only
+          until he gives the page URLs (2026-12-06). */}
+      <footer className="relative overflow-hidden bg-gradient-to-b from-brand-950 via-brand-900 to-brand-950 px-4 pb-32 pt-10 text-brand-100 sm:px-6 sm:pb-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-teal-400/15 blur-3xl"
+        />
+        <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-6 text-center">
+          <div className="flex flex-col items-center gap-3">
+            <span className="flex items-center gap-2.5">
+              <Image
+                src="/flexpharma-mark.png"
+                alt="Flexpharma logo"
+                width={40}
+                height={40}
+                className="size-10 rounded-xl bg-white/95 object-contain p-0.5 shadow-lg shadow-black/25"
+              />
+              <span className="text-xl font-bold tracking-tight text-white">
+                Flexpharma
+              </span>
+            </span>
+            <p className="rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1 text-xs text-brand-100/85">
+              Flexpharma — A Brand of{" "}
+              <Link
+                href="https://fagroupco.com"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-teal-300 hover:underline"
+              >
+                FA Group
+              </Link>
+            </p>
+          </div>
+          <nav className="flex max-w-md flex-wrap items-center justify-center gap-2 text-[13px] font-medium sm:max-w-none">
+            {[
+              ["/pricing", t.landing.navPricing],
+              ["/faq", t.landing.navFaq],
+              ["/guide", t.landing.navGuide],
+              ["/contact", t.landing.navContact],
+              ["/privacy", t.landing.footerPrivacy],
+              ["/terms", t.landing.footerTerms],
+            ].map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-brand-50/90 transition hover:border-teal-300/40 hover:bg-white/12 hover:text-white"
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
-          {/* Square icon buttons, like the reference. Facebook and
-              Instagram are icons only for now — the pages are not
-              opened yet, so there is nothing to link to (user,
-              2026-12-06); the links get added when he gives the page
-              URLs. Call and WhatsApp stay linked; the number stays
-              hidden, icon only (user, 2026-12-06). */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <span
               title="Facebook"
               aria-label="Facebook"
-              className="flex size-10 items-center justify-center rounded-xl border border-brand-200 bg-white/80 shadow-sm transition hover:-translate-y-0.5 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
+              className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-brand-50/90 transition hover:-translate-y-0.5 hover:bg-white/15"
             >
-              <FacebookIcon className="size-5" aria-hidden="true" />
+              <FacebookIcon className="size-[18px]" aria-hidden="true" />
             </span>
             <span
               title="Instagram"
               aria-label="Instagram"
-              className="flex size-10 items-center justify-center rounded-xl border border-brand-200 bg-white/80 shadow-sm transition hover:-translate-y-0.5 text-brand-900/80 dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80"
+              className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-brand-50/90 transition hover:-translate-y-0.5 hover:bg-white/15"
             >
-              <InstagramIcon className="size-5" aria-hidden="true" />
+              <InstagramIcon className="size-[18px]" aria-hidden="true" />
             </span>
             <Link
               href="https://wa.me/8801862685903"
               aria-label={t.landing.footerWhatsApp}
               target="_blank"
               rel="noreferrer"
-              className="flex size-10 items-center justify-center rounded-xl bg-[#25D366] text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110"
+              className="flex size-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-emerald-950/40 transition hover:-translate-y-0.5 hover:brightness-110"
             >
-              <WhatsappIcon className="size-6" />
+              <WhatsappIcon className="size-5" />
             </Link>
             <Link
               href="tel:+8801862685903"
               aria-label={t.landing.footerCall}
-              className="flex size-10 items-center justify-center rounded-xl border border-brand-200 bg-white/80 shadow-sm transition hover:-translate-y-0.5 text-brand-900/80 transition hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-brand-100/80 dark:hover:bg-white/10"
+              className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-brand-50/90 transition hover:-translate-y-0.5 hover:bg-white/15"
             >
-              <Phone className="size-5" aria-hidden="true" />
+              <Phone className="size-[18px]" aria-hidden="true" />
             </Link>
           </div>
-          <div className="space-y-1.5">
+          <div className="w-full space-y-1.5 border-t border-white/10 pt-5 text-[13px] text-brand-100/70">
             <p>{t.landing.footerCopyright}</p>
             {/* Developer credit (owner, 2026-12-21): small line under
                 the copyright, name links to his portfolio. */}
@@ -220,7 +235,7 @@ export default async function PublicLayout({
                 href="https://www.mdfahad.cyou/"
                 target="_blank"
                 rel="noreferrer"
-                className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                className="font-semibold text-teal-300 hover:underline"
               >
                 Fahad Bin Aman
               </Link>
@@ -228,6 +243,7 @@ export default async function PublicLayout({
           </div>
         </div>
       </footer>
+      <ContactChat />
     </div>
   );
 }

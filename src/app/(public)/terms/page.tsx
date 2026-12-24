@@ -45,7 +45,7 @@ export default function TermsPage() {
         Creating a pharmacy starts a 14-day free trial. To continue after
         the trial, pay by bKash or Nagad and submit the transaction ID from
         Settings; our team verifies it manually and your plan then runs for
-        30 days. There is no interest, no late-payment interest and no
+        30 days. There is no interest, no late fee and no
         hidden charge. Current prices are shown on the pricing page.
       </p>
 

@@ -4,16 +4,23 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
+  BellRing,
   Boxes,
   Check,
+  ChevronDown,
+  FileSpreadsheet,
   Layers,
   LayoutDashboard,
   LayoutGrid,
   Lock,
+  MessageCircle,
+  MonitorSmartphone,
   Pill,
   Receipt,
+  Rocket,
   Search,
   ShieldCheck,
+  UserPlus,
   Tag,
   Truck,
   Users,
@@ -26,6 +33,7 @@ import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { Carousel } from "@/components/landing/carousel";
 import { Reveal } from "@/components/landing/reveal";
 import { TrustSteps } from "@/components/landing/trust-steps";
+import { OpenContactButton } from "@/components/landing/contact-chat";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { getPublicCatalogCount } from "@/lib/server/catalog";
 import { getPlanPrices } from "@/lib/server/plan-prices";
@@ -110,56 +118,77 @@ export default async function LandingPage() {
     business: t.landing.planTaglineBusiness,
   } as const;
 
-  /** A limit of null means unlimited; otherwise the number with its unit. */
+  /**
+   * A limit of null means unlimited — always named in full
+   * ("Unlimited staff accounts", owner 2026-12-23: a bare
+   * "Unlimited" tick row did not say unlimited what); otherwise
+   * the number with its unit.
+   */
   const limitText = (
     limit: number | null,
     singular: string,
     plural: string,
+    unlimitedLabel: string,
   ) =>
     limit === null
-      ? t.landing.unlimited
+      ? unlimitedLabel
       : `${limit.toLocaleString("en-BD")} ${limit === 1 ? singular : plural}`;
 
   /** The POS receipt, shared by the hero dashboard preview and the POS feature card. */
   const receiptPreview = (
-    <div className="rounded-xl border border-brand-100 bg-white p-4 dark:border-white/10 dark:bg-brand-950">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold">{t.landing.receiptTitle}</p>
-        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
-          {t.landing.receiptFefo}
+    <div className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-[0_10px_36px_-16px_rgb(10_43_67/0.35)] dark:border-white/10 dark:bg-brand-950">
+      <div className="flex items-center gap-2.5 border-b border-dashed border-brand-100 px-4 py-3 dark:border-white/10">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
+          <Receipt className="size-4" aria-hidden="true" />
         </span>
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {t.landing.receiptTitle}
+        </p>
       </div>
-      <ul className="mt-3 space-y-2 text-sm">
+      <ul className="space-y-2 px-4 py-3 text-sm">
         {RECEIPT_LINES.map((line) => (
           <li
             key={line.name}
-            className="flex items-center justify-between gap-3"
+            className="flex items-baseline justify-between gap-3"
           >
-            <span>
+            <span className="min-w-0 truncate">
               {line.name}
               <span className="text-muted-foreground"> × {line.qty}</span>
             </span>
-            <span className="font-medium">
+            <span
+              aria-hidden="true"
+              className="min-w-4 flex-1 border-b border-dotted border-brand-200 dark:border-white/15"
+            />
+            <span className="shrink-0 font-medium tabular-nums">
               ৳{formatBDTNumber(line.qty * line.price)}
             </span>
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-center justify-between border-t pt-3 text-sm font-semibold">
+      <div className="flex items-center justify-between bg-brand-50/80 px-4 py-3 text-sm font-bold dark:bg-white/[0.05]">
         <span>{t.landing.receiptTotal}</span>
-        <span>৳{formatBDTNumber(receiptTotal)}</span>
+        <span className="text-brand-700 tabular-nums dark:text-brand-200">
+          ৳{formatBDTNumber(receiptTotal)}
+        </span>
       </div>
     </div>
   );
 
   /** Small decorative sales chart — bars only, no numbers anywhere. */
   const salesChart = (
-    <div className="flex h-20 items-end gap-1.5" aria-hidden="true">
+    <div
+      className="flex h-16 items-end gap-1.5 border-b border-brand-100 pb-0 dark:border-white/10"
+      aria-hidden="true"
+    >
       {CHART_BARS.map((height, index) => (
         <span
           key={index}
           style={{ height: `${height}%` }}
-          className="flex-1 rounded-t bg-brand-500/70"
+          className={
+            index === CHART_BARS.length - 2
+              ? "flex-1 rounded-t-md bg-gradient-to-t from-brand-700 to-teal-400 shadow-sm"
+              : "flex-1 rounded-t-md bg-gradient-to-t from-brand-600/70 to-brand-400/70"
+          }
         />
       ))}
     </div>
@@ -339,9 +368,9 @@ export default async function LandingPage() {
   ];
 
   const trialSteps = [
-    { title: t.landing.trialStep1Title, body: t.landing.trialStep1Body },
-    { title: t.landing.trialStep2Title, body: t.landing.trialStep2Body },
-    { title: t.landing.trialStep3Title, body: t.landing.trialStep3Body },
+    { icon: UserPlus, title: t.landing.trialStep1Title, body: t.landing.trialStep1Body },
+    { icon: Rocket, title: t.landing.trialStep2Title, body: t.landing.trialStep2Body },
+    { icon: Wallet, title: t.landing.trialStep3Title, body: t.landing.trialStep3Body },
   ];
 
   const trustItems = [
@@ -506,7 +535,7 @@ export default async function LandingPage() {
             <p className="mt-5 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
               {t.landing.heroSubtitle}
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Button
                 size="lg"
                 asChild
@@ -517,29 +546,24 @@ export default async function LandingPage() {
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                asChild
-                className="rounded-full border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              >
-                <Link href="/pricing">{t.landing.heroPricing}</Link>
-              </Button>
+              <div className="flex gap-3 sm:contents">
+                <OpenContactButton
+                  prefill={t.landing.heroDemoMessage}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-semibold whitespace-nowrap text-brand-900 shadow-lg shadow-brand-950/20 transition hover:bg-brand-50 sm:flex-none sm:px-6"
+                >
+                  <MessageCircle className="size-4 shrink-0 text-brand-600" aria-hidden="true" />
+                  {t.landing.heroDemo}
+                </OpenContactButton>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  asChild
+                  className="flex-1 rounded-full border-white/30 bg-transparent px-4 text-white hover:bg-white/10 hover:text-white sm:flex-none sm:px-6"
+                >
+                  <Link href="/pricing">{t.landing.heroPricing}</Link>
+                </Button>
+              </div>
             </div>
-            <p className="mt-5 text-sm leading-relaxed text-white/60">{t.landing.heroNote}</p>
-            <ul className="mt-6 flex flex-wrap gap-2">
-              {[t.landing.heroChipStrip, t.landing.heroChipLanguages, t.landing.heroChipTrial].map(
-                (chip) => (
-                  <li
-                    key={chip}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/85"
-                  >
-                    <Check className="size-3.5 text-brand-300" aria-hidden="true" />
-                    {chip}
-                  </li>
-                ),
-              )}
-            </ul>
           </div>
 
           {/* Dashboard preview — a browser-window mock of the real app:
@@ -567,7 +591,7 @@ export default async function LandingPage() {
               <div className="flex flex-col gap-4 p-4 sm:flex-row">
                 <nav
                   aria-hidden="true"
-                  className="flex flex-row flex-wrap gap-1 sm:w-32 sm:shrink-0 sm:flex-col sm:flex-nowrap sm:border-r sm:border-brand-100 sm:pr-3 dark:sm:border-white/10"
+                  className="-mx-1 flex flex-row flex-nowrap gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:w-32 sm:shrink-0 sm:flex-col sm:overflow-visible sm:border-r sm:border-brand-100 sm:px-0 sm:pb-0 sm:pr-3 dark:sm:border-white/10"
                 >
                   {previewNav.map((item) => {
                     const Icon = item.icon;
@@ -576,8 +600,8 @@ export default async function LandingPage() {
                         key={item.label}
                         className={
                           item.active
-                            ? "flex items-center gap-2 rounded-lg bg-brand-50 px-2.5 py-1.5 text-xs font-medium text-brand-700"
-                            : "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground"
+                            ? "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm sm:rounded-lg sm:bg-brand-50 sm:font-medium sm:text-brand-700 sm:shadow-none"
+                            : "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-50/70 px-3 py-1.5 text-xs text-muted-foreground sm:rounded-lg sm:bg-transparent"
                         }
                       >
                         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -586,22 +610,36 @@ export default async function LandingPage() {
                     );
                   })}
                 </nav>
-                <div className="min-w-0 flex-1 space-y-4">
-                  {/* One tile only: the catalog count lives in the stats
-                      band below, so the hero shows it just once. */}
-                  <div className="min-w-0 rounded-xl border border-brand-100 bg-brand-50/60 p-3 dark:border-white/10">
-                    <p className="truncate text-xl font-bold text-brand-700">
-                      ৳{formatBDTNumber(prices.starter)}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {t.landing.statPrice}
-                    </p>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="min-w-0 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 p-3.5 text-white shadow-md shadow-brand-900/20">
+                      <p className="truncate text-xl font-bold tabular-nums">
+                        ৳{formatBDTNumber(prices.starter)}
+                      </p>
+                      <p className="mt-0.5 min-h-7 text-[11px] leading-snug font-medium text-white/75">
+                        {t.landing.statPrice}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-2xl border border-brand-100 bg-brand-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.05]">
+                      <p className="truncate text-xl font-bold tabular-nums text-brand-700 dark:text-brand-200">
+                        {catalogTotal}
+                      </p>
+                      <p className="mt-0.5 min-h-7 text-[11px] leading-snug font-medium text-muted-foreground">
+                        {t.landing.statMedicines}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs font-medium">
-                      {t.landing.heroChartLabel}
-                    </p>
-                    <div className="mt-2">{salesChart}</div>
+                  <div className="rounded-2xl border border-brand-100 bg-white p-3.5 dark:border-white/10 dark:bg-brand-950">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold">
+                        {t.landing.heroChartLabel}
+                      </p>
+                      <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                        <span className="size-1.5 rounded-full bg-teal-500" aria-hidden="true" />
+                        7d
+                      </span>
+                    </div>
+                    <div className="mt-2.5">{salesChart}</div>
                   </div>
                   {receiptPreview}
                 </div>
@@ -665,47 +703,85 @@ export default async function LandingPage() {
       </section>
       </Reveal>
 
-      {/* Stats band — real numbers only. */}
+      {/* Stats band — real numbers only, premium compact (owner 2026-12-23). */}
       <Reveal>
-      <section className="mt-6 rounded-[2rem] border border-brand-100 bg-white px-5 py-10 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.18)] sm:px-10 sm:py-12 dark:border-white/10 dark:bg-brand-950">
-        <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+      <section className="relative mt-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-brand-800 via-brand-900 to-brand-950 px-5 py-6 text-white shadow-[0_24px_52px_-24px_rgb(10_43_67/0.55)] sm:px-8 sm:py-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-0 size-64 rounded-full bg-teal-400/20 blur-3xl"
+        />
+        <div className="relative grid gap-5 lg:grid-cols-[1fr_1.5fr] lg:items-center">
           <div>
-            <p className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-700 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200">
+            <p className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200 ring-1 ring-white/20">
               {t.landing.eyebrowStats}
             </p>
-            <h2 className="mt-4 text-balance text-2xl font-bold tracking-tight sm:text-3xl">
+            <h2 className="mt-3 text-balance text-[1.45rem] font-extrabold leading-tight tracking-tight sm:text-3xl">
               {t.landing.statsTitle}
             </h2>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-sm leading-relaxed text-white/70">
               {t.landing.statsSubtitle}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {stats.map((stat) => {
               const Icon = stat.icon;
               return (
                 <div
                   key={stat.label}
-                  className="min-w-0 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50/80 to-white p-4 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-0.5 hover:shadow-lg sm:p-5 dark:border-white/10 dark:from-white/[0.05] dark:to-brand-950"
+                  className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.08] px-3.5 py-3 ring-1 ring-white/15 backdrop-blur transition hover:bg-white/[0.12] sm:px-4 sm:py-3.5"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
-                    <Icon className="size-5" aria-hidden="true" />
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-brand-500 text-white shadow-md shadow-brand-950/30">
+                    <Icon className="size-[18px]" aria-hidden="true" />
                   </span>
-                  <p className="mt-3 break-words text-[1.35rem] font-bold tracking-tight text-brand-700 sm:text-3xl dark:text-brand-200">
-                    {stat.value}
-                    {stat.unit ? (
-                      <span className="ml-1.5 text-base font-semibold sm:text-lg">
-                        {stat.unit}
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {stat.label}
-                  </p>
+                  <span className="min-w-0">
+                    <span className="block truncate text-lg font-extrabold tabular-nums tracking-tight sm:text-2xl">
+                      {stat.value}
+                      {stat.unit ? (
+                        <span className="ml-1 text-sm font-semibold">
+                          {stat.unit}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="block text-xs leading-snug text-white/65">
+                      {stat.label}
+                    </span>
+                  </span>
                 </div>
               );
             })}
           </div>
+        </div>
+      </section>
+      </Reveal>
+
+      {/* Why Flexpharma — compact reasons, existing features only
+          (owner 2026-12-23, competitor-inspired, original design). */}
+      <Reveal>
+      <section className="mt-16 sm:mt-20">
+        {sectionHeading(t.landing.eyebrowWhy, t.landing.whyTitle, t.landing.whySubtitle)}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {[
+            { icon: WifiOff, title: t.landing.whyOfflineTitle, body: t.landing.whyOfflineBody },
+            { icon: FileSpreadsheet, title: t.landing.whyExcelTitle, body: t.landing.whyExcelBody },
+            { icon: MonitorSmartphone, title: t.landing.whyDeviceTitle, body: t.landing.whyDeviceBody },
+            { icon: BellRing, title: t.landing.whyExpiryTitle, body: t.landing.whyExpiryBody },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="min-w-0 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50/70 to-white p-4 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.22)] transition hover:-translate-y-0.5 hover:shadow-lg sm:p-5 dark:border-white/10 dark:from-white/[0.05] dark:to-brand-950"
+              >
+                <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-brand-700 text-white shadow-md shadow-brand-600/25">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 text-sm font-bold tracking-tight sm:text-base">{item.title}</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
+                  {item.body}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </section>
       </Reveal>
@@ -716,7 +792,7 @@ export default async function LandingPage() {
           (barcode scan, shelves, stock take, Excel import, global
           search, appointments) joined 2026-12-14 — 17 in total. */}
       <Reveal>
-      <section className="mt-16 sm:mt-20">
+      <section id="features" className="mt-16 scroll-mt-28 sm:mt-20">
         {sectionHeading(t.landing.eyebrowFeatures, t.landing.featuresTitle, t.landing.featuresSubtitle)}
         <Carousel
           label={t.landing.featuresTitle}
@@ -898,6 +974,7 @@ export default async function LandingPage() {
                         plan.maxUsers,
                         t.landing.user,
                         t.landing.users,
+                        t.landing.unlimitedUsers,
                       )}
                     </span>
                   </li>
@@ -911,6 +988,7 @@ export default async function LandingPage() {
                         plan.maxMedicines,
                         t.landing.medicine,
                         t.landing.medicines,
+                        t.landing.unlimitedMedicines,
                       )}
                     </span>
                   </li>
@@ -924,6 +1002,7 @@ export default async function LandingPage() {
                         plan.maxBranches,
                         t.landing.branch,
                         t.landing.branches,
+                        t.landing.unlimitedBranches,
                       )}
                     </span>
                   </li>
@@ -954,32 +1033,73 @@ export default async function LandingPage() {
         items={trustItems}
       />
 
-      {/* How the trial works. */}
+      {/* How the trial works — one dark premium panel: compact
+          timeline steps, grace note integrated at the bottom. */}
       <Reveal>
-      <section className="mt-16 sm:mt-20">
-        {sectionHeading(t.landing.eyebrowTrial, t.landing.trialTitle)}
-        <ol className="relative mt-8 grid gap-4 sm:grid-cols-3">
-          {trialSteps.map((step, index) => (
-            <li
-              key={step.title}
-              className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10 dark:bg-brand-950"
-            >
-              <p className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-bold text-white shadow-md shadow-brand-600/25">
-                {index + 1}
+      <section className="relative mt-16 overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-950 via-brand-900 to-brand-950 px-5 py-8 text-white shadow-2xl shadow-brand-950/25 ring-1 ring-brand-900/40 sm:mt-20 sm:px-10 sm:py-10">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-28 -right-16 size-72 rounded-full bg-teal-400/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-16 size-72 rounded-full bg-brand-500/25 blur-3xl" />
+        <div className="relative">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold tracking-[0.18em] text-brand-100 uppercase ring-1 ring-white/15">
+                {t.landing.eyebrowTrial}
+              </span>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                {t.landing.trialTitle}
+              </h2>
+              <p className="mt-1.5 text-sm text-white/70">{t.landing.trialSubtitle}</p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-100 ring-1 ring-teal-300/25">
+              <Check className="size-3.5" aria-hidden="true" />
+              {t.landing.trialBadge}
+            </span>
+          </div>
+
+          <ol className="relative mt-7 grid gap-0 sm:grid-cols-3 sm:gap-6">
+            {/* Timeline rail: vertical on phone, horizontal on desktop. */}
+            <span
+              aria-hidden="true"
+              className="absolute top-5 bottom-5 left-5 w-px bg-gradient-to-b from-teal-300/50 via-white/20 to-teal-300/50 sm:top-5 sm:right-[16%] sm:bottom-auto sm:left-[16%] sm:h-px sm:w-auto sm:bg-gradient-to-r"
+            />
+            {trialSteps.map((step, index) => {
+              const Icon = step.icon;
+              return (
+                <li
+                  key={step.title}
+                  className="relative flex items-start gap-4 py-3.5 first:pt-0 last:pb-0 sm:flex-col sm:items-center sm:py-0 sm:text-center"
+                >
+                  <span className="relative shrink-0">
+                    <span className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-teal-400 to-brand-600 text-white shadow-lg shadow-teal-500/30 ring-4 ring-brand-950">
+                      <Icon className="size-[18px]" aria-hidden="true" />
+                    </span>
+                    <span className="absolute -top-1 -right-1 flex size-[18px] items-center justify-center rounded-full bg-white text-[10px] font-bold text-brand-800">
+                      {index + 1}
+                    </span>
+                  </span>
+                  <span className="min-w-0 pt-0.5 sm:pt-0">
+                    <span className="block font-semibold leading-snug">{step.title}</span>
+                    <span className="mt-0.5 block text-sm leading-relaxed text-white/65">
+                      {step.body}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="mt-7 flex items-start gap-3.5 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 sm:items-center sm:px-5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-400/15 text-teal-200 ring-1 ring-teal-300/25">
+              <ShieldCheck className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold leading-snug">{t.landing.trialTermsTitle}</p>
+              <p className="mt-1 text-sm leading-relaxed text-white/65">
+                {t.landing.trialTermsAfter}{" "}
+                <span className="text-white/85">{t.landing.trialTermsCancel}</span>
               </p>
-              <p className="mt-4 font-semibold">{step.title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-4 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50/80 to-white p-5 sm:p-6 dark:border-white/10 dark:from-white/[0.05] dark:to-brand-950">
-          <p className="font-semibold">{t.landing.trialTermsTitle}</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            {t.landing.trialTermsAfter}
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {t.landing.trialTermsCancel}
-          </p>
+            </div>
+          </div>
         </div>
       </section>
       </Reveal>
@@ -988,17 +1108,25 @@ export default async function LandingPage() {
       <Reveal>
       <section className="mt-16 sm:mt-20">
         {sectionHeading(t.landing.navFaq, t.landing.faqTitle, t.landing.faqSubtitle)}
-        <div className="mx-auto mt-8 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Accordion: question only, tap to reveal the answer.
+            Native details keeps every answer in the DOM for the
+            FAQ schema and works without JavaScript. */}
+        <div className="mx-auto mt-8 grid max-w-3xl gap-3">
           {faqs.map((item) => (
-            <article
+            <details
               key={item.q}
-              className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10 dark:bg-brand-950"
+              className="group rounded-2xl border border-brand-100 bg-white shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)] transition hover:shadow-lg dark:border-white/10 dark:bg-brand-950"
             >
-              <h3 className="font-semibold leading-snug">{item.q}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-semibold leading-snug marker:hidden sm:p-5 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">{item.q}</span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition-transform duration-300 group-open:rotate-180 dark:bg-white/10 dark:text-brand-200">
+                  <ChevronDown className="size-4" aria-hidden="true" />
+                </span>
+              </summary>
+              <p className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground sm:px-5 sm:pb-5">
                 {item.a}
               </p>
-            </article>
+            </details>
           ))}
         </div>
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">

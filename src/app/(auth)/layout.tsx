@@ -39,7 +39,7 @@ export default async function AuthLayout({
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-muted/40 lg:grid lg:grid-cols-2 lg:bg-background">
+    <div className="flex min-h-screen flex-col bg-gradient-to-b from-brand-50 via-background to-brand-50/60 dark:from-brand-950 dark:via-background dark:to-brand-950 lg:grid lg:grid-cols-2 lg:bg-background">
       <div className="hidden bg-brand-950 text-white lg:flex lg:flex-col lg:justify-between lg:p-10">
         <Link href="/" className="flex items-center gap-2.5">
           <Image
@@ -103,7 +103,7 @@ export default async function AuthLayout({
           </Link>
           <LanguageToggle />
         </header>
-        <main className="flex flex-1 items-center justify-center px-4 pb-10">
+        <main className="flex flex-1 items-start justify-center px-4 pb-8 pt-2 sm:items-center">
           {children}
         </main>
         <footer className="px-4 py-4 text-center text-xs text-muted-foreground lg:hidden">

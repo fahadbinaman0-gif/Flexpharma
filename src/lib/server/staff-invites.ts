@@ -119,7 +119,7 @@ export async function sendInviteEmail(input: {
         to: [input.to],
         subject: `${input.pharmacyName} — Flexpharma invite`,
         text:
-          `You are invited to join ${input.pharmacyName} on Flexpharma as ${input.role}.\n\n` +
+          `You are invited to join ${input.pharmacyName} on Flexpharma as a ${input.role}.\n\n` +
           `Open this link, set your name and password, and you are in:\n${link}\n\n` +
           `The link works for 7 days and only for this email address.\n` +
           `আপনাকে ${input.pharmacyName}-এ Flexpharma-তে যোগ দিতে আমন্ত্রণ জানানো হয়েছে। লিংকটি খুলে নাম ও পাসওয়ার্ড দিন। লিংকটি ৭ দিন কাজ করবে।`,

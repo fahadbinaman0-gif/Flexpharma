@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
 const FAQS = [
   {
     q: "What is Flexpharma?",
-    a: "Flexpharma (also written Flex Pharma or FlexPharma BD) is pharmacy management software for Bangladesh: strip and piece POS sales, batch stock and expiry alerts, customer dues, WhatsApp invoices and reports, in Bangla and English.",
+    a: "Flexpharma is pharmacy management software for Bangladesh: strip and piece POS sales, batch stock and expiry alerts, customer dues, WhatsApp invoices and reports, in Bangla and English.",
   },
   {
     q: "How does the 14-day free trial work?",
@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     q: "What happens when my trial or plan ends?",
-    a: "Your plan dates are shown in Settings. After the end date you get 7 more days to renew — the app keeps working and shows a warning. After those 7 days the app locks until you renew. Your data stays safe and nothing is deleted. Renew before the end date to avoid any interruption.",
+    a: "Your plan dates are shown in Settings. After the end date you get an extra 7 days to renew — the app keeps working and shows a warning. After that, the app locks until you renew. Your data stays safe and nothing is deleted. Renew before the end date to avoid any interruption.",
   },
   {
     q: "Is my pharmacy's data separate from other pharmacies?",

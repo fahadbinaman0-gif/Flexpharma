@@ -21,12 +21,12 @@ const reveal = readFileSync(
 );
 
 describe("Landing professional pass", () => {
-  it("hero has trust chips and gradient panel, strip copy kept", () => {
-    expect(page).toContain("t.landing.heroChipStrip");
-    expect(page).toContain("t.landing.heroChipLanguages");
-    expect(page).toContain("t.landing.heroChipTrial");
-    expect(dictionary).toContain('"Strip & piece billing"');
-    expect(dictionary).toContain("পাতা ও পিস বিলিং");
+  it("hero has no trust chips or note (owner 2026-12-23)", () => {
+    expect(page).not.toContain("t.landing.heroChipStrip");
+    expect(page).not.toContain("t.landing.heroChipLanguages");
+    expect(page).not.toContain("t.landing.heroNote");
+    expect(dictionary).not.toContain("heroChipStrip:");
+    expect(dictionary).not.toContain("heroChipLanguages:");
   });
 
   it("every section uses the shared eyebrow heading", () => {

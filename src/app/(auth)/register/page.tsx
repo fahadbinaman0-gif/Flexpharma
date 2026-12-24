@@ -83,12 +83,12 @@ export default function RegisterPage() {
   );
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>{t.auth.registerTitle}</CardTitle>
+    <Card className="w-full max-w-md overflow-hidden rounded-[1.75rem] border-brand-100 shadow-2xl shadow-brand-950/10 ring-1 ring-brand-100 dark:border-white/10 dark:ring-white/10">
+      <CardHeader className="space-y-1.5 bg-gradient-to-br from-brand-50 to-transparent px-6 pt-6 dark:from-brand-950">
+        <CardTitle className="text-xl font-bold tracking-tight">{t.auth.registerTitle}</CardTitle>
         <CardDescription>{t.auth.registerSubtitle}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-4 px-6 pb-6">
         {error ? (
           <div
             role="alert"
@@ -113,13 +113,14 @@ export default function RegisterPage() {
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-3.5"
           noValidate
         >
           {field(
             "fullName",
             t.auth.fullName,
             <Input
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="fullName"
               autoComplete="name"
               aria-invalid={Boolean(errors.fullName)}
@@ -130,6 +131,7 @@ export default function RegisterPage() {
             "pharmacyName",
             t.auth.pharmacyName,
             <Input
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="pharmacyName"
               autoComplete="organization"
               aria-invalid={Boolean(errors.pharmacyName)}
@@ -140,6 +142,7 @@ export default function RegisterPage() {
             "phone",
             t.auth.phone,
             <Input
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="phone"
               type="tel"
               autoComplete="tel"
@@ -152,6 +155,7 @@ export default function RegisterPage() {
             "email",
             t.auth.email,
             <Input
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="email"
               type="email"
               autoComplete="email"
@@ -164,6 +168,7 @@ export default function RegisterPage() {
             "password",
             t.auth.password,
             <PasswordInput
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.password)}
@@ -174,6 +179,7 @@ export default function RegisterPage() {
             "confirmPassword",
             t.auth.confirmPassword,
             <PasswordInput
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="confirmPassword"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.confirmPassword)}
@@ -181,7 +187,7 @@ export default function RegisterPage() {
             />,
           )}
 
-          <Button type="submit" className="w-full" disabled={isPending}>
+          <Button type="submit" className="h-11 w-full rounded-full bg-gradient-to-r from-brand-700 to-brand-500 text-sm font-semibold shadow-lg shadow-brand-700/25 hover:from-brand-800 hover:to-brand-600" disabled={isPending}>
             {isPending ? "…" : t.auth.registerButton}
           </Button>
         </form>

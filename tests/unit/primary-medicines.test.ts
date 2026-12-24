@@ -191,6 +191,6 @@ describe("primary medicines wiring (static)", () => {
     expect(dictionary).toContain("primaryMedicinesNote");
     expect(dictionary).toContain("primaryMedicinesAllStocked");
     expect(dictionary).toContain('"Primary medicines"');
-    expect(dictionary).toContain('"প্রাথমিক ওষুধ"');
+    expect(dictionary).toContain('"প্রাথমিক ঔষধ"');
   });
 });

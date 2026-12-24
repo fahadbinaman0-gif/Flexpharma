@@ -64,12 +64,14 @@ describe("Flexpharma SEO", () => {
     expect(landing).toContain('"@type": "WebSite"');
     expect(landing).toContain('"@type": "FAQPage"');
     expect(read("src/app/(public)/faq/page.tsx")).toContain("FAQPage");
-    // H1 carries brand + keyword in both languages.
+    // Owner H1 (2026-12-23): "Manage your pharmacy, simplify your
+    // business." — brand + keyword stay in SEO title/meta/schema.
     const dict = read("src/lib/i18n/dictionary.ts");
-    expect(dict).toContain(
-      'heroTitleStart: "Flexpharma — Pharmacy Management Software"',
+    expect(dict).toContain('heroTitleStart: "Manage your pharmacy,"');
+    expect(dict).toContain('heroTitleHighlight: "simplify your business."');
+    expect(read("src/lib/seo.ts")).toContain(
+      "Flexpharma — Pharmacy Management Software in Bangladesh",
     );
-    expect(dict).toContain("ফার্মেসি ম্যানেজমেন্ট সফটওয়্যার");
     expect(landing).toContain('name: "Flexpharma"');
     expect(landing).toContain("SITE_URL");
     // The offer price comes from PLANS, never hardcoded (the

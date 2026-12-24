@@ -17,6 +17,6 @@ describe("landing copy matches the current app", () => {
   });
 
   it("mentions batch fix/remove", () => {
-    expect(dictionaries.en.landing.featureStockBody).toContain("remove it");
+    expect(dictionaries.en.landing.featureStockBody).toContain("remove a batch");
   });
 });

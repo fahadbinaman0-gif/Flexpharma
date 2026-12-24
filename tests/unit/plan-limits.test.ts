@@ -27,22 +27,22 @@ describe("plan definitions", () => {
     }
   });
 
-  it("uses the proposed monthly prices", () => {
+  it("uses the approved monthly prices (2026-12-23)", () => {
     expect(PLANS.starter.priceMonthly).toBe(499);
-    expect(PLANS.standard.priceMonthly).toBe(799);
-    expect(PLANS.professional.priceMonthly).toBe(1499);
-    expect(PLANS.business.priceMonthly).toBe(2499);
+    expect(PLANS.standard.priceMonthly).toBe(999);
+    expect(PLANS.professional.priceMonthly).toBe(1999);
+    expect(PLANS.business.priceMonthly).toBe(3499);
     expect(PLANS.business.priceNote).toBe("from");
   });
 
-  it("raises limits with price, and Business is unlimited", () => {
+  it("raises limits with price, and Professional medicines + Business unlimited", () => {
     expect(PLANS.starter.maxUsers).toBe(2);
     expect(PLANS.standard.maxUsers).toBe(5);
     expect(PLANS.professional.maxUsers).toBe(10);
     expect(PLANS.business.maxUsers).toBeNull();
-    expect(PLANS.starter.maxMedicines).toBe(500);
-    expect(PLANS.standard.maxMedicines).toBe(2000);
-    expect(PLANS.professional.maxMedicines).toBe(10000);
+    expect(PLANS.starter.maxMedicines).toBe(1000);
+    expect(PLANS.standard.maxMedicines).toBe(5000);
+    expect(PLANS.professional.maxMedicines).toBeNull();
     expect(PLANS.business.maxMedicines).toBeNull();
     expect(PLANS.starter.maxBranches).toBe(1);
     expect(PLANS.professional.maxBranches).toBe(3);
@@ -50,9 +50,8 @@ describe("plan definitions", () => {
   });
 
   it("formats limits plainly, grouped like prices", () => {
-    expect(formatLimit(500)).toBe("500");
-    expect(formatLimit(2000)).toBe("2,000");
-    expect(formatLimit(10000)).toBe("10,000");
+    expect(formatLimit(1000)).toBe("1,000");
+    expect(formatLimit(5000)).toBe("5,000");
     expect(formatLimit(null)).toBe("Unlimited");
   });
 

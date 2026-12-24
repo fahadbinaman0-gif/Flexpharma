@@ -52,7 +52,7 @@ describe("guide page", () => {
   });
 
   it("is linked from the footer and the landing FAQ", () => {
-    expect(read("src/app/(public)/layout.tsx")).toContain('href="/guide"');
+    expect(read("src/app/(public)/layout.tsx")).toContain('"/guide"');
     expect(read("src/app/(public)/page.tsx")).toContain('href="/guide"');
   });
 });

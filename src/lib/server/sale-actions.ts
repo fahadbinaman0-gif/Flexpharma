@@ -242,7 +242,7 @@ async function runCreateSale(input: {
   if (dueParsed && !dueParsed.success) {
     return {
       ok: false,
-      error: "Due sale needs the customer name, a valid phone and address.",
+      error: "Due sale needs the customer name, a valid phone number and an address.",
     };
   }
   // Permission, subscription and branch checks in parallel: they

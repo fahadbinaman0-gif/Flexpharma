@@ -45,12 +45,18 @@ export function formatBDTCompact(
   }).format(safe);
 }
 
-/** Plain BDT number without the currency symbol, e.g. "1,250.00". */
+/**
+ * Plain BDT number without the currency symbol. Whole taka drops
+ * the ".00" ("499", "1,999" — plan prices read clean, owner
+ * 2026-12-23); paisa amounts keep both decimals ("222.10").
+ */
 export function formatBDTNumber(amount: number | string, locale: Locale = "en"): string {
   const value = typeof amount === "string" ? Number(amount) : amount;
+  const safe = Number.isFinite(value) ? value : 0;
   const tag = locale === "bn" ? "bn-BD" : "en-BD";
+  const digits = Number.isInteger(safe) ? 0 : 2;
   return new Intl.NumberFormat(tag, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number.isFinite(value) ? value : 0);
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(safe);
 }

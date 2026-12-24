@@ -3,8 +3,9 @@ import type { SubscriptionPlan } from "@/lib/supabase/database.types";
 /**
  * Plan definitions — the single source of truth for pricing and limits.
  *
- * Prices are PROPOSALS (Phase 8), not market-validated: they may change
- * before launch, and the pricing page says so. Limits are per pharmacy:
+ * Prices approved by owner 2026-12-23 after market check
+ * (499/999/1,999/3,499+); editable in Developer Panel, these are
+ * the fallbacks. Limits are per pharmacy:
  * - maxUsers: members of the pharmacy (Owner + Manager + Staff).
  * - maxMedicines: active medicines in the catalogue.
  * - maxBranches: branches of the pharmacy. Note: the app creates one
@@ -32,29 +33,29 @@ export const PLANS: Record<SubscriptionPlan, PlanLimits> = {
     name: "Starter",
     priceMonthly: 499,
     maxUsers: 2,
-    maxMedicines: 500,
+    maxMedicines: 1000,
     maxBranches: 1,
     tagline: "For a small shop getting started.",
   },
   standard: {
     name: "Standard",
-    priceMonthly: 799,
+    priceMonthly: 999,
     maxUsers: 5,
-    maxMedicines: 2000,
+    maxMedicines: 5000,
     maxBranches: 1,
     tagline: "For a busy shop with a small team.",
   },
   professional: {
     name: "Professional",
-    priceMonthly: 1499,
+    priceMonthly: 1999,
     maxUsers: 10,
-    maxMedicines: 10000,
+    maxMedicines: null,
     maxBranches: 3,
     tagline: "For a large pharmacy with several counters.",
   },
   business: {
     name: "Business",
-    priceMonthly: 2499,
+    priceMonthly: 3499,
     priceNote: "from",
     maxUsers: null,
     maxMedicines: null,
@@ -109,7 +110,7 @@ export function mergePlanPrices(
   return prices;
 }
 
-/** A limit of null means unlimited; otherwise the number itself, grouped like prices (2,000). */
+/** A limit of null means unlimited; otherwise the number itself, grouped like prices (5,000). */
 export function formatLimit(limit: number | null): string {
   return limit === null ? "Unlimited" : limit.toLocaleString("en-BD");
 }

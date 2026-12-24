@@ -69,12 +69,12 @@ export default function LoginPage() {
   };
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>{t.auth.loginTitle}</CardTitle>
+    <Card className="w-full max-w-md overflow-hidden rounded-[1.75rem] border-brand-100 shadow-2xl shadow-brand-950/10 ring-1 ring-brand-100 dark:border-white/10 dark:ring-white/10">
+      <CardHeader className="space-y-1.5 bg-gradient-to-br from-brand-50 to-transparent px-6 pt-6 dark:from-brand-950">
+        <CardTitle className="text-xl font-bold tracking-tight">{t.auth.loginTitle}</CardTitle>
         <CardDescription>{t.auth.loginSubtitle}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-4 px-6 pb-6">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label={t.auth.loginTitle}>
           {([[false, t.auth.loginAsOwner, Crown],[true, t.auth.loginAsStaff, UserRound]] as const).map(([value,label,Icon])=>(
             <button key={label} type="button" aria-pressed={asStaff===value} onClick={()=>setAsStaff(value)}
@@ -97,12 +97,13 @@ export default function LoginPage() {
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-3.5"
           noValidate
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">{t.auth.email}</Label>
             <Input
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="email"
               type="email"
               autoComplete="email"
@@ -128,6 +129,7 @@ export default function LoginPage() {
               </Link>
             </div>
             <PasswordInput
+              className="h-11 rounded-xl bg-brand-50/50 px-3.5 dark:bg-white/5"
               id="password"
               autoComplete="current-password"
               aria-invalid={Boolean(errors.password)}
@@ -140,7 +142,7 @@ export default function LoginPage() {
             ) : null}
           </div>
 
-          <Button type="submit" className="w-full" disabled={isPending}>
+          <Button type="submit" className="h-11 w-full rounded-full bg-gradient-to-r from-brand-700 to-brand-500 text-sm font-semibold shadow-lg shadow-brand-700/25 hover:from-brand-800 hover:to-brand-600" disabled={isPending}>
             {isPending ? "…" : t.auth.loginButton}
           </Button>
         </form>
