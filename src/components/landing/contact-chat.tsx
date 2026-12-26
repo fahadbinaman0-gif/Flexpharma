@@ -5,14 +5,16 @@ import { CheckCircle2, MessageCircle, Send, X } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { sendContactMessage } from "@/lib/server/contact-actions";
+import { validateContact } from "@/lib/contact-validation";
 
 /**
  * Floating contact panel (owner, 2026-12-23 — idea from a
  * competitor screenshot, original Flexpharma design): the message
  * is sent from the site itself via a server action and emailed to
  * the owner's inbox — the visitor never leaves for WhatsApp.
- * WhatsApp stays only as a small secondary link. Name and phone
- * are optional; a hidden honeypot field catches bots.
+ * WhatsApp stays only as a small secondary link. Name and an
+ * 11-digit phone are required (owner, 2026-12-25) so the owner
+ * can reply; a hidden honeypot field catches bots.
  *
  * On phones the button sits above the landing sticky trial CTA
  * (bottom-3 bar, ~60px tall), so the two never overlap; on larger
@@ -45,7 +47,15 @@ export function OpenContactButton({
   );
 }
 
-type Status = "idle" | "sending" | "sent" | "invalid" | "rate" | "sendFailed";
+type Status =
+  | "idle"
+  | "sending"
+  | "sent"
+  | "nameInvalid"
+  | "phoneInvalid"
+  | "invalid"
+  | "rate"
+  | "sendFailed";
 
 export function ContactChat() {
   const { t } = useLanguage();
@@ -78,6 +88,11 @@ export function ContactChat() {
 
   const send = async () => {
     if (status === "sending") return;
+    const checked = validateContact({ name, phone, message });
+    if (!checked.ok) {
+      setStatus(checked.error);
+      return;
+    }
     setStatus("sending");
     const result = await sendContactMessage({ name, phone, message, company });
     if (result.ok) {
@@ -89,13 +104,17 @@ export function ContactChat() {
   };
 
   const errorText =
-    status === "invalid"
-      ? t.landing.chatInvalid
-      : status === "rate"
-        ? t.landing.chatRateError
-        : status === "sendFailed"
-          ? t.landing.chatError
-          : null;
+    status === "nameInvalid"
+      ? t.landing.chatNameError
+      : status === "phoneInvalid"
+        ? t.landing.chatPhoneError
+        : status === "invalid"
+          ? t.landing.chatInvalid
+          : status === "rate"
+            ? t.landing.chatRateError
+            : status === "sendFailed"
+              ? t.landing.chatError
+              : null;
 
   const inputClass =
     "w-full min-w-0 rounded-xl border border-brand-100 bg-brand-50/50 px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-500/25 dark:border-white/10 dark:bg-white/[0.05] dark:focus:bg-brand-950";
@@ -167,6 +186,8 @@ export function ContactChat() {
                 onChange={(event) => setName(event.target.value)}
                 placeholder={t.landing.chatName}
                 autoComplete="name"
+                required
+                aria-invalid={status === "nameInvalid"}
                 className={inputClass}
               />
               <input
@@ -175,6 +196,8 @@ export function ContactChat() {
                 placeholder={t.landing.chatPhone}
                 autoComplete="tel"
                 inputMode="tel"
+                required
+                aria-invalid={status === "phoneInvalid"}
                 className={inputClass}
               />
               <textarea

@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { validateContact } from "@/lib/contact-validation";
 
 /**
  * Website contact form (owner, 2026-12-23): the floating message
@@ -17,7 +18,7 @@ import { headers } from "next/headers";
  */
 export type ContactResult =
   | { ok: true }
-  | { ok: false; error: "invalid" | "rate" | "sendFailed" };
+  | { ok: false; error: "nameInvalid" | "phoneInvalid" | "invalid" | "rate" | "sendFailed" };
 
 const OWNER_INBOX = "Flexpharmabd@gmail.com";
 const RATE_LIMIT = 5;
@@ -47,13 +48,11 @@ export async function sendContactMessage(input: {
 }): Promise<ContactResult> {
   if (input.company.trim()) return { ok: true };
 
-  const name = input.name.trim().slice(0, 80);
-  const phone = input.phone.trim().slice(0, 30);
-  const message = input.message.trim().slice(0, 2000);
-  if (message.length < 3) return { ok: false, error: "invalid" };
-  if (phone && !/^[+\d][\d\s-]*$/.test(phone)) {
-    return { ok: false, error: "invalid" };
-  }
+  // Name + 11-digit phone required (owner, 2026-12-25) so every
+  // message can be answered; validated again here, not just client.
+  const checked = validateContact(input);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const { name, phone, message } = checked;
 
   const headerStore = await headers();
   const ip =
@@ -72,13 +71,11 @@ export async function sendContactMessage(input: {
       body: JSON.stringify({
         from: "Flexpharma <noreply@flexpharma.bond>",
         to: [OWNER_INBOX],
-        subject: name
-          ? `Flexpharma website message — ${name}`
-          : "Flexpharma website message",
+        subject: `Flexpharma website message — ${name}`,
         text:
           `New message from the Flexpharma website.\n\n` +
-          `Name: ${name || "—"}\n` +
-          `Phone: ${phone || "—"}\n\n` +
+          `Name: ${name}\n` +
+          `Phone: ${phone}\n\n` +
           `${message}\n`,
       }),
     });
