@@ -37,6 +37,8 @@ const PUBLIC_PATHS = [
   "/faq",
   // Buying guide (owner, 2026-12-22): public SEO page.
   "/guide",
+  // Generic-search SEO page (owner, 2026-12-26): public.
+  "/pharmacy-software-bangladesh",
   "/privacy",
   "/terms",
   "/login",

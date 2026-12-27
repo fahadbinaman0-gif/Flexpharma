@@ -44,7 +44,7 @@ describe("Flexpharma brand rename", () => {
   it("the dictionary names the app Flexpharma in both languages", () => {
     const dictionary = read("src/lib/i18n/dictionary.ts");
     expect(dictionary).toContain('appName: "Flexpharma"');
-    expect(dictionary).toContain("Flexpharma — stock, expiry");
+    expect(dictionary).toContain("Flexpharma is pharmacy management software");
     expect(dictionary).toContain("Flexpharma বাংলাদেশের");
   });
 

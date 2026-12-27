@@ -156,3 +156,41 @@ describe("Flexpharma SEO near terms", () => {
     );
   });
 });
+
+describe("Flexpharma generic-search SEO (owner, 2026-12-26)", () => {
+  it("generic search words live in hidden keywords, not visible copy", () => {
+    const seo = read("src/lib/seo.ts");
+    for (const term of [
+      '"pharmacy software"',
+      '"pharmacy management"',
+      '"pharma software"',
+      '"Bangladeshi pharmacy app"',
+      '"pharmacy POS Bangladesh"',
+      '"medicine shop software"',
+      '"drug store software BD"',
+      '"pharmacy billing software Bangladesh"',
+      '"ফার্মেসি সফটওয়্যার"',
+      '"ওষুধের দোকানের সফটওয়্যার"',
+    ]) {
+      expect(seo).toContain(term);
+    }
+  });
+
+  it("the pharmacy-software page is public, canonical and in the sitemap", () => {
+    const page = read("src/app/(public)/pharmacy-software-bangladesh/page.tsx");
+    expect(page).toContain('path: "/pharmacy-software-bangladesh"');
+    expect(page).toContain("Pharmacy Software in Bangladesh");
+    expect(page).toContain("FAQPage");
+    expect(read("src/proxy.ts")).toContain('"/pharmacy-software-bangladesh"');
+    expect(read("src/app/sitemap.ts")).toContain(
+      '"/pharmacy-software-bangladesh"',
+    );
+    // Internal links from landing and footer.
+    expect(read("src/app/(public)/page.tsx")).toContain(
+      'href="/pharmacy-software-bangladesh"',
+    );
+    expect(read("src/app/(public)/layout.tsx")).toContain(
+      '"/pharmacy-software-bangladesh"',
+    );
+  });
+});

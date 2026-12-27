@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { CheckCircle2, MessageCircle, Send, X } from "lucide-react";
+import { CheckCircle2, MessageCircle, Phone, Send, User, X } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { sendContactMessage } from "@/lib/server/contact-actions";
@@ -17,8 +17,9 @@ import { validateContact } from "@/lib/contact-validation";
  * can reply; a hidden honeypot field catches bots.
  *
  * On phones the button sits above the landing sticky trial CTA
- * (bottom-3 bar, ~60px tall), so the two never overlap; on larger
- * screens it rests at the usual corner. The hero demo button opens
+ * (bottom-3 bar, ~60px tall), so the two never overlap; the open
+ * panel is compact enough to fit one phone screen without scrolling;
+ * on larger screens it rests at the usual corner. The hero demo button opens
  * this panel with the demo request prefilled (custom event).
  */
 export const OPEN_CONTACT_EVENT = "flexpharma:open-contact";
@@ -117,7 +118,9 @@ export function ContactChat() {
               : null;
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-brand-100 bg-brand-50/50 px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-500/25 dark:border-white/10 dark:bg-white/[0.05] dark:focus:bg-brand-950";
+    "h-10 w-full min-w-0 rounded-xl border border-brand-100 bg-brand-50/50 pr-3.5 pl-10 text-sm outline-none transition placeholder:text-muted-foreground/60 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/[0.05] dark:focus:bg-brand-950";
+  const labelClass =
+    "mb-1 block text-[11px] font-semibold tracking-wide text-brand-900/70 uppercase dark:text-white/60";
 
   return (
     <>
@@ -125,9 +128,9 @@ export function ContactChat() {
         <div
           role="dialog"
           aria-label={t.landing.chatTitle}
-          className="fixed right-4 bottom-40 z-50 max-h-[calc(100dvh-11rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-brand-100 bg-white shadow-2xl shadow-brand-950/30 sm:right-6 sm:bottom-24 sm:max-h-[calc(100dvh-8rem)] dark:border-white/10 dark:bg-brand-950"
+          className="fixed right-4 bottom-[9.75rem] z-50 max-h-[calc(100dvh-10.5rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-brand-100 bg-white shadow-2xl shadow-brand-950/30 sm:right-6 sm:bottom-24 sm:max-h-[calc(100dvh-8rem)] dark:border-white/10 dark:bg-brand-950"
         >
-          <div className="relative overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-950 px-5 py-4 text-white">
+          <div className="relative overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-950 px-4 py-2.5 text-white">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-teal-400/25 blur-2xl"
@@ -140,7 +143,7 @@ export function ContactChat() {
                   </span>
                   {t.landing.chatTitle}
                 </p>
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/70">
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-white/70">
                   <span
                     aria-hidden="true"
                     className="size-1.5 rounded-full bg-emerald-400"
@@ -159,7 +162,7 @@ export function ContactChat() {
             </div>
           </div>
           {status === "sent" ? (
-            <div className="px-5 py-8 text-center">
+            <div className="px-4 py-6 text-center">
               <CheckCircle2
                 className="mx-auto size-11 text-brand-600 dark:text-brand-300"
                 aria-hidden="true"
@@ -177,36 +180,60 @@ export function ContactChat() {
               </button>
             </div>
           ) : (
-            <div className="space-y-2.5 px-5 py-4">
+            <div className="space-y-2 px-4 py-3">
               <p className="text-sm text-muted-foreground">
                 {t.landing.chatIntro}
               </p>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder={t.landing.chatName}
-                autoComplete="name"
-                required
-                aria-invalid={status === "nameInvalid"}
-                className={inputClass}
-              />
-              <input
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder={t.landing.chatPhone}
-                autoComplete="tel"
-                inputMode="tel"
-                required
-                aria-invalid={status === "phoneInvalid"}
-                className={inputClass}
-              />
-              <textarea
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-                placeholder={t.landing.chatMessage}
-                rows={3}
-                className={`${inputClass} resize-none`}
-              />
+              <div>
+                <label htmlFor="contact-name" className={labelClass}>
+                  {t.landing.chatNameLabel}
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-brand-400" aria-hidden="true" />
+                  <input
+                    id="contact-name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder={t.landing.chatName}
+                    autoComplete="name"
+                    required
+                    aria-invalid={status === "nameInvalid"}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="contact-phone" className={labelClass}>
+                  {t.landing.chatPhoneLabel}
+                </label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-brand-400" aria-hidden="true" />
+                  <input
+                    id="contact-phone"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder={t.landing.chatPhone}
+                    autoComplete="tel"
+                    inputMode="tel"
+                    required
+                    aria-invalid={status === "phoneInvalid"}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="contact-message" className={labelClass}>
+                  {t.landing.chatMessageLabel}
+                </label>
+                <textarea
+                  id="contact-message"
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder={t.landing.chatMessage}
+                  rows={2}
+                  className={`${inputClass} h-auto resize-none py-2 pl-3.5`}
+                />
+              </div>
               {/* Honeypot: hidden from people, bots fill it in. */}
               <input
                 value={company}
@@ -218,7 +245,7 @@ export function ContactChat() {
                 className="hidden"
               />
               {errorText ? (
-                <p role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400">
+                <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[13px] font-medium text-red-600 dark:bg-red-500/10 dark:text-red-400">
                   {errorText}
                 </p>
               ) : null}
@@ -226,19 +253,26 @@ export function ContactChat() {
                 type="button"
                 onClick={send}
                 disabled={status === "sending"}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 text-sm font-semibold text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25 transition hover:shadow-lg disabled:opacity-60"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 text-sm font-semibold text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25 transition hover:shadow-lg disabled:opacity-60"
               >
                 <Send className="size-4" aria-hidden="true" />
                 {status === "sending" ? t.landing.chatSending : t.landing.chatSend}
               </button>
+              <div className="flex items-center gap-3 pt-0.5" aria-hidden="true">
+                <span className="h-px flex-1 bg-brand-100 dark:bg-white/10" />
+                <span className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
+                  {t.landing.chatOr}
+                </span>
+                <span className="h-px flex-1 bg-brand-100 dark:bg-white/10" />
+              </div>
               <a
                 href="https://wa.me/8801862685903"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-center gap-1.5 pt-0.5 text-[13px] font-medium text-muted-foreground transition hover:text-brand-700 dark:hover:text-brand-200"
+                className="flex h-10 items-center justify-center gap-2 rounded-full border border-brand-100 text-sm font-semibold text-brand-800 transition hover:border-[#25D366]/50 hover:bg-[#25D366]/10 dark:border-white/10 dark:text-white"
               >
-                <span className="flex size-4 items-center justify-center rounded-full bg-[#25D366]">
-                  <WhatsappIcon className="size-2.5" />
+                <span className="flex size-5 items-center justify-center rounded-full bg-[#25D366]">
+                  <WhatsappIcon className="size-3" />
                 </span>
                 {t.landing.chatDirect}
               </a>

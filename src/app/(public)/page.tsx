@@ -1138,6 +1138,13 @@ export default async function LandingPage() {
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
           <Link
+            href="/pharmacy-software-bangladesh"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-200"
+          >
+            {t.landing.seoPageCta}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+          <Link
             href="/guide"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-200"
           >

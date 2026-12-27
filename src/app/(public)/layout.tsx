@@ -180,6 +180,7 @@ export default async function PublicLayout({
               ["/pricing", t.landing.navPricing],
               ["/faq", t.landing.navFaq],
               ["/guide", t.landing.navGuide],
+              ["/pharmacy-software-bangladesh", t.landing.seoPageCta],
               ["/contact", t.landing.navContact],
               ["/privacy", t.landing.footerPrivacy],
               ["/terms", t.landing.footerTerms],

@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages: { path: string; priority: number }[] = [
     { path: "", priority: 1 },
     { path: "/pricing", priority: 0.8 },
+    { path: "/pharmacy-software-bangladesh", priority: 0.9 },
     { path: "/guide", priority: 0.8 },
     { path: "/faq", priority: 0.7 },
     { path: "/contact", priority: 0.7 },

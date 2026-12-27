@@ -13,7 +13,7 @@ export const SITE_NAME = "Flexpharma";
 export const SITE_TITLE =
   "Flexpharma — Pharmacy Management Software in Bangladesh";
 export const SITE_DESCRIPTION =
-  "Flexpharma (Flex Pharma) is pharmacy management software for Bangladesh: strip & piece POS sales, stock and expiry alerts, customer dues, WhatsApp invoices and reports — in Bangla and English, with a 14-day free trial.";
+  "Flexpharma (Flex Pharma) is pharmacy management software and a pharmacy app for Bangladesh: strip & piece POS sales, stock and expiry alerts, customer dues, WhatsApp invoices and reports — in Bangla and English, with a 14-day free trial.";
 
 /**
  * Other ways people write the name (owner 2026-12-22: banan bhul
@@ -34,6 +34,22 @@ export const SITE_KEYWORDS = [
   "FlexPharma BD",
   "Flexpharma Bangladesh",
   "flexfarma",
+  "pharmacy software",
+  "pharmacy management",
+  "pharmacy management software",
+  "pharmacy management system",
+  "pharma software",
+  "pharmacy app Bangladesh",
+  "Bangladeshi pharmacy app",
+  "pharmacy billing software Bangladesh",
+  "pharmacy inventory software",
+  "medicine shop management software",
+  "drug store software BD",
+  "drug store management software",
+  "medicine shop POS",
+  "pharmacy inventory management",
+  "chemist shop software",
+  "retail pharmacy software",
   "pharmacy management software Bangladesh",
   "pharmacy software Bangladesh",
   "pharmacy software BD",
@@ -45,6 +61,9 @@ export const SITE_KEYWORDS = [
   "ওষুধের দোকান সফটওয়্যার",
   "ওষুধের দোকানের সফটওয়্যার",
   "ফার্মেসি পস সফটওয়্যার",
+  "ফার্মেসি অ্যাপ",
+  "বাংলাদেশের ফার্মেসি অ্যাপ",
+  "ঔষধের দোকান ব্যবস্থাপনা",
 ];
 
 /**
