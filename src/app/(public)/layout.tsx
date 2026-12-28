@@ -142,8 +142,9 @@ export default async function PublicLayout({
           (no tall stack on phones), tidy icon row, divider, then
           copyright + developer credit. Bottom padding keeps the
           sticky mobile CTA clear of the credit line. FA Group and
-          developer links kept; Facebook/Instagram icons only
-          until he gives the page URLs (2026-12-06). */}
+          developer links kept; Facebook icon links to the
+          Flexpharma Page (owner, 2026-12-27), Instagram icon
+          only until he gives that URL. */}
       <footer className="relative overflow-hidden bg-gradient-to-b from-brand-950 via-brand-900 to-brand-950 px-4 pb-32 pt-10 text-brand-100 sm:px-6 sm:pb-10">
         <div
           aria-hidden="true"
@@ -195,13 +196,16 @@ export default async function PublicLayout({
             ))}
           </nav>
           <div className="flex items-center gap-2.5">
-            <span
+            <Link
+              href="https://www.facebook.com/profile.php?id=61598121746255"
               title="Facebook"
               aria-label="Facebook"
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-brand-50/90 transition hover:-translate-y-0.5 hover:bg-white/15"
             >
               <FacebookIcon className="size-[18px]" aria-hidden="true" />
-            </span>
+            </Link>
             <span
               title="Instagram"
               aria-label="Instagram"

@@ -504,11 +504,14 @@ describe("Landing page redesign (Saasify style)", () => {
     expect(publicLayout).toContain("flex-wrap items-center justify-center");
     expect(publicLayout).toContain("pb-32");
     expect(publicLayout).toContain("t.landing.footerPrivacy");
-    // Facebook and Instagram icons are present but NOT linked yet —
-    // the pages are not opened, so there is nothing to link to.
+    // Facebook icon links to the Flexpharma Page (owner,
+    // 2026-12-27); Instagram icon present but NOT linked yet —
+    // that page is not opened, so there is nothing to link to.
     expect(publicLayout).toContain("Facebook");
     expect(publicLayout).toContain("Instagram");
-    expect(publicLayout).not.toContain("facebook.com");
+    expect(publicLayout).toContain(
+      "https://www.facebook.com/profile.php?id=61598121746255",
+    );
     expect(publicLayout).not.toContain("instagram.com");
     // "Flexpharma — A Brand of FA Group", with FA Group linked to
     // the group site (user, 2026-12-06), now on TOP of the footer,

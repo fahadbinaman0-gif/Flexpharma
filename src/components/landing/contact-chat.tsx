@@ -231,7 +231,7 @@ export function ContactChat() {
                   onChange={(event) => setMessage(event.target.value)}
                   placeholder={t.landing.chatMessage}
                   rows={2}
-                  className={`${inputClass} h-auto resize-none py-2 pl-3.5`}
+                  className="block w-full min-w-0 resize-none rounded-xl border border-brand-100 bg-brand-50/50 px-3.5 py-2.5 text-sm leading-relaxed outline-none transition placeholder:text-muted-foreground/60 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/[0.05] dark:focus:bg-brand-950"
                 />
               </div>
               {/* Honeypot: hidden from people, bots fill it in. */}
