@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { SalesLiveSearch } from "@/components/sales/sales-live-search";
 import { findBelowCostSaleIds, listSales } from "@/lib/server/sales";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -27,8 +30,13 @@ export default async function SalesPage({
   // Cost visibility (Feature 8): computed only for the Owner —
   // for everyone else no flag is ever sent to the list, so no
   // below-cost badge can appear (or leak through page data).
-  const role = await getCurrentRole();
-  const canViewCost = canPerform(role, "cost.view");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canViewCost = membership
+    ? await canPerformForOrg(membership.organization_id, role, "cost.view")
+    : false;
   const belowCostSaleIds = canViewCost
     ? await findBelowCostSaleIds(sales)
     : new Set<string>();

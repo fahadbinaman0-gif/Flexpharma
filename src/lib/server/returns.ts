@@ -1,5 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
+import {
+  fetchAllPages,
+  fetchAllPagesInChunks,
+} from "@/lib/server/fetch-all-pages";
 import type {
   MedicineRow,
   PurchaseReturnItemRow,
@@ -49,7 +53,8 @@ export async function listSaleReturns(
     )
     .eq("sale_id", saleId)
     .eq("organization_id", organization.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
   if (error || !data) return [];
   return data as unknown as SaleReturnWithItems[];
 }
@@ -66,7 +71,8 @@ export async function listPurchaseReturns(
     )
     .eq("purchase_id", purchaseId)
     .eq("organization_id", organization.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
   if (error || !data) return [];
   return data as unknown as PurchaseReturnWithItems[];
 }
@@ -92,13 +98,24 @@ export async function getReturnsTotalsBySaleId(
   if (saleIds.length === 0) return totals;
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("sale_returns")
-    .select("sale_id, refund_amount")
-    .in("sale_id", saleIds)
-    .eq("organization_id", organization.id);
-  if (error || !data) return totals;
-  for (const row of data as { sale_id: string; refund_amount: number }[]) {
+  // Chunked .in() + paging (Area C4): totals must never lose
+  // their tail to the 1000-row cap. Errors propagate.
+  const data = await fetchAllPagesInChunks<
+    { sale_id: string; refund_amount: number },
+    string
+  >([...new Set(saleIds)], (chunk, from, to) =>
+    supabase
+      .from("sale_returns")
+      .select("id, sale_id, refund_amount")
+      .in("sale_id", chunk)
+      .eq("organization_id", organization.id)
+      .order("id", { ascending: true })
+      .range(from, to) as PromiseLike<{
+      data: { sale_id: string; refund_amount: number }[] | null;
+      error: { message?: string; code?: string } | null;
+    }>,
+  );
+  for (const row of data) {
     totals.set(
       row.sale_id,
       (totals.get(row.sale_id) ?? 0) + Number(row.refund_amount),
@@ -110,18 +127,29 @@ export async function getReturnsTotalsBySaleId(
 /**
  * Refunded totals per purchase, for the purchases list: a purchase's
  * due is total − returned − paid. One query for the whole pharmacy —
- * no per-row lookup. Returns an empty map on error (the list then
- * shows the pre-return due, never crashes).
+ * no per-row lookup.
  */
 export async function listPurchaseReturnTotals(): Promise<Map<string, number>> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("purchase_returns")
-    .select("purchase_id, refund_amount")
-    .eq("organization_id", organization.id);
+  // Paged (Area C4); errors propagate instead of showing a
+  // pre-return due computed from a truncated list.
+  const data = await fetchAllPages<{
+    purchase_id: string;
+    refund_amount: number;
+  }>(
+    (from, to) =>
+      supabase
+        .from("purchase_returns")
+        .select("id, purchase_id, refund_amount")
+        .eq("organization_id", organization.id)
+        .order("id", { ascending: true })
+        .range(from, to) as PromiseLike<{
+        data: { purchase_id: string; refund_amount: number }[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
   const totals = new Map<string, number>();
-  if (error || !data) return totals;
   for (const row of data) {
     totals.set(
       row.purchase_id,

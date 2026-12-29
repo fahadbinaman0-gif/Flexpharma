@@ -1,6 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  fail,
+  mapDbError,
+  planLimitMax,
+} from "@/lib/server/error-mapping";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -35,28 +40,24 @@ export async function addCatalogMedicineAction(
   catalogId: string,
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) {
-    return {
-      ok: false,
-      error:
-        "Supabase is not configured. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-    };
+    return fail("notConfigured");
   }
   const ctx = await requirePermission("medicines.manage");
   await requireUsableSubscription();
   const entry = await getCatalogEntry(catalogId);
   if (!entry) {
-    return { ok: false, error: "That catalog medicine was not found." };
+    return fail("catalogMedicineNotFound");
   }
   const limitError = await checkMedicineLimit();
   if (limitError) {
-    return { ok: false, error: limitError };
+    const max = planLimitMax(limitError);
+    return max === undefined
+      ? fail("planLimit", { upgradeLink: true })
+      : fail("planLimitMedicines", { params: { max }, upgradeLink: true });
   }
   const keys = await listMedicineKeys();
   if (catalogAlreadyAdded(entry, keys)) {
-    return {
-      ok: false,
-      error: "This medicine is already in your pharmacy.",
-    };
+    return fail("catalogMedicineAlreadyAdded");
   }
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -75,7 +76,7 @@ export async function addCatalogMedicineAction(
     .select("id")
     .single();
   if (error || !data) {
-    return { ok: false, error: "Could not add this medicine." };
+    return fail(mapDbError(error, "medicineAddFailed"));
   }
   revalidatePath("/medicines");
   redirectWithToast(`/medicines/${data.id}`);

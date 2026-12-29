@@ -64,6 +64,7 @@ export async function requireUsableSubscription(): Promise<void> {
     throw new AuthError(
       "forbidden",
       `Your subscription has expired and the ${GRACE_DAYS}-day grace period has passed. Renew it from Settings to keep using the app.`,
+      "subscriptionLocked",
     );
   }
 }

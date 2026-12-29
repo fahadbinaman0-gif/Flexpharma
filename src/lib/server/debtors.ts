@@ -2,6 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/server/membership";
 import { todayDhakaISO } from "@/lib/dates";
 import {
+  fetchAllPages,
+  fetchAllPagesInChunks,
+} from "@/lib/server/fetch-all-pages";
+import {
   buildDebtors,
   oldestUnpaidByCustomer,
   toPaisa,
@@ -40,37 +44,56 @@ export type DebtorList = {
   pharmacyName: string;
 };
 
-/** PostgREST .in() lists ride in the URL — keep each chunk modest. */
-const IN_CHUNK = 200;
-
-function chunks<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    out.push(items.slice(i, i + size));
-  }
-  return out;
-}
-
 export async function listDebtors(): Promise<DebtorList> {
   const ctx = await requirePermission("customers.manage");
   const organizationId = ctx.organization.id;
   const supabase = await createClient();
 
-  const [customersResult, balancesResult] = await Promise.all([
-    supabase
-      .from("customers")
-      .select("id, name, phone, is_active")
-      .eq("organization_id", organizationId),
+  // Paged + chunked (Area C4): customers, their sales, payments
+  // and returns must never truncate at the 1000-row cap — a lost
+  // tail understates who owes what. Errors propagate.
+  const [customerRows, balancesResult] = await Promise.all([
+    fetchAllPages<{
+      id: string;
+      name: string;
+      phone: string | null;
+      is_active: boolean;
+    }>(
+      (from, to) =>
+        supabase
+          .from("customers")
+          .select("id, name, phone, is_active")
+          .eq("organization_id", organizationId)
+          .order("id", { ascending: true })
+          .range(from, to) as PromiseLike<{
+          data:
+            | {
+                id: string;
+                name: string;
+                phone: string | null;
+                is_active: boolean;
+              }[]
+            | null;
+          error: { message?: string; code?: string } | null;
+        }>,
+    ),
     supabase.rpc("customer_balances", {
       p_organization_id: organizationId,
     }),
   ]);
+  if (balancesResult.error) {
+    const thrown = new Error(
+      balancesResult.error.message ?? "Could not load customer balances.",
+    ) as Error & { code?: string };
+    if (balancesResult.error.code) thrown.code = balancesResult.error.code;
+    throw thrown;
+  }
 
   const balances: Record<string, number> = {};
   for (const row of balancesResult.data ?? []) {
     balances[row.customer_id] = row.outstanding;
   }
-  const customers = (customersResult.data ?? []).map((row) => ({
+  const customers = customerRows.map((row) => ({
     id: row.id,
     name: row.name,
     phone: row.phone,
@@ -85,16 +108,36 @@ export async function listDebtors(): Promise<DebtorList> {
 
   let sales: DebtorSale[] = [];
   if (debtorIds.length > 0) {
-    const saleRows = [];
-    for (const ids of chunks(debtorIds, IN_CHUNK)) {
-      const { data } = await supabase
+    const saleRows = await fetchAllPagesInChunks<
+      {
+        id: string;
+        customer_id: string;
+        status: string;
+        total: number;
+        created_at: string;
+      },
+      string
+    >(debtorIds, (chunk, from, to) =>
+      supabase
         .from("sales")
         .select("id, customer_id, status, total, created_at")
         .eq("organization_id", organizationId)
         .eq("status", "completed")
-        .in("customer_id", ids);
-      saleRows.push(...(data ?? []));
-    }
+        .in("customer_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to) as PromiseLike<{
+        data:
+          | {
+              id: string;
+              customer_id: string;
+              status: string;
+              total: number;
+              created_at: string;
+            }[]
+          | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+    );
     sales = saleRows.map((row) => ({
       id: row.id,
       customerId: row.customer_id,
@@ -104,34 +147,58 @@ export async function listDebtors(): Promise<DebtorList> {
     }));
   }
 
-  const payments: DebtorPayment[] = [];
-  const returns: DebtorReturn[] = [];
   const saleIds = sales.map((sale) => sale.id);
-  for (const ids of chunks(saleIds, IN_CHUNK)) {
-    const [paymentsResult, returnsResult] = await Promise.all([
-      supabase
-        .from("payments")
-        .select("reference_id, direction, amount")
-        .eq("organization_id", organizationId)
-        .eq("reference_type", "sale")
-        .in("reference_id", ids),
-      supabase
-        .from("sale_returns")
-        .select("sale_id, refund_amount")
-        .eq("organization_id", organizationId)
-        .in("sale_id", ids),
-    ]);
-    for (const row of paymentsResult.data ?? []) {
-      payments.push({
-        saleId: row.reference_id,
-        direction: row.direction,
-        amount: row.amount,
-      });
-    }
-    for (const row of returnsResult.data ?? []) {
-      returns.push({ saleId: row.sale_id, refundAmount: row.refund_amount });
-    }
-  }
+  const [paymentRows, returnRows] =
+    saleIds.length === 0
+      ? [[], []]
+      : await Promise.all([
+          fetchAllPagesInChunks<
+            { reference_id: string; direction: "in" | "out"; amount: number },
+            string
+          >(saleIds, (chunk, from, to) =>
+            supabase
+              .from("payments")
+              .select("id, reference_id, direction, amount")
+              .eq("organization_id", organizationId)
+              .eq("reference_type", "sale")
+              .in("reference_id", chunk)
+              .order("id", { ascending: true })
+              .range(from, to) as PromiseLike<{
+              data:
+                | {
+                    reference_id: string;
+                    direction: "in" | "out";
+                    amount: number;
+                  }[]
+                | null;
+              error: { message?: string; code?: string } | null;
+            }>,
+          ),
+          fetchAllPagesInChunks<
+            { sale_id: string; refund_amount: number },
+            string
+          >(saleIds, (chunk, from, to) =>
+            supabase
+              .from("sale_returns")
+              .select("id, sale_id, refund_amount")
+              .eq("organization_id", organizationId)
+              .in("sale_id", chunk)
+              .order("id", { ascending: true })
+              .range(from, to) as PromiseLike<{
+              data: { sale_id: string; refund_amount: number }[] | null;
+              error: { message?: string; code?: string } | null;
+            }>,
+          ),
+        ]);
+  const payments: DebtorPayment[] = paymentRows.map((row) => ({
+    saleId: row.reference_id,
+    direction: row.direction,
+    amount: row.amount,
+  }));
+  const returns: DebtorReturn[] = returnRows.map((row) => ({
+    saleId: row.sale_id,
+    refundAmount: row.refund_amount,
+  }));
 
   const { debtors, totalPaisa } = buildDebtors({
     customers,

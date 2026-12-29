@@ -94,7 +94,7 @@ describe("Change password — action and form", () => {
   it("verifies the current password before updating", () => {
     expect(authActions).toContain("changePasswordAction");
     expect(authActions).toContain("signInWithPassword");
-    expect(authActions).toContain("Current password is incorrect.");
+    expect(authActions).toContain('fail("currentPasswordIncorrect")');
     expect(authActions).toContain("supabase.auth.updateUser({ password })");
   });
 
@@ -106,7 +106,7 @@ describe("Change password — action and form", () => {
       nextExport === -1 ? undefined : nextExport,
     );
     expect(action).not.toContain('redirect("/dashboard")');
-    expect(action).toContain('return { ok: true, message: "Password updated." }');
+    expect(action).toContain("t.auth.passwordUpdated");
   });
 
   it("renders three password fields with eye buttons and a save button", () => {

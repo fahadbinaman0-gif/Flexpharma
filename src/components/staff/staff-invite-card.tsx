@@ -78,19 +78,19 @@ export function StaffInviteCard({ invites }: { invites: StaffInvite[] }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="invite-email">{p.email}</Label>
-          <Input id="invite-email" type="email" placeholder={p.emailPlaceholder}
+          <Input id="invite-email" type="email" className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5" placeholder={p.emailPlaceholder}
             value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="flex flex-col gap-2">
           <Label>{p.role}</Label>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label={p.role}>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 ring-1 ring-inset ring-slate-200/70 dark:bg-white/5 dark:ring-white/10" role="group" aria-label={p.role}>
             {([["staff", p.roles.staff, UserRound], ["manager", p.roles.manager, ShieldCheck]] as const).map(
               ([value, label, Icon]) => (
                 <button key={value} type="button" aria-pressed={role === value}
                   onClick={() => setRole(value)}
                   className={role === value
-                    ? "flex h-9 items-center justify-center gap-1.5 rounded-lg bg-background text-sm font-semibold shadow-sm"
-                    : "flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm text-muted-foreground"}>
+                    ? "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-white text-sm font-semibold text-slate-800 shadow-sm dark:bg-slate-900 dark:text-white"
+                    : "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl text-sm font-medium text-muted-foreground"}>
                   <Icon className="size-4" aria-hidden="true" />{label}
                 </button>
               ),
@@ -99,7 +99,7 @@ export function StaffInviteCard({ invites }: { invites: StaffInvite[] }) {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">{p.inviteHint}</p>
-      <Button type="button" className="h-11 w-full sm:w-auto" disabled={isPending || !email} onClick={submit}>
+      <Button type="button" className="h-11 w-full rounded-xl bg-gradient-to-r from-[#3b2d8f] to-[#0b5578] font-semibold text-white shadow-[0_12px_24px_-10px_rgb(59_45_143/0.7)] hover:from-[#33267d] hover:to-[#0a4a69] sm:w-auto sm:px-6" disabled={isPending || !email} onClick={submit}>
         <Mail className="size-4" aria-hidden="true" />
         {isPending ? p.inviteSending : p.inviteSend}
       </Button>
@@ -108,7 +108,7 @@ export function StaffInviteCard({ invites }: { invites: StaffInvite[] }) {
         <div className="flex flex-col gap-2">
           <p className="text-sm font-semibold">{p.invitePending}</p>
           {invites.map((invite) => (
-            <div key={invite.id} className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
+            <div key={invite.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm dark:border-white/10 dark:bg-white/5">
               <div className="min-w-0 flex-1 basis-40">
                 <p className="truncate text-sm font-medium">{invite.email}</p>
                 <p className="text-xs text-muted-foreground">

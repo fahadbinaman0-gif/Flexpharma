@@ -18,11 +18,13 @@ export default async function SettingsManagePage() {
       href: "/branches",
       icon: GitBranch,
       title: t.pages.settings.branches,
+      tone: "teal" as const,
     },
     {
       href: "/staff",
       icon: Users,
       title: t.pages.settings.staff,
+      tone: "violet" as const,
     },
   ];
 
@@ -37,6 +39,8 @@ export default async function SettingsManagePage() {
             href={link.href}
             icon={link.icon}
             title={link.title}
+            tone={link.tone}
+            premium
           />
         ))}
       </div>

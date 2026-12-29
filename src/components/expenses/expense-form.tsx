@@ -31,6 +31,7 @@ export function ExpenseForm({
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState("cash");
   const [isPending, startTransition] = useTransition();
 
   const {
@@ -58,6 +59,7 @@ export function ExpenseForm({
       formData.set("amount", String(values.amount));
       formData.set("expenseDate", values.expenseDate);
       formData.set("note", values.note ?? "");
+      formData.set("paymentMethod", paymentMethod);
       const result = await createExpenseAction(formData);
       if (!result.ok) setError(result.error);
       // On success the action redirects.
@@ -159,6 +161,23 @@ export function ExpenseForm({
             {...register("expenseDate")}
           />,
         )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="paymentMethod">{p.paymentMethod}</Label>
+        <select
+          id="paymentMethod"
+          className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
+          value={paymentMethod}
+          onChange={(e) => setPaymentMethod(e.target.value)}
+        >
+          {(
+            Object.keys(p.paymentMethods) as (keyof typeof p.paymentMethods)[]
+          ).map((method) => (
+            <option key={method} value={method}>
+              {p.paymentMethods[method]}
+            </option>
+          ))}
+        </select>
       </div>
       {field(
         "note",

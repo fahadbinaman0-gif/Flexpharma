@@ -1,5 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
+import {
+  fetchAllPages,
+  fetchAllPagesInChunks,
+} from "@/lib/server/fetch-all-pages";
 import type {
   CustomerRow,
   PaymentRow,
@@ -21,14 +25,21 @@ export function sanitizeCustomerTerm(term: string): string {
 export async function listCustomers(): Promise<CustomerRow[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("customers")
-    .select("*")
-    .eq("organization_id", organization.id)
-    .eq("is_active", true)
-    .order("name", { ascending: true });
-  if (error || !data) return [];
-  return data as CustomerRow[];
+  // Paged (Area C4): name order + id tiebreak, errors propagate.
+  return fetchAllPages<CustomerRow>(
+    (from, to) =>
+      supabase
+        .from("customers")
+        .select("*")
+        .eq("organization_id", organization.id)
+        .eq("is_active", true)
+        .order("name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to) as PromiseLike<{
+        data: CustomerRow[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
 }
 
 export async function searchCustomers(term: string): Promise<CustomerRow[]> {
@@ -43,6 +54,7 @@ export async function searchCustomers(term: string): Promise<CustomerRow[]> {
     .eq("is_active", true)
     .or(`name.ilike.%${clean}%,phone.ilike.%${clean}%`)
     .order("name", { ascending: true })
+    .order("id", { ascending: true })
     .limit(25);
   if (error || !data) return [];
   return data as CustomerRow[];
@@ -68,14 +80,20 @@ export async function listCustomerSales(
 ): Promise<SaleRow[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("sales")
-    .select("*")
-    .eq("customer_id", customerId)
-    .eq("organization_id", organization.id)
-    .order("created_at", { ascending: false });
-  if (error || !data) return [];
-  return data as SaleRow[];
+  return fetchAllPages<SaleRow>(
+    (from, to) =>
+      supabase
+        .from("sales")
+        .select("*")
+        .eq("customer_id", customerId)
+        .eq("organization_id", organization.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to) as PromiseLike<{
+        data: SaleRow[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
 }
 
 export async function getCustomerBalances(): Promise<
@@ -111,16 +129,26 @@ export async function listCustomerPayments(
   if (sales.length === 0) return [];
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("payments")
-    .select("*")
-    .eq("reference_type", "sale")
-    .in(
-      "reference_id",
-      sales.map((sale) => sale.id),
-    )
-    .eq("organization_id", organization.id)
-    .order("created_at", { ascending: false });
-  if (error || !data) return [];
-  return data as PaymentRow[];
+  // Chunked .in() + paging (Area C4).
+  const rows = await fetchAllPagesInChunks<PaymentRow, string>(
+    sales.map((sale) => sale.id),
+    (chunk, from, to) =>
+      supabase
+        .from("payments")
+        .select("*")
+        .eq("reference_type", "sale")
+        .in("reference_id", chunk)
+        .eq("organization_id", organization.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to) as PromiseLike<{
+        data: PaymentRow[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
+  return rows.sort((a, b) =>
+    a.created_at === b.created_at
+      ? b.id.localeCompare(a.id)
+      : b.created_at.localeCompare(a.created_at),
+  );
 }

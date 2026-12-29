@@ -25,6 +25,7 @@ import {
   getActiveMembership,
   type Permission,
 } from "@/lib/server/permissions";
+import type { ErrorCode } from "@/lib/server/error-mapping";
 import type {
   AppRole,
   BranchRow,
@@ -34,12 +35,27 @@ import type {
 
 export class AuthError extends Error {
   readonly code: "not-configured" | "unauthenticated" | "no-membership" | "forbidden";
+  /**
+   * Stable errors.* code for the user-facing message (Area C5).
+   * Actions that catch AuthError return fail(error.errorCode) so
+   * Bangla mode never shows the English `message` (kept for logs
+   * and tests). Derived from `code` when not given explicitly.
+   */
+  readonly errorCode: ErrorCode;
   constructor(
     code: AuthError["code"],
     message: string,
+    errorCode?: ErrorCode,
   ) {
     super(message);
     this.code = code;
+    this.errorCode =
+      errorCode ??
+      (code === "not-configured"
+        ? "notConfigured"
+        : code === "unauthenticated"
+          ? "unauthenticated"
+          : "forbidden");
   }
 }
 
@@ -191,6 +207,7 @@ export async function requirePermission(permission: Permission): Promise<{
       switchedOff
         ? "The pharmacy owner switched off this module for your role."
         : "Your role does not allow this. Ask the pharmacy owner.",
+      switchedOff ? "moduleDisabled" : "forbidden",
     );
   }
   return ctx;
@@ -215,11 +232,11 @@ export async function verifyBranchOwnership(branchId: string): Promise<BranchRow
     .eq("id", branchId)
     .single();
   if (error || !data) {
-    throw new AuthError("forbidden", "Branch not found in your pharmacy.");
+    throw new AuthError("forbidden", "Branch not found in your pharmacy.", "branchNotFound");
   }
   const branch = data as BranchRow;
   if (!branchBelongsToOrganization(branch.organization_id, ctx.organization.id)) {
-    throw new AuthError("forbidden", "That branch does not belong to your pharmacy.");
+    throw new AuthError("forbidden", "That branch does not belong to your pharmacy.", "branchNotYours");
   }
   return branch;
 }

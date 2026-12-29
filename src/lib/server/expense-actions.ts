@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -11,6 +12,15 @@ import {
 } from "@/lib/server/membership";
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import type { ActionResult } from "@/lib/server/auth-actions";
+import type { PaymentMethod } from "@/lib/supabase/database.types";
+
+const PAYMENT_METHODS: PaymentMethod[] = [
+  "cash",
+  "bkash",
+  "nagad",
+  "card",
+  "other",
+];
 
 /**
  * Phase 6 Server Actions: expenses.
@@ -21,18 +31,10 @@ import type { ActionResult } from "@/lib/server/auth-actions";
  * action (a wrong entry is corrected by a new entry).
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  return message;
-}
 
 export async function createExpenseAction(
   formData: FormData,
@@ -48,11 +50,19 @@ export async function createExpenseAction(
     note: formData.get("note"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
+  // Payment method (migration 0055): cash expenses leave the shift
+  // drawer, so how it was paid is part of the record. Anything
+  // unrecognized is refused, never silently stored as cash.
+  const methodRaw = String(formData.get("paymentMethod") ?? "cash");
+  if (!PAYMENT_METHODS.includes(methodRaw as PaymentMethod)) {
+    return fail("invalidPaymentMethod");
+  }
+  const paymentMethod = methodRaw as PaymentMethod;
   await verifyBranchOwnership(parsed.data.branchId);
   const supabase = await createClient();
-  const { error } = await supabase.from("expenses").insert({
+  const insertRow = {
     organization_id: ctx.organization.id,
     branch_id: parsed.data.branchId,
     category: parsed.data.category,
@@ -60,12 +70,21 @@ export async function createExpenseAction(
     expense_date: parsed.data.expenseDate,
     note: parsed.data.note ?? null,
     created_by: ctx.user.id,
-  });
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not save the expense."),
-    };
+  };
+  let { data, error } = await supabase
+    .from("expenses")
+    .insert({ ...insertRow, payment_method: paymentMethod })
+    .select("id");
+  if (error && error.message.includes("payment_method")) {
+    // Before migration 0055 the column does not exist yet; saving
+    // must still work (the method simply is not stored).
+    ({ data, error } = await supabase
+      .from("expenses")
+      .insert(insertRow)
+      .select("id"));
+  }
+  if (error || !data || data.length === 0) {
+    return fail(mapDbError(error, "expenseSaveFailed"));
   }
   revalidatePath("/expenses");
   revalidatePath("/reports");

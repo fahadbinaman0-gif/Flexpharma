@@ -24,6 +24,6 @@ describe("dashboard professional (owner 2026-12-21)", () => {
   });
   it("cost gating unchanged", () => {
     expect(page).toContain("canViewCost ? (");
-    expect(page).toContain('canPerform(role, "cost.view")');
+    expect(page).toContain('canPerformForOrg(membership.organization_id, role, "cost.view")');
   });
 });

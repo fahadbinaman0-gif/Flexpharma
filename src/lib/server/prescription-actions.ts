@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
 import { randomUUID } from "node:crypto";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
@@ -31,12 +32,8 @@ import type { ActionResult } from "@/lib/server/auth-actions";
  * fails, the uploaded object is removed again.
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
 export async function createPrescriptionAction(
@@ -53,21 +50,18 @@ export async function createPrescriptionAction(
     refillDays: formData.get("refillDays") ?? undefined,
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Check the form — some details are missing or invalid.",
-    };
+    return fail("checkForm");
   }
   const photo = formData.get("photo");
   if (!(photo instanceof File) || photo.size === 0) {
-    return { ok: false, error: "Add a photo of the prescription." };
+    return fail("prescriptionPhotoRequired");
   }
   const photoError = validatePrescriptionPhoto(photo);
   if (photoError === "type") {
-    return { ok: false, error: "Photo must be a JPG, PNG or WebP image." };
+    return fail("photoTypeInvalid");
   }
   if (photoError === "size") {
-    return { ok: false, error: "Photo is too large — please take a smaller photo." };
+    return fail("photoTooLarge");
   }
 
   const supabase = await createClient();
@@ -78,7 +72,7 @@ export async function createPrescriptionAction(
     .from("prescriptions")
     .upload(photoPath, photo, { upsert: false, contentType: photo.type });
   if (uploadError) {
-    return { ok: false, error: "Could not upload the photo. Please try again." };
+    return fail(mapDbError(uploadError, "photoUploadFailed"));
   }
 
   const branches = await listBranches();
@@ -98,7 +92,7 @@ export async function createPrescriptionAction(
   if (error) {
     // Never leave a patient photo behind without its record.
     await supabase.storage.from("prescriptions").remove([photoPath]);
-    return { ok: false, error: "Could not save the prescription." };
+    return fail(mapDbError(error, "prescriptionSaveFailed"));
   }
   revalidatePath("/prescriptions");
   redirectWithToast(`/prescriptions/${prescriptionId}`);
@@ -116,23 +110,25 @@ export async function deletePrescriptionAction(
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("prescriptions.manage");
   if (ctx.membership.role === "staff") {
-    return {
-      ok: false,
-      error: "Only the owner or a manager can delete a prescription.",
-    };
+    return fail("ownerManagerDeletePrescription");
   }
   const { row } = await getPrescription(prescriptionId);
   if (!row) {
-    return { ok: false, error: "Prescription not found in your pharmacy." };
+    return fail("prescriptionNotFound");
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("prescriptions")
     .delete()
     .eq("id", prescriptionId)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return { ok: false, error: "Could not delete the prescription." };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error
+        ? mapDbError(error, "prescriptionDeleteFailed")
+        : "prescriptionNotFound",
+    );
   }
   if (row.photo_path) {
     // Best effort: the record is gone; a leftover object stays

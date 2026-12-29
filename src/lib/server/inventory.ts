@@ -1,5 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
+import {
+  fetchAllPages,
+  fetchAllPagesInChunks,
+  looseTable,
+} from "@/lib/server/fetch-all-pages";
 import type {
   BranchRow,
   InventoryBatchRow,
@@ -17,21 +22,28 @@ import type {
 export async function listMedicines(search?: string): Promise<MedicineRow[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  let query = supabase
-    .from("medicines")
-    .select("*")
-    .eq("organization_id", organization.id)
-    .eq("is_active", true)
-    .order("brand_name", { ascending: true });
   const term = search?.trim().replace(/[,%().]/g, "");
-  if (term) {
-    query = query.or(
-      `brand_name.ilike.%${term}%,generic_name.ilike.%${term}%,barcode.ilike.%${term}%`,
-    );
-  }
-  const { data, error } = await query;
-  if (error || !data) return [];
-  return data as MedicineRow[];
+  // Paged (Area C4): brand order + id tiebreak, errors propagate
+  // instead of silently truncating at the PostgREST 1000-row cap.
+  const rows = await fetchAllPages<MedicineRow>((from, to) => {
+    let query = supabase
+      .from("medicines")
+      .select("*")
+      .eq("organization_id", organization.id)
+      .eq("is_active", true)
+      .order("brand_name", { ascending: true })
+      .order("id", { ascending: true });
+    if (term) {
+      query = query.or(
+        `brand_name.ilike.%${term}%,generic_name.ilike.%${term}%,barcode.ilike.%${term}%`,
+      );
+    }
+    return query.range(from, to) as PromiseLike<{
+      data: MedicineRow[] | null;
+      error: { message?: string; code?: string } | null;
+    }>;
+  });
+  return rows;
 }
 
 export async function getMedicine(
@@ -52,14 +64,20 @@ export async function getMedicine(
 export async function listBranches(): Promise<BranchRow[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("branches")
-    .select("*")
-    .eq("organization_id", organization.id)
-    .order("is_default", { ascending: false })
-    .order("name", { ascending: true });
-  if (error || !data) return [];
-  return data as BranchRow[];
+  return fetchAllPages<BranchRow>(
+    (from, to) =>
+      supabase
+        .from("branches")
+        .select("*")
+        .eq("organization_id", organization.id)
+        .order("is_default", { ascending: false })
+        .order("name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to) as PromiseLike<{
+        data: BranchRow[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
 }
 
 export type BatchWithMedicine = InventoryBatchRow & {
@@ -69,31 +87,117 @@ export type BatchWithMedicine = InventoryBatchRow & {
   >;
 };
 
-export async function listBatches(): Promise<BatchWithMedicine[]> {
+type BatchRowLoose = InventoryBatchRow & {
+  purchase_price: number | null;
+};
+
+/** Attach the medicine summary the old embedded join provided. */
+async function attachMedicines(
+  organizationId: string,
+  batches: BatchRowLoose[],
+): Promise<BatchWithMedicine[]> {
+  if (batches.length === 0) return [];
+  const supabase = await createClient();
+  const medicineIds = [...new Set(batches.map((b) => b.medicine_id))];
+  type MedSummary = BatchWithMedicine["medicines"] & { id: string };
+  const medicines = await fetchAllPagesInChunks<MedSummary, string>(
+    medicineIds,
+    (chunk, from, to) =>
+      supabase
+        .from("medicines")
+        .select(
+          "id, brand_name, generic_name, strength, dosage_form, min_stock, pack_size",
+        )
+        .eq("organization_id", organizationId)
+        .in("id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to) as PromiseLike<{
+        data: MedSummary[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
+  const byId = new Map(medicines.map((m) => [m.id, m]));
+  return batches.map((batch) => ({
+    ...batch,
+    // Masked view: cost is null for non-owners. Keep the row
+    // shape; consumers treat 0/null cost as unknown.
+    purchase_price: batch.purchase_price ?? 0,
+    medicines: byId.get(batch.medicine_id) ?? {
+      brand_name: "",
+      generic_name: null,
+      strength: null,
+      dosage_form: null,
+      min_stock: 0,
+      pack_size: null,
+    },
+  })) as BatchWithMedicine[];
+}
+
+function isMissingRelation(error: unknown): boolean {
+  const code = (error as { code?: string }).code;
+  const message = error instanceof Error ? error.message : "";
+  return (
+    code === "42P01" ||
+    code === "PGRST205" ||
+    message.includes("inventory_batches_masked")
+  );
+}
+
+export async function listBatches(
+  branchId?: string,
+): Promise<BatchWithMedicine[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
   // Removed batches (migration 0053) never list again — POS,
   // inventory, medicine page and the edit dialog all read here.
-  // Before 0053 applies the column is missing and the filter
-  // errors; fall back to the unfiltered list (a removed batch's
-  // stock is already 0, so it cannot sell either way).
-  const filtered = await supabase
-    .from("inventory_batches")
-    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock, pack_size)")
-    .eq("organization_id", organization.id)
-    .is("removed_at", null)
-    .order("expiry_date", { ascending: true });
-  const { data, error } = filtered.error
-    ? await supabase
-        .from("inventory_batches")
-        .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock, pack_size)")
-        .eq("organization_id", organization.id)
+  // Paged with FEFO order + id tiebreak (Area C1/C4): expiry,
+  // then batch created_at, then id — the create_sale RPC order.
+  // branchId scopes to one branch (the POS counter); omitted
+  // means every branch (inventory/restock reads).
+  // Cost (migration 0055): purchase_price is column-revoked on
+  // the table; the masked view returns it to the owner only.
+  // Before 0055 the view is missing — fall back to the table
+  // (and before 0053, without the removed_at filter).
+  const load = (source: string, withRemovedFilter: boolean) =>
+    fetchAllPages<BatchRowLoose>((from, to) => {
+      let query = looseTable(supabase, source)
+        .select("*")
+        .eq("organization_id", organization.id);
+      if (branchId) query = query.eq("branch_id", branchId);
+      if (withRemovedFilter) query = query.is("removed_at", null);
+      return query
         .order("expiry_date", { ascending: true })
-    : filtered;
-  if (error || !data) return [];
-  // The joined `medicines(...)` select can carry a query-error branch;
-  // RLS + the org filter above already guarantee the shape.
-  return data as unknown as BatchWithMedicine[];
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{
+        data: BatchRowLoose[] | null;
+        error: { message?: string; code?: string } | null;
+      }>;
+    });
+  try {
+    return await attachMedicines(
+      organization.id,
+      await load("inventory_batches_masked", true),
+    );
+  } catch (error) {
+    if (!isMissingRelation(error)) throw error;
+  }
+  try {
+    return await attachMedicines(
+      organization.id,
+      await load("inventory_batches", true),
+    );
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    const message = error instanceof Error ? error.message : "";
+    if (code === "42703" || message.includes("removed_at")) {
+      return attachMedicines(
+        organization.id,
+        await load("inventory_batches", false),
+      );
+    }
+    throw error;
+  }
 }
 
 export async function getBatch(
@@ -101,14 +205,21 @@ export async function getBatch(
 ): Promise<BatchWithMedicine | null> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("inventory_batches")
-    .select("*, medicines(brand_name, generic_name, strength, dosage_form, min_stock, pack_size)")
-    .eq("id", batchId)
-    .eq("organization_id", organization.id)
-    .single();
-  if (error || !data) return null;
-  return data as unknown as BatchWithMedicine;
+  for (const source of ["inventory_batches_masked", "inventory_batches"]) {
+    const { data, error } = await looseTable(supabase, source)
+      .select("*")
+      .eq("id", batchId)
+      .eq("organization_id", organization.id)
+      .single();
+    if (!error && data) {
+      const [batch] = await attachMedicines(organization.id, [
+        data as unknown as BatchRowLoose,
+      ]);
+      return batch ?? null;
+    }
+    if (error && !isMissingRelation(error)) return null;
+  }
+  return null;
 }
 
 export async function listMovementsForBatch(
@@ -116,14 +227,20 @@ export async function listMovementsForBatch(
 ): Promise<StockMovementRow[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("stock_movements")
-    .select("*")
-    .eq("batch_id", batchId)
-    .eq("organization_id", organization.id)
-    .order("created_at", { ascending: false });
-  if (error || !data) return [];
-  return data as StockMovementRow[];
+  return fetchAllPages<StockMovementRow>(
+    (from, to) =>
+      supabase
+        .from("stock_movements")
+        .select("*")
+        .eq("batch_id", batchId)
+        .eq("organization_id", organization.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to) as PromiseLike<{
+        data: StockMovementRow[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
 }
 
 export async function countDemoMedicines(): Promise<number> {

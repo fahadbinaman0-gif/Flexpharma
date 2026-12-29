@@ -62,7 +62,7 @@ describe("Phase 12 branch actions (static checks)", () => {
     expect(branchActions).toContain('requirePermission("inventory.manage")');
     expect(branchActions).toContain("checkBranchLimit()");
     expect(branchActions).toContain("limits.maxBranches");
-    expect(branchActions).toContain("Your plan allows up to");
+    expect(branchActions).toContain('fail("planLimitBranches"');
     expect(branchActions).toContain('supabase.rpc("set_default_branch"');
     // New branches are never created as the default.
     expect(branchActions).toContain("is_default: false");

@@ -143,8 +143,8 @@ export default async function PublicLayout({
           copyright + developer credit. Bottom padding keeps the
           sticky mobile CTA clear of the credit line. FA Group and
           developer links kept; Facebook icon links to the
-          Flexpharma Page (owner, 2026-12-27), Instagram icon
-          only until he gives that URL. */}
+          Flexpharma Page (owner, 2026-12-27) and Instagram
+          icon to @flexpharmabd (owner, 2026-12-28). */}
       <footer className="relative overflow-hidden bg-gradient-to-b from-brand-950 via-brand-900 to-brand-950 px-4 pb-32 pt-10 text-brand-100 sm:px-6 sm:pb-10">
         <div
           aria-hidden="true"
@@ -206,13 +206,16 @@ export default async function PublicLayout({
             >
               <FacebookIcon className="size-[18px]" aria-hidden="true" />
             </Link>
-            <span
+            <Link
+              href="https://www.instagram.com/flexpharmabd/"
               title="Instagram"
               aria-label="Instagram"
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-brand-50/90 transition hover:-translate-y-0.5 hover:bg-white/15"
             >
               <InstagramIcon className="size-[18px]" aria-hidden="true" />
-            </span>
+            </Link>
             <Link
               href="https://wa.me/8801862685903"
               aria-label={t.landing.footerWhatsApp}

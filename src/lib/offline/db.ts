@@ -33,6 +33,12 @@ export type QueuedSaleItem = {
 
 export type QueuedSale = {
   idempotencyKey: string;
+  /**
+   * Owning pharmacy (Area C3, DB v2). Null/absent = a legacy row
+   * queued before org-scoping: quarantined — never auto-synced,
+   * never shown with customer details, discard only.
+   */
+  organizationId: string | null;
   branchId: string;
   items: QueuedSaleItem[];
   discount: number;
@@ -54,10 +60,16 @@ export type QueuedSale = {
   status: QueuedSaleStatus;
   attempts: number;
   error: string | null;
+  /** Stable sync error code (Area C3); UI localizes from this. */
+  errorCode?: string | null;
   syncedSaleId: string | null;
+  /** When the sync landed; synced rows prune after 30 days. */
+  syncedAt?: number | null;
 };
 
 export type CachedCustomer = {
+  /** Owning pharmacy (Area C3, DB v2); legacy rows are dropped. */
+  organizationId: string;
   id: string;
   name: string;
   phone: string | null;
@@ -69,10 +81,12 @@ type OfflineSchema = {
   queue: {
     key: string;
     value: QueuedSale;
+    indexes: { "by-org": string };
   };
   customers: {
-    key: string;
+    key: [string, string];
     value: CachedCustomer;
+    indexes: { "by-org": string };
   };
   meta: {
     key: string;
@@ -81,19 +95,37 @@ type OfflineSchema = {
 };
 
 const DB_NAME = "flexpharma-offline";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<OfflineSchema>> | null = null;
 
 export function getOfflineDb(): Promise<IDBPDatabase<OfflineSchema>> {
   if (!dbPromise) {
     dbPromise = openDB<OfflineSchema>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+      upgrade(db, oldVersion, _newVersion, tx) {
         if (!db.objectStoreNames.contains("queue")) {
-          db.createObjectStore("queue", { keyPath: "idempotencyKey" });
+          const queue = db.createObjectStore("queue", {
+            keyPath: "idempotencyKey",
+          });
+          queue.createIndex("by-org", "organizationId");
+        } else if (
+          !tx.objectStore("queue").indexNames.contains("by-org")
+        ) {
+          // Legacy queued sales stay, unindexed (no organizationId):
+          // quarantined, never auto-synced, discard only (C3).
+          tx.objectStore("queue").createIndex("by-org", "organizationId");
+        }
+        if (oldVersion < 2 && db.objectStoreNames.contains("customers")) {
+          // v1 customers have no organization: cached PII of an
+          // unknown pharmacy. Drop the snapshot; it re-caches
+          // org-scoped on the next online visit.
+          db.deleteObjectStore("customers");
         }
         if (!db.objectStoreNames.contains("customers")) {
-          db.createObjectStore("customers", { keyPath: "id" });
+          const customers = db.createObjectStore("customers", {
+            keyPath: ["organizationId", "id"],
+          });
+          customers.createIndex("by-org", "organizationId");
         }
         if (!db.objectStoreNames.contains("meta")) {
           db.createObjectStore("meta", { keyPath: "key" });
@@ -114,13 +146,18 @@ export async function closeOfflineDb(): Promise<void> {
 }
 
 export async function saveCustomers(
-  rows: CachedCustomer[],
+  rows: Array<Omit<CachedCustomer, "organizationId">>,
+  organizationId: string,
 ): Promise<void> {
   const db = await getOfflineDb();
   const tx = db.transaction(["customers", "meta"], "readwrite");
-  await tx.objectStore("customers").clear();
+  const store = tx.objectStore("customers");
+  // Replace only this pharmacy's snapshot; another login's cache
+  // on the same device is untouched (and never read here).
+  const oldKeys = await store.index("by-org").getAllKeys(organizationId);
+  for (const key of oldKeys) await store.delete(key);
   for (const row of rows) {
-    await tx.objectStore("customers").put(row);
+    await store.put({ ...row, organizationId });
   }
   await tx
     .objectStore("meta")
@@ -128,9 +165,12 @@ export async function saveCustomers(
   await tx.done;
 }
 
-export async function loadCustomers(): Promise<CachedCustomer[]> {
+export async function loadCustomers(
+  organizationId: string,
+): Promise<CachedCustomer[]> {
+  if (!organizationId) return [];
   const db = await getOfflineDb();
-  return db.getAll("customers");
+  return db.getAllFromIndex("customers", "by-org", organizationId);
 }
 
 /** Pure, tested separately: the same match the server search does. */
@@ -150,7 +190,10 @@ export function searchCustomersLocal(
 }
 
 export async function enqueueSale(
-  sale: Omit<QueuedSale, "status" | "attempts" | "error" | "syncedSaleId">,
+  sale: Omit<
+    QueuedSale,
+    "status" | "attempts" | "error" | "errorCode" | "syncedSaleId" | "syncedAt" | "organizationId"
+  > & { organizationId: string },
 ): Promise<QueuedSale> {
   const db = await getOfflineDb();
   const row: QueuedSale = {
@@ -158,16 +201,36 @@ export async function enqueueSale(
     status: "pending",
     attempts: 0,
     error: null,
+    errorCode: null,
     syncedSaleId: null,
+    syncedAt: null,
   };
   await db.put("queue", row);
   return row;
 }
 
-export async function listQueuedSales(): Promise<QueuedSale[]> {
+/**
+ * Queued sales visible to one pharmacy: its own rows plus legacy
+ * quarantined rows (no organization — shown minimal, discard
+ * only). Another pharmacy's rows on this device never appear.
+ * Without an organizationId, returns everything (tests/internal).
+ */
+export async function listQueuedSales(
+  organizationId?: string,
+): Promise<QueuedSale[]> {
   const db = await getOfflineDb();
   const rows = await db.getAll("queue");
-  return rows.sort((a, b) => b.queuedAt - a.queuedAt);
+  const visible = organizationId
+    ? rows.filter(
+        (row) => !row.organizationId || row.organizationId === organizationId,
+      )
+    : rows;
+  return visible.sort((a, b) => b.queuedAt - a.queuedAt);
+}
+
+/** True for a pre-v2 row with no owning pharmacy (quarantine). */
+export function isLegacyQueuedSale(row: QueuedSale): boolean {
+  return !row.organizationId;
 }
 
 export async function updateQueuedSale(
@@ -178,7 +241,9 @@ export async function updateQueuedSale(
       | "status"
       | "attempts"
       | "error"
+      | "errorCode"
       | "syncedSaleId"
+      | "syncedAt"
       | "items"
       | "total"
       | "paidAmount"
@@ -202,9 +267,64 @@ export async function removeQueuedSale(
   await db.delete("queue", idempotencyKey);
 }
 
-export async function getPendingCount(): Promise<number> {
-  const rows = await listQueuedSales();
+export async function getPendingCount(
+  organizationId?: string,
+): Promise<number> {
+  const rows = await listQueuedSales(organizationId);
   return rows.filter(
-    (row) => row.status === "pending" || row.status === "failed",
+    (row) =>
+      !!row.organizationId &&
+      (row.status === "pending" || row.status === "failed"),
   ).length;
+}
+
+/** Discard a queued sale for good (confirm is the caller's job). */
+export async function discardQueuedSale(
+  idempotencyKey: string,
+): Promise<void> {
+  await removeQueuedSale(idempotencyKey);
+}
+
+export const SYNCED_PRUNE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Delete synced rows older than 30 days (Area C3) so the queue
+ * does not grow forever. Returns how many were pruned.
+ */
+export async function pruneSyncedSales(
+  now: number = Date.now(),
+  maxAgeMs: number = SYNCED_PRUNE_MS,
+): Promise<number> {
+  const db = await getOfflineDb();
+  const rows = await db.getAll("queue");
+  let pruned = 0;
+  for (const row of rows) {
+    if (row.status !== "synced") continue;
+    const landedAt = row.syncedAt ?? row.queuedAt;
+    if (now - landedAt > maxAgeMs) {
+      await db.delete("queue", row.idempotencyKey);
+      pruned += 1;
+    }
+  }
+  return pruned;
+}
+
+/**
+ * Clear this pharmacy's synced rows now (the POS "Clear synced"
+ * button). Legacy synced rows go too — they belong to nobody.
+ * Other pharmacies' rows are untouched.
+ */
+export async function clearSyncedSales(
+  organizationId: string,
+): Promise<number> {
+  const db = await getOfflineDb();
+  const rows = await db.getAll("queue");
+  let cleared = 0;
+  for (const row of rows) {
+    if (row.status !== "synced") continue;
+    if (row.organizationId && row.organizationId !== organizationId) continue;
+    await db.delete("queue", row.idempotencyKey);
+    cleared += 1;
+  }
+  return cleared;
 }

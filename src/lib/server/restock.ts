@@ -10,6 +10,7 @@ import {
   type RestockSupplierGroup,
 } from "@/lib/restock";
 import type { MedicineRow } from "@/lib/supabase/database.types";
+import { fetchAllPagesInChunks } from "@/lib/server/fetch-all-pages";
 
 /**
  * Restock planner reads (server only). Every query is scoped to the
@@ -31,8 +32,6 @@ import type { MedicineRow } from "@/lib/supabase/database.types";
  *   price is only a fallback when the latest batch price is 0.
  */
 
-const PAGE_SIZE = 1000;
-
 type SaleItemWithSale = {
   medicine_id: string;
   quantity: number;
@@ -48,39 +47,46 @@ async function loadUnitsSold(
   const sold = new Map<string, number>();
   if (medicineIds.length === 0) return sold;
   const supabase = await createClient();
-  let from = 0;
-  for (;;) {
-    const { data, error } = await supabase
-      .from("sale_items")
-      .select(
-        "medicine_id, quantity, quantity_returned, sales!inner(organization_id, created_at, status)",
-      )
-      .in("medicine_id", medicineIds)
-      .eq("sales.organization_id", organizationId)
-      .eq("sales.status", "completed")
-      .gte("sales.created_at", sinceISO)
-      .range(from, from + PAGE_SIZE - 1);
-    if (error || !data) break;
-    for (const row of data as unknown as SaleItemWithSale[]) {
-      const net =
-        Number(row.quantity) - Number(row.quantity_returned ?? 0);
-      if (net > 0) {
-        sold.set(row.medicine_id, (sold.get(row.medicine_id) ?? 0) + net);
-      }
+  // Chunked .in() + paging with a stable id order (Area C4).
+  // Before, pages had NO order: rows could repeat or vanish
+  // between range windows, skewing units sold.
+  const rows = await fetchAllPagesInChunks<SaleItemWithSale, string>(
+    medicineIds,
+    (chunk, from, to) =>
+      supabase
+        .from("sale_items")
+        .select(
+          "id, medicine_id, quantity, quantity_returned, sales!inner(organization_id, created_at, status)",
+        )
+        .in("medicine_id", chunk)
+        .eq("sales.organization_id", organizationId)
+        .eq("sales.status", "completed")
+        .gte("sales.created_at", sinceISO)
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{
+        data: SaleItemWithSale[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
+  for (const row of rows) {
+    const net = Number(row.quantity) - Number(row.quantity_returned ?? 0);
+    if (net > 0) {
+      sold.set(row.medicine_id, (sold.get(row.medicine_id) ?? 0) + net);
     }
-    if (data.length < PAGE_SIZE) break;
-    from += PAGE_SIZE;
   }
   return sold;
 }
 
-type PurchaseItemWithPurchase = {
+type MaskedPurchaseItem = {
+  id: string;
   medicine_id: string;
-  purchases: {
-    supplier_id: string;
-    created_at: string;
-    organization_id: string;
-  };
+  purchase_id: string;
+};
+
+type PurchaseSupplierRow = {
+  id: string;
+  supplier_id: string;
+  created_at: string;
 };
 
 async function loadLastSuppliers(
@@ -90,30 +96,65 @@ async function loadLastSuppliers(
   const last = new Map<string, string>();
   if (medicineIds.length === 0) return last;
   const supabase = await createClient();
-  let from = 0;
-  for (;;) {
-    const { data, error } = await supabase
-      .from("purchase_items")
-      .select(
-        "medicine_id, purchases!inner(supplier_id, created_at, organization_id)",
-      )
-      .in("medicine_id", medicineIds)
-      .eq("purchases.organization_id", organizationId)
-      .order("created_at", {
-        referencedTable: "purchases",
-        ascending: false,
-      })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error || !data) break;
-    // Rows arrive newest-purchase-first, so the first row seen for a
-    // medicine is its most recent supplier.
-    for (const row of data as unknown as PurchaseItemWithPurchase[]) {
-      if (!last.has(row.medicine_id)) {
-        last.set(row.medicine_id, row.purchases.supplier_id);
-      }
+  // Masked view (migration 0055): purchase_items cost columns are
+  // revoked, and a view has no FK for PostgREST embedding — so read
+  // the items and their purchases in two chunked/paged steps and
+  // join here. Newest purchase first, purchase id then item id as
+  // tiebreaks, so "first row seen per medicine" is the true latest
+  // supplier (same-second purchases used to shuffle).
+  const items = await fetchAllPagesInChunks<MaskedPurchaseItem, string>(
+    medicineIds,
+    (chunk, from, to) =>
+      supabase
+        .from("purchase_items_masked")
+        .select("id, medicine_id, purchase_id")
+        .eq("organization_id", organizationId)
+        .in("medicine_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{
+        data: MaskedPurchaseItem[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
+  if (items.length === 0) return last;
+  const purchaseIds = [...new Set(items.map((item) => item.purchase_id))];
+  const purchases = await fetchAllPagesInChunks<PurchaseSupplierRow, string>(
+    purchaseIds,
+    (chunk, from, to) =>
+      supabase
+        .from("purchases")
+        .select("id, supplier_id, created_at")
+        .eq("organization_id", organizationId)
+        .in("id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{
+        data: PurchaseSupplierRow[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
+  const purchaseById = new Map(purchases.map((row) => [row.id, row]));
+  const joined = items
+    .flatMap((item) => {
+      const purchase = purchaseById.get(item.purchase_id);
+      return purchase ? [{ item, purchase }] : [];
+    })
+    .sort((a, b) =>
+      a.purchase.created_at !== b.purchase.created_at
+        ? a.purchase.created_at < b.purchase.created_at
+          ? 1
+          : -1
+        : a.purchase.id !== b.purchase.id
+          ? a.purchase.id < b.purchase.id
+            ? 1
+            : -1
+          : a.item.id < b.item.id
+            ? 1
+            : -1,
+    );
+  for (const { item, purchase } of joined) {
+    if (!last.has(item.medicine_id)) {
+      last.set(item.medicine_id, purchase.supplier_id);
     }
-    if (data.length < PAGE_SIZE) break;
-    from += PAGE_SIZE;
   }
   return last;
 }
@@ -154,14 +195,23 @@ async function loadCatalogPrices(
   if (medicines.length === 0) return prices;
   const brands = [...new Set(medicines.map((m) => m.brand_name))];
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("medicine_catalog")
-    .select(
-      "brand_name, generic_name, strength, dosage_form, manufacturer, retail_price",
-    )
-    .in("brand_name", brands);
-  if (error || !data) return prices;
-  const rows = data as unknown as CatalogPriceRow[];
+  // Chunked .in() + paging (Area C4).
+  const rows = await fetchAllPagesInChunks<CatalogPriceRow, string>(
+    brands,
+    (chunk, from, to) =>
+      supabase
+        .from("medicine_catalog")
+        .select(
+          "id, brand_name, generic_name, strength, dosage_form, manufacturer, retail_price",
+        )
+        .in("brand_name", chunk)
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{
+        data: CatalogPriceRow[] | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+    20,
+  );
   for (const medicine of medicines) {
     const price = catalogPriceFor(medicine, rows);
     if (price !== undefined) prices.set(medicine.id, price);

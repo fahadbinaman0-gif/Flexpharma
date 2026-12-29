@@ -14,8 +14,11 @@ import {
   listCustomerPayments,
   listCustomerSales,
 } from "@/lib/server/customers";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
 import { deactivateCustomerFormAction } from "@/lib/server/customer-actions";
@@ -51,9 +54,16 @@ export default async function CustomerDetailPage({
     .filter((sale) => sale.status === "completed")
     .reduce((sum, sale) => sum + sale.total, 0);
   const invoiceBySale = new Map(sales.map((sale) => [sale.id, sale.invoice_no]));
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "customers.manage");
-  const canSell = canPerform(role, "pos.sell");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "customers.manage")
+    : false;
+  const canSell = membership
+    ? await canPerformForOrg(membership.organization_id, role, "pos.sell")
+    : false;
   const t = await getServerDictionary();
 
   return (

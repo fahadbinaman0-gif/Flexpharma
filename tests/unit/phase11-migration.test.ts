@@ -157,11 +157,9 @@ describe("Phase 11 staff actions (static checks)", () => {
   });
 
   it("refuses self-add, self-status-change and owner deactivation", () => {
-    expect(staffActions).toContain("That is your own email address.");
-    expect(staffActions).toContain("You cannot change your own status.");
-    expect(staffActions).toContain(
-      "The pharmacy owner cannot be deactivated.",
-    );
+    expect(staffActions).toContain('fail("ownEmail")');
+    expect(staffActions).toContain('fail("cannotChangeOwnStatus")');
+    expect(staffActions).toContain('fail("ownerCannotDeactivate")');
   });
 
   it("activates invited memberships after login and after the auth callback", () => {

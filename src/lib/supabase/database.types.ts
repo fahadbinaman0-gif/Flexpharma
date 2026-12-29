@@ -337,6 +337,10 @@ export type SaleReturnRow = {
   sale_id: string;
   condition: "good" | "damaged";
   refund_amount: number;
+  /** Cash actually handed back (migration 0055); old rows backfilled = refund_amount. */
+  cash_refund_amount: number;
+  /** Part of the refund that offset the sale's due instead of cash (0055). */
+  due_offset_amount: number;
   refund_method: string;
   note: string | null;
   idempotency_key: string;
@@ -416,6 +420,8 @@ export type ExpenseRow = {
   branch_id: string;
   category: ExpenseCategory;
   amount: number;
+  /** How it was paid (migration 0055); cash expenses leave the shift drawer. */
+  payment_method: PaymentMethod;
   expense_date: string;
   note: string | null;
   created_by: string | null;
@@ -434,6 +440,14 @@ export type ShiftRow = {
   opening_float: number;
   cash_sales_total: number | null;
   cash_sales_count: number | null;
+  /** Ledger snapshot at close (migration 0055): cash payments in/out
+   * by the opener in the shift window, and their cash expenses. */
+  cash_in_total: number | null;
+  cash_out_total: number | null;
+  cash_expenses_total: number | null;
+  cash_in_count: number | null;
+  cash_out_count: number | null;
+  cash_expenses_count: number | null;
   counted_cash: number | null;
   expected_cash: number | null;
   variance: number | null;
@@ -468,6 +482,9 @@ export type SaleItemRow = {
   quantity: number;
   quantity_returned: number;
   unit_price: number;
+  /** Batch purchase price snapshot at sale time (migration 0055);
+   * backfilled and NOT NULL with default 0. */
+  unit_cost: number;
   line_total: number;
   created_at: string;
 };
@@ -519,6 +536,42 @@ export type SubscriptionPaymentRow = {
   verified_by: string | null;
   verified_at: string | null;
   created_at: string;
+};
+
+/**
+ * Masked views (migration 0055): same columns as the base tables,
+ * but cost columns are null unless the caller is the Owner. App
+ * reads that need cost go through these views — the base tables'
+ * cost columns are revoked for authenticated/anon.
+ */
+export type InventoryBatchMaskedRow = Omit<
+  InventoryBatchRow,
+  "purchase_price"
+> & { purchase_price: number | null };
+
+export type PurchaseItemMaskedRow = Omit<
+  PurchaseItemRow,
+  "purchase_price" | "line_total"
+> & {
+  purchase_price: number | null;
+  line_total: number | null;
+};
+
+export type SaleReturnItemMaskedRow = Omit<
+  SaleReturnItemRow,
+  "purchase_price"
+> & {
+  purchase_price: number | null;
+  organization_id: string;
+};
+
+export type PurchaseReturnItemMaskedRow = Omit<
+  PurchaseReturnItemRow,
+  "purchase_price" | "line_total"
+> & {
+  purchase_price: number | null;
+  line_total: number | null;
+  organization_id: string;
 };
 
 export type Database = {
@@ -1080,7 +1133,9 @@ export type Database = {
           ExpenseRow,
           "organization_id" | "branch_id" | "category" | "amount"
         > &
-          Partial<Pick<ExpenseRow, "expense_date" | "note" | "created_by">>;
+          Partial<
+            Pick<ExpenseRow, "expense_date" | "note" | "created_by" | "payment_method">
+          >;
         Update: never;
         Relationships: [];
       };
@@ -1110,7 +1165,30 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      inventory_batches_masked: {
+        Row: InventoryBatchMaskedRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      purchase_items_masked: {
+        Row: PurchaseItemMaskedRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      sale_return_items_masked: {
+        Row: SaleReturnItemMaskedRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      purchase_return_items_masked: {
+        Row: PurchaseReturnItemMaskedRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Functions: {
       create_pharmacy: {
@@ -1564,6 +1642,23 @@ export type Database = {
         Args: { p_key: string; p_value: unknown };
         Returns: string;
       };
+      check_below_cost: {
+        Args: {
+          p_organization_id: string;
+          p_branch_id: string;
+          p_medicine_id: string;
+          p_unit_price: number;
+        };
+        Returns: boolean;
+      };
+      preview_purchase_refund: {
+        Args: { p_purchase_id: string; p_items: unknown };
+        Returns: number;
+      };
+      update_batch_cost: {
+        Args: { p_batch_id: string; p_purchase_price: number };
+        Returns: undefined;
+      };
       report_sales_summary: {
         Args: {
           p_organization_id: string;
@@ -1577,8 +1672,9 @@ export type Database = {
           returns: number;
           net_sales: number;
           sale_count: number;
-          cogs: number;
-          gross_profit: number;
+          /** Null for non-owner callers (migration 0055). */
+          cogs: number | null;
+          gross_profit: number | null;
         }[];
       };
       report_sales_by_day: {
@@ -1609,10 +1705,11 @@ export type Database = {
           discounts: number;
           returns: number;
           net_sales: number;
-          cogs: number;
-          gross_profit: number;
+          /** Null for non-owner callers (migration 0055). */
+          cogs: number | null;
+          gross_profit: number | null;
           expenses: number;
-          net_profit: number;
+          net_profit: number | null;
         }[];
       };
       report_top_selling: {
@@ -1699,7 +1796,8 @@ export type Database = {
         Returns: {
           batch_count: number;
           total_units: number;
-          stock_value_purchase: number;
+          /** Null for non-owner callers (migration 0055). */
+          stock_value_purchase: number | null;
           stock_value_selling: number;
         }[];
       };
@@ -1734,7 +1832,8 @@ export type Database = {
           batch_no: string;
           expiry_date: string;
           quantity_on_hand: number;
-          purchase_price: number;
+          /** Null for non-owner callers (migration 0055). */
+          purchase_price: number | null;
           selling_price: number;
           bucket: string;
         }[];

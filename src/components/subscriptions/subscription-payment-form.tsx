@@ -117,13 +117,13 @@ export function SubscriptionPaymentForm({
         Without this the customer had the TrxID form but no number
         to pay to. Bank details were not given — bKash/Nagad only.
       */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm">
-        <span className="font-medium text-brand-800">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-transparent bg-[linear-gradient(120deg,#06283d_0%,#0b5578_55%,#0d7a6e_115%)] p-4 text-sm text-white shadow-[0_14px_30px_-18px_rgb(6_40_61/0.65)]">
+        <span className="font-medium text-white/85">
           {t.subscription.payToLabel}
         </span>
         <a
           href="tel:+8801862685903"
-          className="text-base font-bold tracking-wide text-brand-800 underline underline-offset-2"
+          className="rounded-full bg-white/95 px-3 py-1 text-base font-bold tracking-wide text-[#0b5578] shadow-sm"
         >
           01862685903
         </a>
@@ -134,7 +134,7 @@ export function SubscriptionPaymentForm({
           <Label htmlFor="plan">{t.subscription.plan}</Label>
           <select
             id="plan"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-background px-3 py-2 text-sm shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 dark:border-white/10"
             {...register("plan", {
               // The amount follows the selected plan (user, 2026-12-05):
               // picking Professional must fill its price, not leave the
@@ -170,6 +170,7 @@ export function SubscriptionPaymentForm({
             step="0.01"
             inputMode="decimal"
             aria-invalid={Boolean(errors.amount)}
+            className="h-11 min-w-0 rounded-xl shadow-sm"
             {...register("amount")}
           />
           {errors.amount ? (
@@ -182,7 +183,7 @@ export function SubscriptionPaymentForm({
           <Label htmlFor="method">{t.pos.paymentMethod}</Label>
           <select
             id="method"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-background px-3 py-2 text-sm shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 dark:border-white/10"
             {...register("method")}
           >
             <option value="bkash">{t.purchases.bkash}</option>
@@ -201,6 +202,7 @@ export function SubscriptionPaymentForm({
           <Input
             id="trxId"
             aria-invalid={Boolean(errors.trxId)}
+            className="h-11 min-w-0 rounded-xl shadow-sm"
             {...register("trxId")}
           />
           {errors.trxId ? (
@@ -211,11 +213,11 @@ export function SubscriptionPaymentForm({
         </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
           <Label htmlFor="note">{t.expenses.note}</Label>
-          <Input id="note" {...register("note")} />
+          <Input id="note" className="h-11 min-w-0 rounded-xl shadow-sm" {...register("note")} />
         </div>
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full rounded-xl bg-gradient-to-r from-brand-700 to-teal-600 font-bold shadow-[0_12px_24px_-12px_rgb(11_85_120/0.70)] hover:from-brand-800 hover:to-teal-700 sm:w-auto sm:min-w-52" disabled={isPending}>
         {isPending ? "…" : t.subscription.submitPayment}
       </Button>
     </form>

@@ -61,7 +61,7 @@ describe("Directory + Inventory professional (owner 2026-12-20)", () => {
       "purchasePrice: Number(batch.purchase_price)",
     );
     // Summary expired value + detail purchase price stay owner-only.
-    expect(inventoryPage).toContain('canPerform(role, "cost.view")');
+    expect(inventoryPage).toContain('canPerformForOrg(membership.organization_id, role, "cost.view")');
     expect(inventoryDetail).toContain("canViewCost");
   });
 

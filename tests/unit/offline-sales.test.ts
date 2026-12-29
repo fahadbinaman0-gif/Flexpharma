@@ -35,9 +35,9 @@ const read = (rel: string) =>
   readFileSync(path.resolve(__dirname, "../../", rel), "utf8");
 
 const customers: CachedCustomer[] = [
-  { id: "c1", name: "Rahim Uddin", phone: "01711111111" },
-  { id: "c2", name: "Karim Store", phone: null },
-  { id: "c3", name: "Abdul Batin", phone: "01822222222" },
+  { organizationId: "org-1", id: "c1", name: "Rahim Uddin", phone: "01711111111" },
+  { organizationId: "org-1", id: "c2", name: "Karim Store", phone: null },
+  { organizationId: "org-1", id: "c3", name: "Abdul Batin", phone: "01822222222" },
 ];
 
 async function resetDb(): Promise<void> {
@@ -60,8 +60,8 @@ afterEach(async () => {
 
 describe("offline customer snapshot", () => {
   it("saves and loads the cached customers", async () => {
-    await saveCustomers(customers);
-    const loaded = await loadCustomers();
+    await saveCustomers(customers, "org-1");
+    const loaded = await loadCustomers("org-1");
     expect(loaded).toHaveLength(3);
     expect(loaded.map((row) => row.name)).toContain("Rahim Uddin");
   });
@@ -77,6 +77,7 @@ describe("offline customer snapshot", () => {
 
 describe("offline sale queue", () => {
   const sale = {
+    organizationId: "org-1",
     idempotencyKey: "11111111-1111-1111-1111-111111111111",
     branchId: "22222222-2222-2222-2222-222222222222",
     items: [
@@ -139,6 +140,7 @@ describe("repricing a queued sale before the sync", () => {
   // had drained one Ace batch, so the server's total came out
   // below the ৳525 the customer had already paid.
   const row = {
+    organizationId: "org-1",
     idempotencyKey: "11111111-1111-1111-1111-111111111111",
     branchId: "22222222-2222-2222-2222-222222222222",
     items: [
@@ -275,6 +277,7 @@ describe("an offline sale stands when the stock ran out", () => {
 
 describe("offline receipt", () => {
   const sale = {
+    organizationId: "org-1",
     idempotencyKey: "11111111-1111-1111-1111-111111111111",
     branchId: "22222222-2222-2222-2222-222222222222",
     items: [

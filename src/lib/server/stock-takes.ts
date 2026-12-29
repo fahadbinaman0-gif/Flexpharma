@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/server/membership";
 import { canPerform } from "@/lib/server/permissions";
+import {
+  fetchAllPages,
+  fetchAllPagesInChunks,
+  looseTable,
+} from "@/lib/server/fetch-all-pages";
 import type {
   StockTakeItemRow,
   StockTakeRow,
@@ -55,6 +60,7 @@ export async function listStockTakes(): Promise<StockTakeList> {
     .select("*")
     .eq("organization_id", ctx.organization.id)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(LIST_LIMIT);
   if (error) {
     if (isMissingTable(error)) return { available: false, entries: [] };
@@ -63,14 +69,40 @@ export async function listStockTakes(): Promise<StockTakeList> {
   const takes = (data as StockTakeRow[] | null) ?? [];
   if (takes.length === 0) return { available: true, entries: [] };
 
-  const { data: items } = await supabase
-    .from("stock_take_items")
-    .select("stock_take_id, system_qty, counted_qty")
-    .eq("organization_id", ctx.organization.id)
-    .in(
-      "stock_take_id",
+  // Chunked .in() + paging (Area C4): 100 takes can hold far
+  // more than 1000 item rows; progress counts must be complete.
+  let items: {
+    stock_take_id: string;
+    system_qty: number;
+    counted_qty: number | null;
+  }[];
+  try {
+    items = await fetchAllPagesInChunks(
       takes.map((take) => take.id),
+      (chunk, from, to) =>
+        supabase
+          .from("stock_take_items")
+          .select("id, stock_take_id, system_qty, counted_qty")
+          .eq("organization_id", ctx.organization.id)
+          .in("stock_take_id", chunk)
+          .order("id", { ascending: true })
+          .range(from, to) as PromiseLike<{
+          data:
+            | {
+                stock_take_id: string;
+                system_qty: number;
+                counted_qty: number | null;
+              }[]
+            | null;
+          error: { message?: string; code?: string } | null;
+        }>,
     );
+  } catch (error) {
+    if (isMissingTable(error as { code?: string })) {
+      return { available: false, entries: [] };
+    }
+    throw error;
+  }
   const byTake = new Map<string, StockTakeListEntry>();
   for (const take of takes) {
     byTake.set(take.id, {
@@ -80,7 +112,7 @@ export async function listStockTakes(): Promise<StockTakeList> {
       batchesWithVariance: 0,
     });
   }
-  for (const item of items ?? []) {
+  for (const item of items) {
     const entry = byTake.get(item.stock_take_id);
     if (!entry) continue;
     entry.batchesTotal += 1;
@@ -123,13 +155,29 @@ export async function getStockTake(
     return { available: true, take: null, items: [] };
   }
   const take = data as StockTakeRow;
-  const { data: itemRows } = await supabase
-    .from("stock_take_items")
-    .select("*")
-    .eq("stock_take_id", take.id)
-    .eq("organization_id", ctx.organization.id)
-    .order("created_at", { ascending: true });
-  const items = (itemRows as StockTakeItemRow[] | null) ?? [];
+  // Paged (Area C4): a big pharmacy's take has >1000 batches.
+  let items: StockTakeItemRow[];
+  try {
+    items = await fetchAllPages<StockTakeItemRow>(
+      (from, to) =>
+        supabase
+          .from("stock_take_items")
+          .select("*")
+          .eq("stock_take_id", take.id)
+          .eq("organization_id", ctx.organization.id)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to) as PromiseLike<{
+          data: StockTakeItemRow[] | null;
+          error: { message?: string; code?: string } | null;
+        }>,
+    );
+  } catch (error) {
+    if (isMissingTable(error as { code?: string })) {
+      return { available: false, take: null, items: [] };
+    }
+    throw error;
+  }
 
   // Variance value needs purchase prices — Owner only (cost.view).
   const priceByBatch = new Map<string, number>();
@@ -138,13 +186,42 @@ export async function getStockTake(
       .map((item) => item.batch_id)
       .filter((id): id is string => id !== null);
     if (batchIds.length > 0) {
-      const { data: batches } = await supabase
-        .from("inventory_batches")
-        .select("id, purchase_price")
-        .eq("organization_id", ctx.organization.id)
-        .in("id", batchIds);
-      for (const batch of batches ?? []) {
-        priceByBatch.set(batch.id, batch.purchase_price);
+      // Masked view (0055 cost revoke); table fallback pre-0055
+      // is handled by the caller-visible error path below.
+      const loadPrices = (source: string) =>
+        fetchAllPagesInChunks<
+          { id: string; purchase_price: number | null },
+          string
+        >([...new Set(batchIds)], (chunk, from, to) =>
+          looseTable(supabase, source)
+          .select("id, purchase_price")
+          .eq("organization_id", ctx.organization.id)
+          .in("id", chunk)
+          .order("id", { ascending: true })
+            .range(from, to) as unknown as PromiseLike<{
+            data: { id: string; purchase_price: number | null }[] | null;
+            error: { message?: string; code?: string } | null;
+          }>,
+        );
+      let batches: { id: string; purchase_price: number | null }[];
+      try {
+        batches = await loadPrices("inventory_batches_masked");
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        const message = error instanceof Error ? error.message : "";
+        if (
+          code !== "42P01" &&
+          code !== "PGRST205" &&
+          !message.includes("inventory_batches_masked")
+        ) {
+          throw error;
+        }
+        batches = await loadPrices("inventory_batches");
+      }
+      for (const batch of batches) {
+        if (batch.purchase_price !== null) {
+          priceByBatch.set(batch.id, Number(batch.purchase_price));
+        }
       }
     }
   }

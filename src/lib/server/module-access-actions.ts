@@ -1,8 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership, requirePermission } from "@/lib/server/membership";
+import {
+  AuthError,
+  requireMembership,
+  requirePermission,
+} from "@/lib/server/membership";
 import type { ActionResult } from "@/lib/server/auth-actions";
 import { TOGGLEABLE_MODULES } from "@/lib/modules";
 import type { AppRole } from "@/lib/supabase/database.types";
@@ -33,13 +38,18 @@ export async function saveModuleAccessAction(
         enabled: formData.get(`${role}.${module}`) === "on",
       })),
     );
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("organization_module_access")
-      .upsert(rows, { onConflict: "organization_id,role,module" });
-    if (error) return { ok: false, error: "Could not save module access." };
+      .upsert(rows, { onConflict: "organization_id,role,module" })
+      .select("id");
+    if (error || !data || data.length !== rows.length) {
+      return fail(mapDbError(error, "moduleAccessSaveFailed"));
+    }
     revalidatePath("/staff");
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Could not save module access." };
+  } catch (error) {
+    return fail(
+      error instanceof AuthError ? error.errorCode : "moduleAccessSaveFailed",
+    );
   }
 }

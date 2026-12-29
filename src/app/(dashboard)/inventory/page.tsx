@@ -16,8 +16,11 @@ import {
 } from "@/components/inventory/inventory-batch-list";
 import { stockStatus, type StockStatus } from "@/lib/validation/inventory";
 import { listBatches } from "@/lib/server/inventory";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -54,8 +57,13 @@ export default async function InventoryPage({
   // Cost visibility (Feature 8): the expired card's "value locked
   // in expired stock" is a purchase-price figure, so only the
   // Owner sees it — everyone else sees the expired units instead.
-  const role = await getCurrentRole();
-  const canViewCost = canPerform(role, "cost.view");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canViewCost = membership
+    ? await canPerformForOrg(membership.organization_id, role, "cost.view")
+    : false;
   const today = todayDhakaISO();
   const counts: Record<StockStatus, number> = {
     expired: 0,

@@ -56,7 +56,8 @@ describe("batch edit + remove (2026-12-20)", () => {
   it("removed batches are filtered from every list, with pre-0053 fallback", () => {
     const inventory = read("src/lib/server/inventory.ts");
     expect(inventory).toContain('.is("removed_at", null)');
-    expect(inventory).toContain("filtered.error");
+    expect(inventory).toContain("inventory_batches_masked");
+    expect(inventory).toContain("isMissingRelation");
     const migration = read(
       "supabase/migrations/0053_batch_removed_at.sql",
     );

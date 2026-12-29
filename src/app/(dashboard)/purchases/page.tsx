@@ -6,8 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { listPurchases } from "@/lib/server/purchases";
 import { listPurchaseReturnTotals } from "@/lib/server/returns";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { compareInvoiceTotal, toPaisa } from "@/lib/purchase-invoice-check";
 import { formatDateBD } from "@/lib/dates";
@@ -26,8 +29,13 @@ export default async function PurchasesPage() {
     listPurchases(),
     listPurchaseReturnTotals(),
   ]);
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "purchases.manage");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "purchases.manage")
+    : false;
   const t = await getServerDictionary();
 
   const rows = purchases.map((purchase) => ({

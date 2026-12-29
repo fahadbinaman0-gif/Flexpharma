@@ -26,7 +26,7 @@ import { getServerDictionary } from "@/lib/i18n/server";
 export default async function PosPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ primary?: string }>;
+  searchParams?: Promise<{ primary?: string; branch?: string }>;
 }) {
   const params = (await searchParams) ?? {};
   // Cost visibility (Feature 8): only the Owner's payload carries
@@ -37,10 +37,21 @@ export default async function PosPage({
   // instead (a boolean, no amounts — see PosScreen).
   const role = await getCurrentRole();
   const canViewCost = canPerform(role, "cost.view");
-  const [branches, sellable, todaySales, medicines, primaryMedicines, recentMedicineIds] =
+  const membership = await getActiveMembershipForUser();
+  const branches = await listBranches();
+  // Branch-scoped counter (Area C1): stock/price/tiers are the
+  // selected branch's only, matching the branch-strict RPC.
+  // ?branch= carries the switch; unknown ids fall back to default.
+  const selectedBranch =
+    branches.find((b) => b.id === params.branch) ??
+    branches.find((b) => b.is_default) ??
+    branches[0];
+  const [sellable, todaySales, medicines, primaryMedicines, recentMedicineIds] =
     await Promise.all([
-      listBranches(),
-      listSellableMedicines({ includeCost: canViewCost }),
+      listSellableMedicines({
+        includeCost: canViewCost,
+        branchId: selectedBranch?.id,
+      }),
       listTodaySales(),
       listMedicines(),
       listPrimaryMedicinesAction(),
@@ -62,7 +73,6 @@ export default async function PosPage({
   // The pencil button beside a medicine needs the same switch for
   // the medicine's details, and the Inventory switch for its batch
   // prices.
-  const membership = await getActiveMembershipForUser();
   const canAddMedicine = membership
     ? await canPerformForOrg(
         membership.organization_id,
@@ -133,6 +143,8 @@ export default async function PosPage({
         </Card>
       ) : null}
       <PosScreen
+        organizationId={membership?.organization_id ?? ""}
+        initialBranchId={selectedBranch?.id}
         branches={branches}
         sellable={sellable}
         recentMedicineIds={recentMedicineIds}

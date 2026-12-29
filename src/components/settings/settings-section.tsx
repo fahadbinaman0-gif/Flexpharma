@@ -16,6 +16,7 @@ export function SettingsSectionCard({
   title,
   children,
   className,
+  tone,
 }: {
   icon: ComponentType<{
     className?: string;
@@ -24,12 +25,20 @@ export function SettingsSectionCard({
   title: string;
   children: ReactNode;
   className?: string;
+  /** Optional gradient classes for a premium coloured icon tile. */
+  tone?: string;
 }) {
   return (
     <Card className={className}>
       <CardContent className="p-4 sm:p-5">
         <h2 className="mb-3.5 flex min-w-0 items-center gap-3 text-[15px] font-semibold">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+          <span
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300",
+              tone &&
+                `bg-gradient-to-br text-white shadow-[0_10px_20px_-10px_rgb(10_43_67/0.7),inset_0_1px_0_rgb(255_255_255/0.35)] dark:text-white ${tone}`,
+            )}
+          >
             <Icon className="size-[18px]" aria-hidden="true" />
           </span>
           <span className="min-w-0 break-words">{title}</span>

@@ -72,11 +72,35 @@ export function AccountForm({
   };
 
   const settings = t.pages.settings;
+  const initials = (defaultValues.fullName || email || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "?";
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <section className="relative min-w-0 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#0a2b43] via-[#0d3d56] to-teal-600 p-5 text-white shadow-[0_20px_44px_-18px_rgb(10_43_67/0.65)]">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 size-36 rounded-full bg-white/10 blur-2xl" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/40" />
+        <div className="relative flex min-w-0 items-center gap-4">
+          <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-xl font-bold tracking-wide ring-1 ring-inset ring-white/30 backdrop-blur">
+            {initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-bold tracking-tight">{defaultValues.fullName || email}</p>
+            <p className="mt-0.5 truncate text-sm text-white/75">{email}</p>
+            <span className="mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold capitalize text-[#0a2b43]">
+              <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{role}</span>
+            </span>
+          </div>
+        </div>
+      </section>
       <SettingsSectionCard
         icon={CircleUserRound}
         title={settings.personalSection}
+        className="overflow-hidden rounded-[1.5rem] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <SettingsField
@@ -84,7 +108,7 @@ export function AccountForm({
             htmlFor="fullName"
             error={errors.fullName?.message}
           >
-            <Input id="fullName" {...register("fullName")} />
+            <Input id="fullName" className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5" {...register("fullName")} />
           </SettingsField>
           <SettingsField
             label={settings.phone}
@@ -96,6 +120,7 @@ export function AccountForm({
               type="tel"
               inputMode="tel"
               placeholder="01712345678"
+              className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5"
               {...register("phone")}
             />
           </SettingsField>
@@ -125,7 +150,7 @@ export function AccountForm({
             <select
               id="gender"
               aria-invalid={Boolean(errors.gender)}
-              className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="flex h-11 w-full min-w-0 rounded-xl border border-input bg-white px-3 py-2 text-sm shadow-sm dark:bg-white/5"
               {...register("gender")}
             >
               <option value="">—</option>
@@ -140,11 +165,11 @@ export function AccountForm({
           error={errors.address?.message}
           className="mt-4"
         >
-          <Input id="address" {...register("address")} />
+          <Input id="address" className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5" {...register("address")} />
         </SettingsField>
       </SettingsSectionCard>
 
-      <SettingsSectionCard icon={ShieldCheck} title={settings.accountSection}>
+      <SettingsSectionCard icon={ShieldCheck} title={settings.accountSection} className="overflow-hidden rounded-[1.5rem] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950">
         <div className="divide-y">
           <SettingsReadOnlyRow label={settings.email} value={email} />
           <SettingsReadOnlyRow label={settings.role} value={role} badge />

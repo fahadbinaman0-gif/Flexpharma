@@ -12,7 +12,7 @@ describe("branch plan-limit upgrade link (user, 2026-12-04)", () => {
   it("the branch limit error carries an upgradeLink flag", () => {
     const actions = read("lib/server/branch-actions.ts");
     expect(actions).toContain("upgradeLink: true");
-    expect(actions).toContain("Your plan allows up to");
+    expect(actions).toContain('fail("planLimitBranches"');
   });
 
   it("the branch form renders 'Upgrade your plan' as a link to the subscription page", () => {

@@ -5,7 +5,11 @@ import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { findBelowCostLines } from "@/lib/below-cost";
+import {
+  belowCostInputForTiers,
+  findBelowCostLines,
+  type PriceTier,
+} from "@/lib/below-cost";
 import { saleItemsToRpc, saleSchema } from "@/lib/validation/sales";
 import { getSale, listSellableMedicines } from "@/lib/server/sales";
 import {
@@ -40,6 +44,32 @@ function safeDbError(message: string | undefined, fallback: string): string {
   return message;
 }
 
+/**
+ * Stable sync error code for a sale failure (Area C3): the
+ * offline queue classifies retryable vs stuck from this code,
+ * not from English message text. RPC messages are matched only
+ * as the fallback for codes the database does not raise yet
+ * (module_disabled / subscription_locked come from 0055).
+ */
+function saleErrorCode(
+  message: string | undefined,
+  dbCode?: string,
+): string {
+  const text = (message ?? "").toLowerCase();
+  if (text.includes("module_disabled")) return "module_disabled";
+  if (text.includes("subscription_locked")) return "subscription_locked";
+  if (text.includes("not enough stock")) return "not_enough_stock";
+  if (text.includes("payment cannot be more")) return "payment_exceeds_total";
+  if (text.includes("branch not found")) return "branch_not_found";
+  if (text.includes("customer not found")) return "customer_not_found";
+  if (text.includes("medicine not found")) return "medicine_not_found";
+  if (text.includes("only pharmacy members") || text.includes("not authenticated"))
+    return "not_a_member";
+  if (dbCode === "23514" || text.includes("invalid") || text.includes("must be"))
+    return "invalid_sale";
+  return "server_error";
+}
+
 export async function createSaleAction(
   formData: FormData,
 ): Promise<ActionResult> {
@@ -60,6 +90,8 @@ export async function createSaleAction(
     customerPhone: formData.get("customerPhone"),
     customerId: formData.get("customerId"),
     idempotencyKey: keyRaw,
+    expectedOrganizationId:
+      String(formData.get("expectedOrganizationId") ?? "") || null,
     // Due sale to a new customer: details ride with the sale so
     // customer + sale complete in one request (2026-12-19).
     newDueCustomer: formData.get("dueCustomerName")
@@ -102,12 +134,15 @@ export async function syncOfflineSaleAction(payload: {
   customerId: string | null;
   idempotencyKey: string;
   newDueCustomer?: { name: string; phone: string; address: string } | null;
+  /** Pharmacy the sale was queued under; mismatch refuses (C3). */
+  expectedOrganizationId?: string | null;
 }): Promise<
   | { ok: true; saleId: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; errorCode: string }
 > {
   const result = await runCreateSale({ ...payload, allowNegative: true });
-  if (!result.ok) return { ok: false, error: result.error };
+  if (!result.ok)
+    return { ok: false, error: result.error, errorCode: result.errorCode };
   return { ok: true, saleId: result.saleId };
 }
 
@@ -122,15 +157,26 @@ export async function syncOfflineSaleAction(payload: {
  * these prices before sending it, so a price move cannot strand a
  * sale that already happened. Plain rows, no redirect.
  */
-export async function getSellablePricesAction(): Promise<
-  { medicineId: string; unitPrice: number }[]
+export async function getSellablePricesAction(
+  branchId?: string,
+  expectedOrganizationId?: string | null,
+): Promise<
+  { medicineId: string; unitPrice: number; priceTiers: PriceTier[] }[]
 > {
   if (!isSupabaseConfigured()) return [];
-  await requirePermission("pos.sell");
-  const sellable = await listSellableMedicines();
+  const ctx = await requirePermission("pos.sell");
+  if (
+    expectedOrganizationId &&
+    expectedOrganizationId !== ctx.organization.id
+  ) {
+    return [];
+  }
+  if (branchId) await verifyBranchOwnership(branchId);
+  const sellable = await listSellableMedicines({ branchId });
   return sellable.map((entry) => ({
     medicineId: entry.medicine.id,
     unitPrice: entry.unitPrice,
+    priceTiers: entry.priceTiers,
   }));
 }
 
@@ -148,11 +194,21 @@ export async function checkBelowCostAction(
   formData: FormData,
 ): Promise<{ ok: boolean; belowCost?: boolean }> {
   if (!isSupabaseConfigured()) return { ok: false };
+  let ctx;
   try {
-    await requirePermission("pos.sell");
+    ctx = await requirePermission("pos.sell");
   } catch {
     return { ok: false };
   }
+  const expectedOrganizationId =
+    String(formData.get("expectedOrganizationId") ?? "") || null;
+  if (
+    expectedOrganizationId &&
+    expectedOrganizationId !== ctx.organization.id
+  ) {
+    return { ok: false };
+  }
+  const branchId = String(formData.get("branchId") ?? "") || undefined;
   let itemsRaw: unknown = null;
   try {
     itemsRaw = JSON.parse(String(formData.get("items") ?? "null"));
@@ -160,31 +216,95 @@ export async function checkBelowCostAction(
     return { ok: false };
   }
   if (!Array.isArray(itemsRaw)) return { ok: false };
-  const discount = Number(formData.get("discount") ?? 0);
-  const sellable = await listSellableMedicines({ includeCost: true });
-  const byId = new Map(sellable.map((entry) => [entry.medicine.id, entry]));
-  const lines = itemsRaw.flatMap((raw) => {
+  const items = itemsRaw.flatMap((raw) => {
     if (!raw || typeof raw !== "object") return [];
     const { medicineId, quantity } = raw as {
       medicineId?: unknown;
       quantity?: unknown;
     };
     if (typeof medicineId !== "string") return [];
-    const entry = byId.get(medicineId);
-    if (!entry || !entry.fefoBatch) return [];
+    const qty = Number(quantity) || 0;
+    return qty > 0 ? [{ medicineId, quantity: qty }] : [];
+  });
+  if (items.length === 0) return { ok: true, belowCost: false };
+  const discountRaw = Number(formData.get("discount") ?? 0);
+  const discount = Number.isFinite(discountRaw)
+    ? Math.max(0, discountRaw)
+    : 0;
+  if (branchId) {
+    try {
+      await verifyBranchOwnership(branchId);
+    } catch {
+      return { ok: false };
+    }
+  }
+  // Narrow RPC (migration 0055): check_below_cost(org, branch,
+  // medicine, unit_price) -> boolean; cost never leaves the DB.
+  // The unit price sent is each line's blended tier price after
+  // its discount share, so split batches and discounts count.
+  // Caveat: the RPC checks ANY sellable batch in the branch, so
+  // an expensive later batch can warn even when the allocated
+  // tiers are fine — advisory only, the counter can sell anyway.
+  // Before 0055 the RPC is missing: fall back to the exact
+  // per-tier computation (includeCost sellable, branch-scoped).
+  const sellable = await listSellableMedicines({
+    includeCost: true,
+    branchId,
+  });
+  const byId = new Map(sellable.map((entry) => [entry.medicine.id, entry]));
+  const lines = items.flatMap((item) => {
+    const entry = byId.get(item.medicineId);
+    if (!entry) return [];
     return [
-      {
-        id: medicineId,
-        quantity: Number(quantity) || 0,
-        unitPrice: entry.unitPrice,
-        purchasePrice: entry.fefoBatch.purchasePrice,
-      },
+      belowCostInputForTiers(item.medicineId, entry.priceTiers, item.quantity),
     ];
   });
-  const flagged = findBelowCostLines(
-    lines,
-    Number.isFinite(discount) ? Math.max(0, discount) : 0,
-  );
+  if (branchId && lines.length > 0) {
+    const subtotal = lines.reduce(
+      (sum, line) =>
+        sum +
+        (line.allocations ?? []).reduce(
+          (acc, alloc) => acc + alloc.quantity * alloc.unitPrice,
+          0,
+        ),
+      0,
+    );
+    const supabase = await createClient();
+    const rpc = supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => PromiseLike<{
+      data: unknown;
+      error: { message?: string; code?: string } | null;
+    }>;
+    let rpcMissing = false;
+    for (const line of lines) {
+      const lineTotal = (line.allocations ?? []).reduce(
+        (acc, alloc) => acc + alloc.quantity * alloc.unitPrice,
+        0,
+      );
+      const share =
+        subtotal > 0 ? Math.min(discount, subtotal) * (lineTotal / subtotal) : 0;
+      const effectiveUnitPrice =
+        line.quantity > 0 ? (lineTotal - share) / line.quantity : 0;
+      const { data, error } = await rpc("check_below_cost", {
+        p_organization_id: ctx.organization.id,
+        p_branch_id: branchId,
+        p_medicine_id: line.id,
+        p_unit_price: Math.round(effectiveUnitPrice * 100) / 100,
+      });
+      if (error) {
+        if (error.code === "PGRST202" || error.code === "42883") {
+          rpcMissing = true;
+          break;
+        }
+        return { ok: false };
+      }
+      if (data === true) return { ok: true, belowCost: true };
+    }
+    if (!rpcMissing) return { ok: true, belowCost: false };
+  }
+  const flagged = findBelowCostLines(lines, discount);
   return { ok: true, belowCost: flagged.length > 0 };
 }
 
@@ -212,15 +332,20 @@ async function runCreateSale(input: {
   // out meanwhile — the shortfall goes negative on the earliest
   // unexpired batch. The counter sale never sets this.
   allowNegative?: boolean;
+  // Pharmacy the sale was queued/rung under (Area C3): when set,
+  // a different signed-in pharmacy refuses instead of recording
+  // the sale under the wrong organization.
+  expectedOrganizationId?: string | null;
 }): Promise<
   | { ok: true; saleId: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; errorCode: string }
 > {
   if (!isSupabaseConfigured()) {
     return {
       ok: false,
       error:
         "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+      errorCode: "server_error",
     };
   }
   const parsed = saleSchema.safeParse({
@@ -234,7 +359,11 @@ async function runCreateSale(input: {
     customerId: input.customerId,
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the sale — some details are missing or invalid." };
+    return {
+      ok: false,
+      error: "Check the sale — some details are missing or invalid.",
+      errorCode: "invalid_sale",
+    };
   }
   const dueParsed = input.newDueCustomer
     ? dueCustomerSchema.safeParse(input.newDueCustomer)
@@ -243,6 +372,7 @@ async function runCreateSale(input: {
     return {
       ok: false,
       error: "Due sale needs the customer name, a valid phone number and an address.",
+      errorCode: "invalid_sale",
     };
   }
   // Permission, subscription and branch checks in parallel: they
@@ -263,11 +393,22 @@ async function runCreateSale(input: {
     requireUsableSubscription(),
     verifyBranchOwnership(parsed.data.branchId),
   ]);
+  if (
+    input.expectedOrganizationId &&
+    input.expectedOrganizationId !== ctx.organization.id
+  ) {
+    return {
+      ok: false,
+      error: "This sale belongs to a different pharmacy.",
+      errorCode: "organization_mismatch",
+    };
+  }
   if (dueParsed && !canManageCustomers) {
     return {
       ok: false,
       error:
         "You cannot add a new due customer — ask the owner, or pick an existing customer.",
+      errorCode: "module_disabled",
     };
   }
   const idempotencyKey =
@@ -317,10 +458,16 @@ async function runCreateSale(input: {
       return {
         ok: false,
         error: safeDbError(dueError.message, "Could not complete this sale."),
+        errorCode: saleErrorCode(dueError.message, dueError.code),
       };
     }
     const saved = await saveDueCustomer(ctx.organization.id, dueParsed.data);
-    if (!saved.ok) return { ok: false, error: saved.error };
+    if (!saved.ok)
+      return {
+        ok: false,
+        error: saved.error,
+        errorCode: saleErrorCode(saved.error),
+      };
     parsed.data.customerId = saved.customer.id;
     parsed.data.customerName = saved.customer.name;
     parsed.data.customerPhone = saved.customer.phone ?? dueParsed.data.phone;
@@ -343,6 +490,7 @@ async function runCreateSale(input: {
     return {
       ok: false,
       error: safeDbError(error?.message, "Could not complete the sale."),
+      errorCode: saleErrorCode(error?.message, error?.code),
     };
   }
   revalidatePath("/pos");

@@ -72,6 +72,7 @@ export function StaffCreateForm() {
           <Label htmlFor="name">{p.name}</Label>
           <Input
             id="name"
+            className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5"
             placeholder={p.namePlaceholder}
             aria-invalid={Boolean(errors.name)}
             {...register("name")}
@@ -86,6 +87,7 @@ export function StaffCreateForm() {
           <Label htmlFor="email">{p.email}</Label>
           <Input
             id="email"
+            className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5"
             type="email"
             placeholder={p.emailPlaceholder}
             aria-invalid={Boolean(errors.email)}
@@ -100,7 +102,7 @@ export function StaffCreateForm() {
         <div className="flex flex-col gap-2">
           <Label>{p.role}</Label>
           <input type="hidden" {...register("role")} />
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label={p.role}>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 ring-1 ring-inset ring-slate-200/70 dark:bg-white/5 dark:ring-white/10" role="group" aria-label={p.role}>
             {(
               [
                 ["staff", p.roles.staff, UserRound],
@@ -114,8 +116,8 @@ export function StaffCreateForm() {
                 onClick={() => setValue("role", value)}
                 className={
                   role === value
-                    ? "flex h-9 items-center justify-center gap-1.5 rounded-lg bg-background text-sm font-semibold shadow-sm"
-                    : "flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm text-muted-foreground"
+                    ? "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-white text-sm font-semibold text-slate-800 shadow-sm dark:bg-slate-900 dark:text-white"
+                    : "flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl text-sm font-medium text-muted-foreground"
                 }
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -148,7 +150,7 @@ export function StaffCreateForm() {
         </div>
       </div>
 
-      <Button type="submit" className="h-11 w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full rounded-xl bg-gradient-to-r from-[#3b2d8f] to-[#0b5578] font-semibold text-white shadow-[0_12px_24px_-10px_rgb(59_45_143/0.7)] hover:from-[#33267d] hover:to-[#0a4a69] sm:w-auto sm:px-6" disabled={isPending}>
         <UserPlus className="size-4" aria-hidden="true" />
         {isPending ? p.adding : p.add}
       </Button>

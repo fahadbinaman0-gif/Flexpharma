@@ -355,6 +355,19 @@ describe("Settings — actions and page", () => {
     // No native date input anywhere on the form: the US mm/dd/yyyy
     // order is exactly what the user asked to be rid of.
     expect(form).not.toContain('type="date"');
+    // Owner bug 2026-12-28: after selecting a new date the box
+    // still showed the old one. Picking a day must update the
+    // shown value and the form value immediately.
+    const dob = readFileSync(
+      path.resolve(
+        __dirname,
+        "../../src/components/settings/date-of-birth-field.tsx",
+      ),
+      "utf8",
+    );
+    expect(dob).toContain("setShown(iso)");
+    expect(dob).toContain("onChange(iso)");
+    expect(dob).toContain("formatShort(shown)");
   });
 
   it("the top bar shows the profile photo when one is set", () => {

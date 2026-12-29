@@ -2,6 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
 import { normalizeSearchText } from "@/lib/search";
 import { PRIMARY_MEDICINES } from "@/lib/primary-medicines";
+import {
+  fetchAllPages,
+  fetchAllPagesInChunks,
+} from "@/lib/server/fetch-all-pages";
 import type {
   MedicineCatalogRow,
   MedicineRow,
@@ -69,12 +73,27 @@ export async function listPrimaryMedicines(): Promise<
   await requireMembership();
   const supabase = await createClient();
   const brands = [...new Set(PRIMARY_MEDICINES.map((m) => m.brand_name))];
-  const { data, error } = await supabase
-    .from("medicine_catalog")
-    .select("*")
-    .in("brand_name", brands);
-  if (error || !data) return [];
-  const rows = data as MedicineCatalogRow[];
+  // Chunked .in() + paging (Area C4): a common brand has many
+  // catalog rows; the first 1000 must not hide the curated row.
+  let rows: MedicineCatalogRow[];
+  try {
+    rows = await fetchAllPagesInChunks<MedicineCatalogRow, string>(
+      brands,
+      (chunk, from, to) =>
+        supabase
+          .from("medicine_catalog")
+          .select("*")
+          .in("brand_name", chunk)
+          .order("id", { ascending: true })
+          .range(from, to) as PromiseLike<{
+          data: MedicineCatalogRow[] | null;
+          error: { message?: string; code?: string } | null;
+        }>,
+      20,
+    );
+  } catch {
+    return [];
+  }
   const found: MedicineCatalogRow[] = [];
   for (const key of PRIMARY_MEDICINES) {
     const row = rows.find(
@@ -175,13 +194,22 @@ export async function listMedicineKeys(): Promise<
 > {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("medicines")
-    .select("id, brand_name, generic_name, strength, dosage_form, manufacturer")
-    .eq("organization_id", organization.id)
-    .eq("is_active", true);
-  if (error || !data) return [];
-  return data as Array<MedicineKey & { id: string }>;
+  // Paged (Area C4): every own medicine key, id order.
+  return fetchAllPages<MedicineKey & { id: string }>(
+    (from, to) =>
+      supabase
+        .from("medicines")
+        .select(
+          "id, brand_name, generic_name, strength, dosage_form, manufacturer",
+        )
+        .eq("organization_id", organization.id)
+        .eq("is_active", true)
+        .order("id", { ascending: true })
+        .range(from, to) as PromiseLike<{
+        data: Array<MedicineKey & { id: string }> | null;
+        error: { message?: string; code?: string } | null;
+      }>,
+  );
 }
 
 /** Pure match: same brand + generic + strength + form + maker (null counts as empty). */

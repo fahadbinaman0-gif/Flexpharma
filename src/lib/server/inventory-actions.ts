@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  fail,
+  mapDbError,
+  planLimitMax,
+  type ErrorCode,
+} from "@/lib/server/error-mapping";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -12,7 +18,6 @@ import {
   medicineSchema,
 } from "@/lib/validation/inventory";
 import {
-  countDemoMedicines,
   getMedicine,
   getBatch,
   listBranches,
@@ -53,18 +58,10 @@ import { defaultPackSize } from "@/lib/strip-pricing";
  * server never does floating-point money maths.
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  return message;
-}
 
 export async function createMedicineAction(
   formData: FormData,
@@ -84,14 +81,17 @@ export async function createMedicineAction(
     minStock: formData.get("minStock"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   const limitError = await checkMedicineLimit();
   if (limitError) {
-    return { ok: false, error: limitError };
+    const max = planLimitMax(limitError);
+    return max === undefined
+      ? fail("planLimit", { upgradeLink: true })
+      : fail("planLimitMedicines", { params: { max }, upgradeLink: true });
   }
   const supabase = await createClient();
-  const { error } = await supabase.from("medicines").insert({
+  const { data: createdRows, error } = await supabase.from("medicines").insert({
     organization_id: ctx.organization.id,
     brand_name: parsed.data.brandName,
     generic_name: parsed.data.genericName ?? null,
@@ -103,12 +103,9 @@ export async function createMedicineAction(
     unit: parsed.data.unit ?? null,
     min_stock: parsed.data.minStock,
     data_source: "manual",
-  });
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not save the medicine."),
-    };
+  }).select("id");
+  if (error || !createdRows || createdRows.length === 0) {
+    return fail(mapDbError(error, "medicineSaveFailed"));
   }
   revalidatePath("/medicines");
   redirectWithToast("/medicines");
@@ -120,9 +117,10 @@ export async function updateMedicineAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("medicines.manage");
+  await requireUsableSubscription();
   const existing = await getMedicine(medicineId);
   if (!existing) {
-    return { ok: false, error: "Medicine not found in your pharmacy." };
+    return fail("medicineNotFound");
   }
   const parsed = medicineSchema.safeParse({
     brandName: formData.get("brandName"),
@@ -136,10 +134,10 @@ export async function updateMedicineAction(
     minStock: formData.get("minStock"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updatedRows, error } = await supabase
     .from("medicines")
     .update({
       brand_name: parsed.data.brandName,
@@ -153,12 +151,12 @@ export async function updateMedicineAction(
       min_stock: parsed.data.minStock,
     })
     .eq("id", medicineId)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not save the medicine."),
-    };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !updatedRows || updatedRows.length === 0) {
+    return fail(
+      error ? mapDbError(error, "medicineSaveFailed") : "medicineNotFound",
+    );
   }
   revalidatePath("/medicines");
   revalidatePath(`/medicines/${medicineId}`);
@@ -170,21 +168,24 @@ export async function deactivateMedicineAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("medicines.manage");
+  await requireUsableSubscription();
   const existing = await getMedicine(medicineId);
   if (!existing) {
-    return { ok: false, error: "Medicine not found in your pharmacy." };
+    return fail("medicineNotFound");
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("medicines")
     .update({ is_active: false })
     .eq("id", medicineId)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not deactivate the medicine."),
-    };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error
+        ? mapDbError(error, "medicineDeactivateFailed")
+        : "medicineNotFound",
+    );
   }
   revalidatePath("/medicines");
   redirectWithToast("/medicines");
@@ -206,13 +207,13 @@ export async function addBatchAction(
     quantity: formData.get("quantity"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   // The branch and the medicine must both belong to this pharmacy.
   await verifyBranchOwnership(parsed.data.branchId);
   const medicine = await getMedicine(parsed.data.medicineId);
   if (!medicine) {
-    return { ok: false, error: "Medicine not found in your pharmacy." };
+    return fail("medicineNotFound");
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_batch", {
@@ -226,10 +227,7 @@ export async function addBatchAction(
     p_quantity: parsed.data.quantity,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not add the batch."),
-    };
+    return fail(mapDbError(error, "batchAddFailed"));
   }
   revalidatePath("/inventory");
   revalidatePath(`/medicines/${parsed.data.medicineId}`);
@@ -268,7 +266,7 @@ export async function getLastSellingPriceAction({
   if (!resolvedId) return null;
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("inventory_batches")
+    .from("inventory_batches_masked")
     .select("selling_price")
     .eq("organization_id", ctx.organization.id)
     .eq("medicine_id", resolvedId)
@@ -307,14 +305,14 @@ export async function quickAddStockAction(
   if (typeof medicineIdField === "string" && medicineIdField !== "") {
     const medicine = await getMedicine(medicineIdField);
     if (!medicine) {
-      return { ok: false, error: "That medicine was not found." };
+      return fail("medicineNotFound");
     }
     medicineId = medicine.id;
   } else {
     const catalogId = String(formData.get("catalogId") ?? "");
     const entry = await getCatalogEntry(catalogId);
     if (!entry) {
-      return { ok: false, error: "That catalog medicine was not found." };
+      return fail("catalogMedicineNotFound");
     }
     const keys = await listMedicineKeys();
     const found = findCatalogMedicineId(entry, keys);
@@ -325,13 +323,15 @@ export async function quickAddStockAction(
         "medicines.manage",
       );
       if (!canAddMedicine) {
-        return {
-          ok: false,
-          error: "Ask the owner to add this medicine to the pharmacy first.",
-        };
+        return fail("askOwnerAddMedicine");
       }
       const limitError = await checkMedicineLimit();
-      if (limitError) return { ok: false, error: limitError };
+      if (limitError) {
+        const max = planLimitMax(limitError);
+        return max === undefined
+          ? fail("planLimit", { upgradeLink: true })
+          : fail("planLimitMedicines", { params: { max }, upgradeLink: true });
+      }
       const { data, error } = await supabase
         .from("medicines")
         .insert({
@@ -348,7 +348,7 @@ export async function quickAddStockAction(
         .select("id")
         .single();
       if (error || !data) {
-        return { ok: false, error: "Could not add this medicine." };
+        return fail("medicineAddFailed");
       }
       medicineId = data.id;
     } else {
@@ -372,10 +372,7 @@ export async function quickAddStockAction(
     quantity: formData.get("quantity"),
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Check the form — some details are missing or invalid.",
-    };
+    return fail("checkForm");
   }
   await verifyBranchOwnership(parsed.data.branchId);
   const { error } = await supabase.rpc("add_batch", {
@@ -389,10 +386,7 @@ export async function quickAddStockAction(
     p_quantity: parsed.data.quantity,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not add the batch."),
-    };
+    return fail(mapDbError(error, "batchAddFailed"));
   }
   // Camera-scanned box barcode (2026-12-12): saved onto the
   // medicine only when it has none yet — a saved barcode is never
@@ -441,43 +435,39 @@ export async function linkBarcodeToMedicineAction(
   formData: FormData,
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
-  const dict = await getServerDictionary();
   let ctx;
   try {
     ctx = await requirePermission("medicines.manage");
     await requireUsableSubscription();
   } catch (error) {
     if (error instanceof AuthError) {
-      return { ok: false, error: dict.barcode.linkNoPermission };
+      return fail("barcodeLinkNoPermission");
     }
     throw error;
   }
   const medicineId = String(formData.get("medicineId") ?? "");
   const barcode = normalizeBarcode(String(formData.get("barcode") ?? ""));
   if (medicineId === "" || !isPlausibleBarcode(barcode)) {
-    return { ok: false, error: dict.barcode.linkFailed };
+    return fail("barcodeLinkFailed");
   }
   const medicine = await getMedicine(medicineId);
   if (!medicine) {
-    return { ok: false, error: dict.barcode.linkFailed };
+    return fail("barcodeLinkFailed");
   }
   if (barcodesMatch(medicine.barcode, barcode)) {
     return { ok: true };
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: linkedRows, error } = await supabase
     .from("medicines")
     .update({ barcode })
     .eq("id", medicine.id)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return {
-      ok: false,
-      error:
-        error.code === "23505"
-          ? dict.barcode.barcodeConflict
-          : dict.barcode.linkFailed,
-    };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !linkedRows || linkedRows.length === 0) {
+    return fail(
+      error?.code === "23505" ? "barcodeConflict" : "barcodeLinkFailed",
+    );
   }
   revalidatePath("/pos");
   revalidatePath("/medicines");
@@ -487,7 +477,7 @@ export async function linkBarcodeToMedicineAction(
 
 export type LinkBarcodeFromCatalogResult =
   | { ok: true; medicine: MedicineRow; retailPrice: number | null }
-  | { ok: false; error: string };
+  | { ok: false; error: string; errorCode?: ErrorCode };
 
 /**
  * Link a scanned barcode via the DGDA catalogue (POS dialog,
@@ -508,31 +498,26 @@ export async function linkBarcodeFromCatalogAction(
   formData: FormData,
 ): Promise<LinkBarcodeFromCatalogResult> {
   if (!isSupabaseConfigured()) {
-    return {
-      ok: false,
-      error:
-        "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-    };
+    return fail("notConfigured");
   }
-  const dict = await getServerDictionary();
   let ctx;
   try {
     ctx = await requirePermission("medicines.manage");
     await requireUsableSubscription();
   } catch (error) {
     if (error instanceof AuthError) {
-      return { ok: false, error: dict.barcode.linkNoPermission };
+      return fail("barcodeLinkNoPermission");
     }
     throw error;
   }
   const catalogId = String(formData.get("catalogId") ?? "");
   const barcode = normalizeBarcode(String(formData.get("barcode") ?? ""));
   if (catalogId === "" || !isPlausibleBarcode(barcode)) {
-    return { ok: false, error: dict.barcode.linkFailed };
+    return fail("barcodeLinkFailed");
   }
   const entry = await getCatalogEntry(catalogId);
   if (!entry) {
-    return { ok: false, error: dict.barcode.linkFailed };
+    return fail("barcodeLinkFailed");
   }
   const supabase = await createClient();
   const keys = await listMedicineKeys();
@@ -540,22 +525,19 @@ export async function linkBarcodeFromCatalogAction(
   if (existingId) {
     const medicine = await getMedicine(existingId);
     if (!medicine) {
-      return { ok: false, error: dict.barcode.linkFailed };
+      return fail("barcodeLinkFailed");
     }
     if (!barcodesMatch(medicine.barcode, barcode)) {
-      const { error } = await supabase
+      const { data: linkedRows, error } = await supabase
         .from("medicines")
         .update({ barcode })
         .eq("id", medicine.id)
-        .eq("organization_id", ctx.organization.id);
-      if (error) {
-        return {
-          ok: false,
-          error:
-            error.code === "23505"
-              ? dict.barcode.barcodeConflict
-              : dict.barcode.linkFailed,
-        };
+        .eq("organization_id", ctx.organization.id)
+        .select("id");
+      if (error || !linkedRows || linkedRows.length === 0) {
+        return fail(
+          error?.code === "23505" ? "barcodeConflict" : "barcodeLinkFailed",
+        );
       }
     }
     revalidatePath("/pos");
@@ -569,7 +551,10 @@ export async function linkBarcodeFromCatalogAction(
   }
   const limitError = await checkMedicineLimit();
   if (limitError) {
-    return { ok: false, error: limitError };
+    const max = planLimitMax(limitError);
+    return max === undefined
+      ? fail("planLimit", { upgradeLink: true })
+      : fail("planLimitMedicines", { params: { max }, upgradeLink: true });
   }
   const { data, error } = await supabase
     .from("medicines")
@@ -588,13 +573,7 @@ export async function linkBarcodeFromCatalogAction(
     .select("*")
     .single();
   if (error || !data) {
-    return {
-      ok: false,
-      error:
-        error?.code === "23505"
-          ? dict.barcode.barcodeConflict
-          : dict.barcode.linkFailed,
-    };
+    return fail(error?.code === "23505" ? "barcodeConflict" : "barcodeLinkFailed");
   }
   revalidatePath("/pos");
   revalidatePath("/medicines");
@@ -620,11 +599,11 @@ export async function adjustStockAction(
     note: formData.get("note"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   const batch = await getBatch(parsed.data.batchId);
   if (!batch) {
-    return { ok: false, error: "Batch not found in your pharmacy." };
+    return fail("batchNotFound");
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("adjust_stock", {
@@ -635,10 +614,7 @@ export async function adjustStockAction(
     p_reason: parsed.data.reason,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not adjust the stock."),
-    };
+    return fail(mapDbError(error, "stockAdjustFailed"));
   }
   revalidatePath("/inventory");
   revalidatePath(`/inventory/${parsed.data.batchId}`);
@@ -663,23 +639,23 @@ export async function updateBatchPriceAction(
     sellingPrice: formData.get("sellingPrice"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   const batch = await getBatch(parsed.data.batchId);
   if (!batch) {
-    return { ok: false, error: "Batch not found in your pharmacy." };
+    return fail("batchNotFound");
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("inventory_batches")
     .update({ selling_price: parsed.data.sellingPrice })
     .eq("id", parsed.data.batchId)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not save the selling price."),
-    };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error ? mapDbError(error, "sellingPriceSaveFailed") : "batchNotFound",
+    );
   }
   revalidatePath("/inventory");
   revalidatePath(`/inventory/${parsed.data.batchId}`);
@@ -722,9 +698,12 @@ export async function listBatchesForMedicineAction(
   if (!medicine) return [];
   const canViewCost = canPerform(role, "cost.view");
   const supabase = await createClient();
+  // Masked view (migration 0055): purchase_price is null for
+  // non-owners in the database itself; the strip below is belt
+  // and braces for the payload shape.
   const query = () =>
     supabase
-      .from("inventory_batches")
+      .from("inventory_batches_masked")
       .select("id, batch_no, expiry_date, purchase_price, selling_price, quantity_on_hand")
       .eq("organization_id", medicine.organization_id)
       .eq("medicine_id", medicineId)
@@ -734,13 +713,16 @@ export async function listBatchesForMedicineAction(
   if (error || !data) return [];
   return (data as {
     id: string; batch_no: string; expiry_date: string;
-    purchase_price: number | string; selling_price: number | string;
+    purchase_price: number | string | null; selling_price: number | string;
     quantity_on_hand: number;
   }[]).map((b) => ({
     id: b.id,
     batchNo: b.batch_no,
     expiryDate: b.expiry_date,
-    purchasePrice: canViewCost ? Number(b.purchase_price) : null,
+    purchasePrice:
+      canViewCost && b.purchase_price !== null
+        ? Number(b.purchase_price)
+        : null,
     sellingPrice: Number(b.selling_price),
     quantityOnHand: b.quantity_on_hand,
   }));
@@ -767,22 +749,22 @@ export type PosMedicineSaveResult =
       /** Updated batches, so POS refreshes locally — no page refetch. */
       batches: PosBatchRow[];
     }
-  | { ok: false; error: string };
+  | { ok: false; error: string; errorCode?: ErrorCode };
 
 export async function updatePosMedicineAction(
   formData: FormData,
 ): Promise<PosMedicineSaveResult> {
-  if (!isSupabaseConfigured()) return notConfigured() as PosMedicineSaveResult;
+  if (!isSupabaseConfigured()) return fail("notConfigured");
   const medicineId = formData.get("medicineId");
   if (typeof medicineId !== "string") {
-    return { ok: false, error: "Choose a medicine." };
+    return fail("chooseMedicine");
   }
   const hasMedicineFields = formData.has("brandName");
   const batchIds = [...formData.keys()]
     .map((key) => /^batch-(.+)-sellingPrice$/.exec(key)?.[1])
     .filter((id): id is string => Boolean(id));
   if (!hasMedicineFields && batchIds.length === 0) {
-    return { ok: false, error: "Nothing to save." };
+    return fail("nothingToSave");
   }
   // Validate everything that needs no database FIRST, so a bad
   // form costs zero round trips (save speed, owner 2026-12-20).
@@ -800,7 +782,7 @@ export async function updatePosMedicineAction(
       })
     : null;
   if (parsedMedicine && !parsedMedicine.success) {
-    return { ok: false, error: "Check the medicine details — some are missing or invalid." };
+    return fail("checkMedicineDetails");
   }
   const parsedBatchInputs: {
     batchId: string;
@@ -818,7 +800,7 @@ export async function updatePosMedicineAction(
       expiryDate: formData.get(`batch-${batchId}-expiryDate`) ?? undefined,
     });
     if (!parsed.success) {
-      return { ok: false, error: "Check the batches — a price, quantity or expiry date is missing or invalid." };
+      return fail("checkBatches");
     }
     parsedBatchInputs.push(parsed.data);
   }
@@ -849,17 +831,16 @@ export async function updatePosMedicineAction(
       getMedicine(medicineId),
     ]);
   if (!medicine) {
-    return { ok: false, error: "Medicine not found in your pharmacy." };
+    return fail("medicineNotFound");
   }
   if (hasMedicineFields && !medicineCtx) {
-    return { ok: false, error: "You do not have permission to edit medicines." };
+    return fail("noPermissionEditMedicines");
   }
   if (batchIds.length > 0 && !inventoryCtx) {
-    return { ok: false, error: "You do not have permission to change batch prices." };
+    return fail("noPermissionBatchPrices");
   }
   if (!subscriptionOk) {
-    // Re-run to surface the exact locked message.
-    await requireUsableSubscription();
+    return fail("subscriptionLocked");
   }
   const orgId = (medicineCtx ?? inventoryCtx)!.organization.id;
   const supabase = await createClient();
@@ -868,7 +849,7 @@ export async function updatePosMedicineAction(
     id: string;
     batch_no: string;
     expiry_date: string;
-    purchase_price: number | string;
+    purchase_price: number | string | null;
     selling_price: number | string;
     quantity_on_hand: number;
     removed_at: string | null;
@@ -876,17 +857,17 @@ export async function updatePosMedicineAction(
   let currentBatches: BatchRow[] = [];
   if (batchIds.length > 0) {
     const { data, error } = await supabase
-      .from("inventory_batches")
+      .from("inventory_batches_masked")
       .select("id, batch_no, expiry_date, purchase_price, selling_price, quantity_on_hand, removed_at")
       .eq("organization_id", orgId)
       .eq("medicine_id", medicineId)
       .in("id", batchIds);
     if (error || !data || data.length !== batchIds.length) {
-      return { ok: false, error: "Batch not found in your pharmacy." };
+      return fail("batchNotFound");
     }
     currentBatches = data as BatchRow[];
     if (currentBatches.some((b) => b.removed_at)) {
-      return { ok: false, error: "Batch not found in your pharmacy." };
+      return fail("batchNotFound");
     }
   }
   const currentById = new Map(currentBatches.map((b) => [b.id, b]));
@@ -898,11 +879,14 @@ export async function updatePosMedicineAction(
     canChangeCost &&
     parsedBatchInputs.some((b) => b.purchasePrice === undefined)
   ) {
-    return { ok: false, error: "Check the batch prices — a price is missing or invalid." };
+    return fail("checkBatchPrices");
   }
   // Only changed rows are written — an untouched save writes
   // nothing, and editing one price no longer rewrites every batch.
-  const writes: PromiseLike<{ error: { message: string } | null }>[] = [];
+  const writes: PromiseLike<{
+    data: unknown;
+    error: { message: string; code?: string } | null;
+  }>[] = [];
   let updatedMedicine = medicine;
   if (parsedMedicine && medicineCtx) {
     const next = {
@@ -926,7 +910,8 @@ export async function updatePosMedicineAction(
           .from("medicines")
           .update(next)
           .eq("id", medicineId)
-          .eq("organization_id", orgId),
+          .eq("organization_id", orgId)
+          .select("id"),
       );
     }
   }
@@ -934,18 +919,10 @@ export async function updatePosMedicineAction(
     const current = currentById.get(batch.batchId)!;
     const patch: {
       selling_price?: number;
-      purchase_price?: number;
       expiry_date?: string;
     } = {};
     if (Number(current.selling_price) !== batch.sellingPrice) {
       patch.selling_price = batch.sellingPrice;
-    }
-    if (
-      canChangeCost &&
-      batch.purchasePrice !== undefined &&
-      Number(current.purchase_price) !== batch.purchasePrice
-    ) {
-      patch.purchase_price = batch.purchasePrice;
     }
     if (batch.expiryDate && current.expiry_date !== batch.expiryDate) {
       patch.expiry_date = batch.expiryDate;
@@ -956,7 +933,22 @@ export async function updatePosMedicineAction(
           .from("inventory_batches")
           .update(patch)
           .eq("id", batch.batchId)
-          .eq("organization_id", orgId),
+          .eq("organization_id", orgId)
+          .select("id"),
+      );
+    }
+    // Cost writes go through the owner-only RPC (migration 0055
+    // revokes direct purchase_price writes).
+    if (
+      canChangeCost &&
+      batch.purchasePrice !== undefined &&
+      Number(current.purchase_price ?? NaN) !== batch.purchasePrice
+    ) {
+      writes.push(
+        supabase.rpc("update_batch_cost", {
+          p_batch_id: batch.batchId,
+          p_purchase_price: batch.purchasePrice,
+        }),
       );
     }
     // Quantity edit goes through the stock ledger (adjust_stock),
@@ -980,12 +972,15 @@ export async function updatePosMedicineAction(
   }
   // All writes in parallel — one stage, however many batches.
   const results = await Promise.all(writes);
-  const failed = results.find((r) => r.error);
-  if (failed?.error) {
-    return {
-      ok: false,
-      error: safeDbError(failed.error.message, "Could not save the medicine."),
-    };
+  const failed = results.find(
+    (r) => r.error || (Array.isArray(r.data) && r.data.length === 0),
+  );
+  if (failed) {
+    return fail(
+      failed.error
+        ? mapDbError(failed.error, "medicineSaveFailed")
+        : "notFound",
+    );
   }
   // POS updates from the returned rows; only /pos revalidates so
   // the next navigation is fresh (inventory/medicines are dynamic
@@ -1001,7 +996,10 @@ export async function updatePosMedicineAction(
         batchNo: current.batch_no,
         expiryDate: batch.expiryDate ?? current.expiry_date,
         purchasePrice: canChangeCost
-          ? (batch.purchasePrice ?? Number(current.purchase_price))
+          ? (batch.purchasePrice ??
+            (current.purchase_price === null
+              ? null
+              : Number(current.purchase_price)))
           : null,
         sellingPrice: batch.sellingPrice,
         quantityOnHand: batch.quantity ?? current.quantity_on_hand,
@@ -1026,7 +1024,7 @@ export async function removeBatchAction(
   await requireUsableSubscription();
   const batch = await getBatch(batchId);
   if (!batch || batch.removed_at) {
-    return { ok: false, error: "Batch not found in your pharmacy." };
+    return fail("batchNotFound");
   }
   const supabase = await createClient();
   if (batch.quantity_on_hand > 0) {
@@ -1038,20 +1036,25 @@ export async function removeBatchAction(
       p_reason: "count_correction",
     });
     if (error) {
-      return {
-        ok: false,
-        error: safeDbError(error.message, "Could not remove the batch."),
-      };
+      return fail(mapDbError(error, "batchRemoveFailed"));
     }
   }
-  // Stamp removed_at. Before migration 0053 the column is missing
-  // and this errors — the stock is already 0 so the batch cannot
-  // sell; it just stays visible until 0053 applies.
-  await supabase
+  // Stamp removed_at (migration 0053). The stock is already 0, so
+  // a failed stamp cannot sell — but it must not report success
+  // while the batch stays visible.
+  const { data: removedRows, error: removeError } = await supabase
     .from("inventory_batches")
     .update({ removed_at: new Date().toISOString() })
     .eq("id", batchId)
-    .eq("organization_id", ctx.organization.id);
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (removeError || !removedRows || removedRows.length === 0) {
+    return fail(
+      removeError
+        ? mapDbError(removeError, "batchRemoveFailed")
+        : "batchNotFound",
+    );
+  }
   revalidatePath("/pos");
   revalidatePath("/inventory");
   revalidatePath("/medicines");
@@ -1061,7 +1064,7 @@ export async function removeBatchAction(
 export async function removeDemoDataAction(): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("inventory.manage");
-  const t = await getServerDictionary();
+  await requireUsableSubscription();
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_demo_data", {
     p_organization_id: ctx.organization.id,
@@ -1078,15 +1081,9 @@ export async function removeDemoDataAction(): Promise<ActionResult> {
       error.message.includes("sale_items") ||
       error.message.includes("purchase_items")
     ) {
-      return {
-        ok: false,
-        error: t.inventory.demoBlocked,
-      };
+      return fail("demoBlocked");
     }
-    return {
-      ok: false,
-      error: safeDbError(error.message, t.inventory.demoRemoveFailed),
-    };
+    return fail(mapDbError(error, "demoRemoveFailed"));
   }
   revalidatePath("/medicines");
   revalidatePath("/inventory");

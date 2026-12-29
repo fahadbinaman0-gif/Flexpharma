@@ -13,8 +13,11 @@ import { getSaleDue } from "@/lib/server/customers";
 import { listSaleReturns } from "@/lib/server/returns";
 import { medicineDisplayName } from "@/lib/search";
 import { reverseSaleFormAction } from "@/lib/server/sale-actions";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -35,12 +38,17 @@ export default async function SaleDetailPage({
   const sale = await getSale(id);
   if (!sale) notFound();
   const t = await getServerDictionary();
-  const role = await getCurrentRole();
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
   // Cost visibility (Feature 8): the below-cost flag is computed
   // from batch purchase prices, so it is fetched only for the
   // Owner — for everyone else the alert, the per-item badge and
   // the "Cost ৳X per unit" line below simply never exist.
-  const canViewCost = canPerform(role, "cost.view");
+  const canViewCost = membership
+    ? await canPerformForOrg(membership.organization_id, role, "cost.view")
+    : false;
   const [payments, returns, due, belowCostItems] = await Promise.all([
     listPaymentsForSale(id),
     listSaleReturns(id),
@@ -49,7 +57,9 @@ export default async function SaleDetailPage({
     // purchase price — no new column, no migration.
     canViewCost ? getSaleBelowCostItems(sale) : Promise.resolve([]),
   ]);
-  const canSell = canPerform(role, "pos.sell");
+  const canSell = membership
+    ? await canPerformForOrg(membership.organization_id, role, "pos.sell")
+    : false;
   const totalRefunded = returns.reduce(
     (sum, r) => sum + Number(r.refund_amount),
     0,

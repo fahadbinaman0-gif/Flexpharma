@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   ADMIN_DATA_TAG,
@@ -19,18 +19,10 @@ import type { ActionResult } from "@/lib/server/auth-actions";
  * written to the audit log inside the RPC.
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  return message;
-}
 
 export async function updatePlatformSettingAction(
   formData: FormData,
@@ -42,7 +34,7 @@ export async function updatePlatformSettingAction(
     value: formData.get("value"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the value — it is outside the allowed range." };
+    return fail("settingValueOutOfRange");
   }
   const supabase = await adminDb();
   const { error } = await supabase.rpc("update_platform_setting", {
@@ -50,10 +42,7 @@ export async function updatePlatformSettingAction(
     p_value: parsed.data.value,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not update the setting."),
-    };
+    return fail(mapDbError(error, "platformSettingFailed"));
   }
   // A plan-price edit must show everywhere at once (owner
   // 2026-12-19): landing, pricing, subscription page, admin.

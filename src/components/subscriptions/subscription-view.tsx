@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarClock, Crown } from "lucide-react";
+import { CalendarClock, Crown, ReceiptText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   PLANS,
@@ -78,27 +78,27 @@ export function SubscriptionView({
     : [];
 
   return (
-    <div className="mb-6 flex flex-col gap-5">
-      <h2 className="text-lg font-semibold">{t.subscription.title}</h2>
+    <div className="mb-6 flex min-w-0 flex-col gap-5">
+      <h2 className="text-xl font-bold tracking-[-0.02em]">{t.subscription.title}</h2>
 
       {/* Current plan */}
-      <Card className="overflow-hidden border-brand-200 dark:border-brand-900">
+      <Card className="relative overflow-hidden rounded-[1.4rem] border-slate-200/70 shadow-[0_18px_40px_-20px_rgb(10_43_67/0.35)] dark:border-white/10">
         <CardContent className="p-0">
-          <div className="flex items-center gap-3.5 bg-gradient-to-r from-brand-700 to-brand-600 p-4 text-white">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
+          <div className="relative flex flex-wrap items-center gap-3.5 overflow-hidden bg-[linear-gradient(120deg,#06283d_0%,#0b5578_52%,#0d7a6e_110%)] p-5 text-white"><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-36 opacity-70 [background-image:radial-gradient(circle,rgb(255_255_255/0.22)_1px,transparent_1.4px)] [background-size:11px_11px] [mask-image:linear-gradient(to_left,black,transparent)]" /><span aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-16 size-40 rounded-full border border-white/10" />
+            <span className="relative flex size-12 shrink-0 items-center justify-center rounded-[0.95rem] bg-white/15 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] ring-1 ring-inset ring-white/25 backdrop-blur-sm">
               <Crown className="size-6" aria-hidden="true" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1">
               <p className="text-xs uppercase tracking-wide text-white/75">
                 {t.subscription.currentPlan}
               </p>
-              <p className="truncate text-xl font-bold leading-tight">
+              <p className="truncate text-[22px] font-bold leading-tight tracking-[-0.02em]">
                 {plan?.name ?? "—"}
               </p>
             </div>
             <span
               className={cn(
-                "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold",
+                "relative shrink-0 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm ring-1 ring-inset ring-white/40",
                 enforcement.state === "ok" && "bg-emerald-400/90 text-emerald-950",
                 enforcement.state === "grace" && "bg-amber-300 text-amber-950",
                 enforcement.state === "locked" && "bg-red-400 text-red-950",
@@ -108,7 +108,7 @@ export function SubscriptionView({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-3.5 text-sm">
+          <div className="mx-4 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-slate-50 px-3.5 py-3 text-sm ring-1 ring-inset ring-slate-200/70 dark:bg-white/5 dark:ring-white/10">
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <CalendarClock className="size-4" aria-hidden="true" />
               {subscription?.status === "trial"
@@ -131,7 +131,7 @@ export function SubscriptionView({
           </div>
 
           {usageRows.length > 0 ? (
-            <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
+            <div className="flex flex-col gap-2.5 px-4 pb-5 pt-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {t.subscription.usage}
               </p>
@@ -141,7 +141,7 @@ export function SubscriptionView({
                     ? Math.min(100, Math.round((row.used / row.limit) * 100))
                     : null;
                 return (
-                  <div key={row.label}>
+                  <div key={row.label} className="rounded-2xl bg-slate-50/80 px-3.5 py-3 ring-1 ring-inset ring-slate-200/60 dark:bg-white/5 dark:ring-white/10">
                     <div className="mb-1 flex items-baseline justify-between text-sm">
                       <span>{row.label}</span>
                       <span className="tabular-nums text-muted-foreground">
@@ -154,7 +154,7 @@ export function SubscriptionView({
                       </span>
                     </div>
                     <div
-                      className="h-1.5 overflow-hidden rounded-full bg-muted"
+                      className="h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10"
                       role="progressbar"
                       aria-label={row.label}
                       aria-valuenow={pct ?? undefined}
@@ -169,7 +169,7 @@ export function SubscriptionView({
                               ? "bg-red-500"
                               : pct >= 80
                                 ? "bg-amber-500"
-                                : "bg-brand-600",
+                                : "bg-gradient-to-r from-brand-600 to-teal-500",
                           )}
                           style={{ width: `${Math.max(pct, 2)}%` }}
                         />
@@ -187,25 +187,27 @@ export function SubscriptionView({
 
       {/* Payment history */}
       <div>
-        <h3 className="mb-2.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          {t.subscription.paymentHistory}
+        <h3 className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground"><span aria-hidden="true" className="size-1.5 rounded-full bg-gradient-to-br from-brand-500 to-teal-500" />{t.subscription.paymentHistory}<span aria-hidden="true" className="h-px min-w-0 flex-1 bg-gradient-to-r from-brand-200/80 to-transparent dark:from-brand-800/70" />
         </h3>
         {payments.length === 0 ? (
-          <Card>
-            <CardContent className="p-4 text-sm text-muted-foreground">
+          <Card className="rounded-[1.25rem] border-slate-200/70 shadow-sm dark:border-white/10">
+            <CardContent className="p-5 text-sm text-muted-foreground">
               {t.subscription.noPayments}
             </CardContent>
           </Card>
         ) : (
-          <Card>
-            <ul className="divide-y">
+          <Card className="overflow-hidden rounded-[1.25rem] border-slate-200/70 shadow-[0_12px_30px_-18px_rgb(10_43_67/0.35)] dark:border-white/10">
+            <ul className="divide-y divide-slate-100 dark:divide-white/5">
               {payments.map((payment) => (
                 <li
                   key={payment.id}
-                  className="flex items-center gap-3 px-4 py-3 text-sm"
+                  className="flex flex-wrap items-center gap-3 px-4 py-3.5 text-sm"
                 >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-50 to-teal-50 text-brand-700 ring-1 ring-inset ring-brand-100 dark:from-brand-950/60 dark:to-teal-950/40 dark:text-brand-300 dark:ring-white/10">
+                    <ReceiptText className="size-4" aria-hidden="true" />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">
+                    <p className="truncate font-semibold">
                       {PLANS[payment.plan].name}
                       <span className="ml-2 font-normal capitalize text-muted-foreground">
                         {payment.method}

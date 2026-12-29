@@ -47,8 +47,11 @@ import { getMySubscription } from "@/lib/server/subscriptions";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD, todayDhakaISO } from "@/lib/dates";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { listSales, listTodaySales } from "@/lib/server/sales";
 import { getReturnsTotalsBySaleId } from "@/lib/server/returns";
 import {
@@ -89,14 +92,21 @@ export default async function DashboardPage() {
   const { from: sevenDaysFrom } = last7DaysRange(today);
   const { monthStart, prevStart, prevEnd } = monthRanges(today);
   const yesterday = previousDay(today);
-  const role = await getCurrentRole();
-  const canViewReports = canPerform(role, "reports.view");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canViewReports = membership
+    ? await canPerformForOrg(membership.organization_id, role, "reports.view")
+    : false;
   // Cost visibility (Feature 8): profit and margin are Owner-only
   // — the Manager sees the same reports area, but without the
   // profit card, the margin subtext, or the gross/net profit rows
   // in the business summary below. Sales, purchases and stock
   // figures are unchanged for the Manager.
-  const canViewCost = canPerform(role, "cost.view");
+  const canViewCost = membership
+    ? await canPerformForOrg(membership.organization_id, role, "cost.view")
+    : false;
   const subscription = canViewReports ? await getMySubscription() : null;
   const planEnd =
     subscription?.status === "trial"
@@ -174,7 +184,7 @@ export default async function DashboardPage() {
     todayTrend = trendPercent(todaySummary.net_sales, yesterdaySummary.net_sales);
     monthNet = monthSummary.net_sales;
     monthTrend = trendPercent(monthSummary.net_sales, lastMonthSummary.net_sales);
-    monthGrossProfit = monthSummary.gross_profit;
+    monthGrossProfit = monthSummary.gross_profit ?? 0;
     monthCount = monthSummary.sale_count;
     purchasesTotal = purchasesMonth.total;
     purchasesCount = purchasesMonth.purchase_count;

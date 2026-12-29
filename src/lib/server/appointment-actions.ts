@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError, type ErrorCode } from "@/lib/server/error-mapping";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -32,12 +33,8 @@ import type { ActionResult } from "@/lib/server/auth-actions";
  * cancelling is a status, and finished appointments stay in Past.
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
 type ParsedAppointment = {
@@ -50,7 +47,7 @@ type ParsedAppointment = {
 
 function parseAppointmentForm(
   formData: FormData,
-): ParsedAppointment | { error: string } {
+): ParsedAppointment | { errorCode: ErrorCode } {
   const parsed = appointmentSchema.safeParse({
     patientName: formData.get("patientName"),
     patientPhone: formData.get("patientPhone") ?? undefined,
@@ -59,26 +56,20 @@ function parseAppointmentForm(
     appointmentAt: formData.get("appointmentAt"),
   });
   if (!parsed.success) {
-    return {
-      error: "Check the form — some details are missing or invalid.",
-    };
+    return { errorCode: "checkForm" };
   }
   const appointmentAtISO = dhakaWallTimeToISO(parsed.data.appointmentAt);
   if (!appointmentAtISO) {
-    return { error: "Choose a valid date and time." };
+    return { errorCode: "validDateTime" };
   }
   const problem = appointmentTimeProblem(appointmentAtISO, new Date());
   if (problem === "too-past") {
-    return {
-      error: "That date is more than a year ago — please check the year.",
-    };
+    return { errorCode: "dateTooPast" };
   }
   if (problem === "too-future") {
-    return {
-      error: "That date is more than two years ahead — please check the year.",
-    };
+    return { errorCode: "dateTooFuture" };
   }
-  if (problem) return { error: "Choose a valid date and time." };
+  if (problem) return { errorCode: "validDateTime" };
   return {
     patientName: parsed.data.patientName,
     patientPhone: parsed.data.patientPhone ?? null,
@@ -95,7 +86,7 @@ export async function createAppointmentAction(
   const ctx = await requirePermission("appointments.manage");
   await requireUsableSubscription();
   const parsed = parseAppointmentForm(formData);
-  if ("error" in parsed) return { ok: false, error: parsed.error };
+  if ("errorCode" in parsed) return fail(parsed.errorCode);
 
   const branches = await listBranches();
   const supabase = await createClient();
@@ -115,7 +106,7 @@ export async function createAppointmentAction(
     .select("id")
     .single();
   if (error || !data) {
-    return { ok: false, error: "Could not save the appointment." };
+    return fail(mapDbError(error, "appointmentSaveFailed"));
   }
   revalidatePath("/appointments");
   redirectWithToast(`/appointments/${data.id}`);
@@ -130,13 +121,13 @@ export async function updateAppointmentAction(
   const ctx = await requirePermission("appointments.manage");
   await requireUsableSubscription();
   const parsed = parseAppointmentForm(formData);
-  if ("error" in parsed) return { ok: false, error: parsed.error };
+  if ("errorCode" in parsed) return fail(parsed.errorCode);
   const { row } = await getAppointment(appointmentId);
   if (!row) {
-    return { ok: false, error: "Appointment not found in your pharmacy." };
+    return fail("appointmentNotFound");
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("appointments")
     .update({
       patient_name: parsed.patientName,
@@ -146,9 +137,14 @@ export async function updateAppointmentAction(
       appointment_at: parsed.appointmentAtISO,
     })
     .eq("id", appointmentId)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return { ok: false, error: "Could not save the appointment." };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error
+        ? mapDbError(error, "appointmentSaveFailed")
+        : "appointmentNotFound",
+    );
   }
   revalidatePath("/appointments");
   revalidatePath(`/appointments/${appointmentId}`);
@@ -170,17 +166,14 @@ export async function setAppointmentStatusAction(
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("appointments.manage");
   if (!isAppointmentStatus(status)) {
-    return { ok: false, error: "Unknown appointment status." };
+    return fail("unknownAppointmentStatus");
   }
   const { row } = await getAppointment(appointmentId);
   if (!row) {
-    return { ok: false, error: "Appointment not found in your pharmacy." };
+    return fail("appointmentNotFound");
   }
   if (!canTransitionAppointment(row.status, status)) {
-    return {
-      ok: false,
-      error: "This appointment cannot change to that status.",
-    };
+    return fail("appointmentTransitionInvalid");
   }
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -191,7 +184,7 @@ export async function setAppointmentStatusAction(
     .eq("status", row.status)
     .select("id");
   if (error || !data || data.length === 0) {
-    return { ok: false, error: "Could not update the appointment." };
+    return fail(mapDbError(error, "appointmentUpdateFailed"));
   }
   revalidatePath("/appointments");
   revalidatePath(`/appointments/${appointmentId}`);

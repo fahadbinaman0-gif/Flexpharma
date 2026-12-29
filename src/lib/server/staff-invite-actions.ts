@@ -1,6 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import {
+  fail,
+  planLimitMax,
+  type ErrorCode,
+} from "@/lib/server/error-mapping";
+import { getServerDictionary } from "@/lib/i18n/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -40,10 +46,7 @@ import type { StaffInviteRow } from "@/lib/supabase/database.types";
 
 export type InviteActionResult =
   | { ok: true; message?: string; joinLink?: string; emailSent?: boolean }
-  | { ok: false; error: string };
-
-const NOT_READY =
-  "Invite system is not ready yet. Add the staff member directly below.";
+  | { ok: false; error: string; errorCode?: ErrorCode };
 
 async function pendingInviteCount(organizationId: string): Promise<number> {
   const admin = createAdminClient();
@@ -70,24 +73,30 @@ async function limitError(organizationId: string): Promise<string | null> {
 export async function inviteStaffAction(
   formData: FormData,
 ): Promise<InviteActionResult> {
-  if (!isSupabaseConfigured()) return { ok: false, error: NOT_READY };
+  if (!isSupabaseConfigured()) return fail("inviteNotReady");
   const ctx = await requirePermission("staff.manage");
   const parsed = inviteStaffSchema.safeParse({
     email: formData.get("email"),
     role: formData.get("role"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Enter a valid email address and role." };
+    return fail("inviteEmailRoleInvalid");
   }
   if (parsed.data.email === (ctx.user.email ?? "").toLowerCase()) {
-    return { ok: false, error: "That is your own email address." };
+    return fail("ownEmail");
   }
   const members = await listStaff();
   if (members.some((m) => m.email.toLowerCase() === parsed.data.email)) {
-    return { ok: false, error: "This person is already on your staff list." };
+    return fail("alreadyOnStaff");
   }
-  const limit = await limitError(ctx.organization.id).catch(() => NOT_READY);
-  if (limit) return { ok: false, error: limit };
+  const limit = await limitError(ctx.organization.id).catch(() => "not-ready");
+  if (limit === "not-ready") return fail("inviteNotReady");
+  if (limit) {
+    const max = planLimitMax(limit);
+    return max === undefined
+      ? fail("planLimit", { upgradeLink: true })
+      : fail("planLimitUsers", { params: { max }, upgradeLink: true });
+  }
 
   const admin = createAdminClient();
   // Rate limit: invites created for this pharmacy in the last day.
@@ -98,7 +107,7 @@ export async function inviteStaffAction(
     .eq("organization_id", ctx.organization.id)
     .gte("created_at", since);
   if ((count ?? 0) >= INVITE_DAILY_LIMIT) {
-    return { ok: false, error: "Too many invites today. Try again tomorrow." };
+    return fail("tooManyInvites");
   }
   // One pending invite per email: revoke the old one first.
   await admin
@@ -119,7 +128,7 @@ export async function inviteStaffAction(
     expires_at: inviteExpiry().toISOString(),
     last_sent_at: new Date().toISOString(),
   });
-  if (error) return { ok: false, error: NOT_READY };
+  if (error) return fail("inviteNotReady");
 
   const emailSent = await sendInviteEmail({
     to: parsed.data.email,
@@ -133,15 +142,15 @@ export async function inviteStaffAction(
     emailSent,
     joinLink: joinUrl(token),
     message: emailSent
-      ? "Invite email sent."
-      : "Invite created. Email could not be sent — share this link with them.",
+      ? (await getServerDictionary()).staff.inviteSent
+      : (await getServerDictionary()).staff.inviteCreatedNoEmail,
   };
 }
 
 export async function resendInviteAction(
   inviteId: string,
 ): Promise<InviteActionResult> {
-  if (!isSupabaseConfigured()) return { ok: false, error: NOT_READY };
+  if (!isSupabaseConfigured()) return fail("inviteNotReady");
   const ctx = await requirePermission("staff.manage");
   const admin = createAdminClient();
   const { data } = await admin
@@ -150,25 +159,28 @@ export async function resendInviteAction(
     .eq("id", inviteId)
     .eq("organization_id", ctx.organization.id)
     .maybeSingle();
-  if (!data) return { ok: false, error: "Invite not found." };
+  if (!data) return fail("inviteNotFound");
   const invite = data as StaffInviteRow;
   if (inviteStatus(invite) === "accepted" || inviteStatus(invite) === "revoked") {
-    return { ok: false, error: "This invite is no longer active." };
+    return fail("inviteInactive");
   }
   if (resendTooSoon(invite.last_sent_at)) {
-    return { ok: false, error: "Just sent. Wait a few minutes before resending." };
+    return fail("inviteResendTooSoon");
   }
   // Fresh token each resend — old link stops working.
   const token = newInviteToken();
-  const { error } = await admin
+  const { data: resentRows, error } = await admin
     .from("staff_invites")
     .update({
       token_hash: hashInviteToken(token),
       expires_at: inviteExpiry().toISOString(),
       last_sent_at: new Date().toISOString(),
     })
-    .eq("id", invite.id);
-  if (error) return { ok: false, error: NOT_READY };
+    .eq("id", invite.id)
+    .select("id");
+  if (error || !resentRows || resentRows.length === 0) {
+    return fail("inviteNotReady");
+  }
   const emailSent = await sendInviteEmail({
     to: invite.email,
     pharmacyName: ctx.organization.name,
@@ -181,24 +193,27 @@ export async function resendInviteAction(
     emailSent,
     joinLink: joinUrl(token),
     message: emailSent
-      ? "Invite email sent again."
-      : "New link created. Email could not be sent — share this link with them.",
+      ? (await getServerDictionary()).staff.inviteResent
+      : (await getServerDictionary()).staff.inviteNewLinkNoEmail,
   };
 }
 
 export async function revokeInviteAction(
   inviteId: string,
 ): Promise<ActionResult> {
-  if (!isSupabaseConfigured()) return { ok: false, error: NOT_READY };
+  if (!isSupabaseConfigured()) return fail("inviteNotReady");
   const ctx = await requirePermission("staff.manage");
   const admin = createAdminClient();
-  const { error } = await admin
+  const { data, error } = await admin
     .from("staff_invites")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", inviteId)
     .eq("organization_id", ctx.organization.id)
-    .is("accepted_at", null);
-  if (error) return { ok: false, error: NOT_READY };
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .select("id");
+  if (error) return fail("inviteNotReady");
+  if (!data || data.length === 0) return fail("inviteInactive");
   revalidatePath("/staff");
   return { ok: true };
 }
@@ -225,10 +240,7 @@ async function acceptInvite(
       .eq("organization_id", invite.organization_id)
       .in("status", ["active", "invited"]);
     if ((count ?? 0) >= limits.maxUsers) {
-      return {
-        ok: false,
-        error: "This pharmacy has reached its user limit. Ask the owner to upgrade the plan.",
-      };
+      return fail("userLimitReached");
     }
   }
   const { data: existing } = await admin
@@ -245,35 +257,43 @@ async function acceptInvite(
       status: "active",
     });
     if (error) {
-      return { ok: false, error: "Could not join this pharmacy. Try again." };
+      return fail("joinFailed");
     }
   } else if (existing.status !== "active") {
-    await admin
+    const { data: memberRows, error: memberError } = await admin
       .from("memberships")
       .update({ status: "active", role: invite.role })
-      .eq("id", existing.id);
+      .eq("id", existing.id)
+      .select("id");
+    if (memberError || !memberRows || memberRows.length === 0) {
+      return fail("joinFailed");
+    }
   }
-  // Single use.
-  await admin
+  // Single use: claim the invite; a lost race must not join twice.
+  const { data: claimedRows, error: claimError } = await admin
     .from("staff_invites")
     .update({ accepted_at: new Date().toISOString() })
     .eq("id", invite.id)
-    .is("accepted_at", null);
+    .is("accepted_at", null)
+    .select("id");
+  if (claimError || !claimedRows || claimedRows.length === 0) {
+    return fail("inviteUsed");
+  }
   return { ok: true };
 }
 
 async function loadPendingInvite(
   token: string,
 ): Promise<
-  | { ok: false; error: string }
+  | { ok: false; errorCode: ErrorCode }
   | { ok: true; invite: StaffInviteRow & { pharmacyName: string } }
 > {
   const invite = await findInviteByToken(token);
-  if (!invite) return { ok: false, error: "This invite link is not valid." };
+  if (!invite) return { ok: false, errorCode: "inviteInvalid" };
   const status = inviteStatus(invite);
-  if (status === "accepted") return { ok: false, error: "This invite was already used. Log in instead." };
-  if (status === "revoked") return { ok: false, error: "This invite was cancelled. Ask the owner for a new one." };
-  if (status === "expired") return { ok: false, error: "This invite link has expired. Ask the owner to send it again." };
+  if (status === "accepted") return { ok: false, errorCode: "inviteUsed" };
+  if (status === "revoked") return { ok: false, errorCode: "inviteCancelled" };
+  if (status === "expired") return { ok: false, errorCode: "inviteExpired" };
   return { ok: true, invite };
 }
 
@@ -282,19 +302,16 @@ export async function joinWithPasswordAction(
   token: string,
   formData: FormData,
 ): Promise<ActionResult> {
-  if (!isSupabaseConfigured()) return { ok: false, error: NOT_READY };
+  if (!isSupabaseConfigured()) return fail("inviteNotReady");
   const parsed = joinStaffSchema.safeParse({
     name: formData.get("name"),
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Enter your name and a password of at least 8 characters with letters and numbers.",
-    };
+    return fail("joinNamePasswordInvalid");
   }
   const loaded = await loadPendingInvite(token);
-  if (!loaded.ok) return { ok: false, error: loaded.error };
+  if (!loaded.ok) return fail(loaded.errorCode);
   const invite = loaded.invite;
 
   const admin = createAdminClient();
@@ -314,11 +331,7 @@ export async function joinWithPasswordAction(
       password: parsed.data.password,
     });
     if (error || !data.user) {
-      return {
-        ok: false,
-        error:
-          "An account with this email already exists. Enter its password, or continue with Google.",
-      };
+      return fail("accountExistsEnterPassword");
     }
     userId = data.user.id;
   } else {
@@ -329,7 +342,7 @@ export async function joinWithPasswordAction(
       user_metadata: { full_name: parsed.data.name },
     });
     if (error || !created.user) {
-      return { ok: false, error: "Could not create your account. Try again." };
+      return fail("accountCreateFailed");
     }
     userId = created.user.id;
     const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -337,7 +350,7 @@ export async function joinWithPasswordAction(
       password: parsed.data.password,
     });
     if (signInError) {
-      return { ok: false, error: "Account created. Please log in." };
+      return fail("accountCreatedLogIn");
     }
   }
   const accepted = await acceptInvite(invite, userId);
@@ -347,16 +360,15 @@ export async function joinWithPasswordAction(
 
 /** Join while signed in (Google path): email must match the invite. */
 export async function joinSignedInAction(token: string): Promise<ActionResult> {
-  if (!isSupabaseConfigured()) return { ok: false, error: NOT_READY };
+  if (!isSupabaseConfigured()) return fail("inviteNotReady");
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Please sign in first." };
+  if (!user) return fail("signInFirst");
   const loaded = await loadPendingInvite(token);
-  if (!loaded.ok) return { ok: false, error: loaded.error };
+  if (!loaded.ok) return fail(loaded.errorCode);
   if ((user.email ?? "").toLowerCase() !== loaded.invite.email) {
-    return {
-      ok: false,
-      error: `This invite is for ${loaded.invite.email}. Sign in with that email.`,
-    };
+    return fail("inviteForOtherEmail", {
+      params: { email: loaded.invite.email },
+    });
   }
   const accepted = await acceptInvite(loaded.invite, user.id);
   if (!accepted.ok) return accepted;

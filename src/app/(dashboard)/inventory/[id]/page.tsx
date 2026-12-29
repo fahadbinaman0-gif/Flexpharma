@@ -20,8 +20,11 @@ import {
   getBatch,
   listMovementsForBatch,
 } from "@/lib/server/inventory";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 
 /**
  * Batch detail (Phase 3): the batch, its full movement history, and
@@ -52,11 +55,18 @@ export default async function BatchDetailPage({
   const t = await getServerDictionary();
   const locale = await getServerLocale();
   const movements = await listMovementsForBatch(id);
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "inventory.manage");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "inventory.manage")
+    : false;
   // Cost visibility (Feature 8): the purchase price row below is
   // Owner-only; everyone else sees selling price and stock only.
-  const canViewCost = canPerform(role, "cost.view");
+  const canViewCost = membership
+    ? await canPerformForOrg(membership.organization_id, role, "cost.view")
+    : false;
   // Reason labels for the movement history (migration 0043): the
   // reason is shown next to each adjustment, so the owner sees WHY
   // stock changed. Adjustments made before reasons existed have no

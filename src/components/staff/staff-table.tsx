@@ -27,7 +27,7 @@ export async function StaffTable({
   const t = await getServerDictionary();
   if (members.length === 0) {
     return (
-      <Card>
+      <Card className="overflow-hidden rounded-[1.5rem] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950">
         <CardContent className="p-5 text-sm text-muted-foreground">
           {t.staff.noStaff}
         </CardContent>
@@ -73,7 +73,7 @@ export async function StaffTable({
     <section aria-label={t.staff.membersTitle} className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-[15px] font-semibold">
         {t.staff.membersTitle}
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+        <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
           {members.length}
         </span>
       </h2>
@@ -84,13 +84,13 @@ export async function StaffTable({
           return (
             <Card
               key={member.membershipId}
-              className={`min-w-0 ${member.status === "disabled" ? "opacity-70" : ""}`}
+              className={`min-w-0 overflow-hidden rounded-[1.5rem] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950 ${member.status === "disabled" ? "opacity-70" : ""}`}
             >
               <CardContent className="flex h-full flex-col gap-3 p-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     aria-hidden="true"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-base font-bold text-white"
+                    className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7c6bd9] to-[#0b5578] text-base font-bold text-white shadow-lg ring-1 ring-inset ring-white/30 [box-shadow:inset_0_1px_0_rgb(255_255_255/0.35),0_8px_16px_-8px_rgb(59_45_143/0.6)]"
                   >
                     {initial(member)}
                   </span>
@@ -108,7 +108,7 @@ export async function StaffTable({
                       <span className="truncate">{member.email}</span>
                     </span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2 py-1 text-[11px] font-medium">
+                  <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200/70 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10">
                     <span
                       aria-hidden="true"
                       className={`size-1.5 rounded-full ${statusDot(member.status)}`}
@@ -127,14 +127,14 @@ export async function StaffTable({
                     <StaffResetPasswordForm userId={member.userId} />
                     {member.status === "active" || member.status === "invited" ? (
                       <form action={setStaffStatusFormAction.bind(null, member.userId, "disabled")}>
-                        <Button type="submit" variant="secondary" size="sm">
+                        <Button type="submit" variant="secondary" size="sm" className="h-9 rounded-xl border border-slate-200 bg-white font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
                           {t.staff.deactivate}
                         </Button>
                       </form>
                     ) : null}
                     {member.status === "disabled" ? (
                       <form action={setStaffStatusFormAction.bind(null, member.userId, "active")}>
-                        <Button type="submit" variant="secondary" size="sm">
+                        <Button type="submit" variant="secondary" size="sm" className="h-9 rounded-xl border border-slate-200 bg-white font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
                           {t.staff.reactivate}
                         </Button>
                       </form>

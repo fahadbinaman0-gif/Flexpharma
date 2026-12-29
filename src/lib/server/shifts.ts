@@ -5,8 +5,11 @@ import {
 } from "@/lib/server/membership";
 import { listBranches } from "@/lib/server/inventory";
 import {
-  cashSalesInShift,
-  computeExpectedCash,
+  cashLedgerInShift,
+  computeExpectedCashFromLedger,
+  type ShiftCashLedger,
+  type ShiftExpenseLike,
+  type ShiftPaymentLike,
   type ShiftWindow,
 } from "@/lib/shifts";
 import type { ShiftRow } from "@/lib/supabase/database.types";
@@ -35,12 +38,14 @@ function isMissingTable(error: { code?: string } | null): boolean {
 }
 
 /** An open shift with its live cash position (computed now, not stored). */
-export type OpenShiftLive = ShiftRow & {
-  cashSalesCount: number;
-  cashSalesTotal: number;
-  /** Opening float + cash sales so far. */
-  expectedCashNow: number;
-};
+export type OpenShiftLive = ShiftRow &
+  ShiftCashLedger & {
+    /** Legacy aliases of cashInCount / cashIn (pre-0055 displays). */
+    cashSalesCount: number;
+    cashSalesTotal: number;
+    /** Float + cash in − cash out − cash expenses so far (0055). */
+    expectedCashNow: number;
+  };
 
 export type BranchShiftState = {
   /** False when the shifts table does not exist yet. */
@@ -53,43 +58,54 @@ export type BranchShiftState = {
   canSeeAll: boolean;
 };
 
-type SaleWindowRow = {
-  branch_id: string;
-  sold_by: string | null;
-  status: string;
-  payment_method: string;
-  paid_amount: number;
-  created_at: string;
-};
-
-async function loadCashSalesForShift(
+async function loadLedgerForShift(
   organizationId: string,
   shift: ShiftWindow,
-): Promise<{ count: number; total: number }> {
+): Promise<ShiftCashLedger> {
   const supabase = await createClient();
-  const rows: SaleWindowRow[] = [];
+  const payments: ShiftPaymentLike[] = [];
   let from = 0;
   for (;;) {
     const { data, error } = await supabase
-      .from("sales")
-      .select(
-        "branch_id, sold_by, status, payment_method, paid_amount, created_at",
-      )
+      .from("payments")
+      .select("branch_id, created_by, direction, method, amount, created_at")
       .eq("organization_id", organizationId)
       .eq("branch_id", shift.branch_id)
-      .eq("sold_by", shift.opened_by ?? "")
-      .eq("status", "completed")
-      .eq("payment_method", "cash")
+      .eq("created_by", shift.opened_by ?? "")
+      .eq("method", "cash")
       .gte("created_at", shift.opened_at)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error || !data) break;
-    rows.push(...(data as unknown as SaleWindowRow[]));
+    payments.push(...(data as unknown as ShiftPaymentLike[]));
     if (data.length < PAGE_SIZE) break;
     from += PAGE_SIZE;
   }
-  // The pure helper re-checks the window/branch/seller so the live
-  // figure uses exactly the rule the close RPC applies in SQL.
-  return cashSalesInShift(rows, shift);
+  const expenses: ShiftExpenseLike[] = [];
+  from = 0;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("expenses")
+      .select("branch_id, created_by, payment_method, amount, created_at")
+      .eq("organization_id", organizationId)
+      .eq("branch_id", shift.branch_id)
+      .eq("created_by", shift.opened_by ?? "")
+      .eq("payment_method", "cash")
+      .gte("created_at", shift.opened_at)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    // Before migration 0055 the payment_method column is missing:
+    // cash expenses simply do not count yet, like the old preview.
+    if (error || !data) break;
+    expenses.push(...(data as unknown as ShiftExpenseLike[]));
+    if (data.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+  // The pure helper re-checks window/branch/actor/method so the
+  // live figure uses exactly the rule close_shift applies in SQL.
+  return cashLedgerInShift(payments, expenses, shift);
 }
 
 /** The shift state for one branch, for the POS shift panel. */
@@ -144,14 +160,15 @@ export async function getShiftStateForBranch(
   const openRow = (openData as unknown as ShiftRow[] | null)?.[0] ?? null;
   let openShift: OpenShiftLive | null = null;
   if (openRow) {
-    const live = await loadCashSalesForShift(ctx.organization.id, openRow);
+    const ledger = await loadLedgerForShift(ctx.organization.id, openRow);
     openShift = {
       ...openRow,
-      cashSalesCount: live.count,
-      cashSalesTotal: live.total,
-      expectedCashNow: computeExpectedCash(
+      ...ledger,
+      cashSalesCount: ledger.cashInCount,
+      cashSalesTotal: ledger.cashIn,
+      expectedCashNow: computeExpectedCashFromLedger(
         Number(openRow.opening_float),
-        live.total,
+        ledger,
       ),
     };
   }

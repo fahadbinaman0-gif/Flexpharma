@@ -47,7 +47,7 @@ describe("project audit fixes 2026-12-21", () => {
       s.indexOf("Reset one staff member"),
     );
     expect(create).not.toContain("updateUserById");
-    expect(create).toContain("Invite by email");
+    expect(create).toContain('fail("emailAlreadyHasAccount")');
   });
   it("auth callback rejects backslash redirect", () => {
     expect(read("src/app/auth/callback/route.ts")).toContain('"/\\\\"');

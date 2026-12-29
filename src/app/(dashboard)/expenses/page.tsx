@@ -6,8 +6,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ReportFilterForm } from "@/components/reports/report-filter-form";
 import { listExpenses } from "@/lib/server/expenses";
 import { listBranches } from "@/lib/server/inventory";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { parseReportParams } from "@/lib/server/report-filters";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
@@ -37,8 +40,13 @@ export default async function ExpensesPage({
   const branchName = (id: string) =>
     branches.find((b) => b.id === id)?.name ?? "—";
   const total = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "expenses.manage");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "expenses.manage")
+    : false;
   const t = await getServerDictionary();
 
   return (
@@ -110,7 +118,12 @@ export default async function ExpensesPage({
                   </p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">
                     {formatDateBD(expense.expense_date)} ·{" "}
-                    {branchName(expense.branch_id)}
+                    {branchName(expense.branch_id)} ·{" "}
+                    {
+                      t.expenses.paymentMethods[
+                        expense.payment_method ?? "cash"
+                      ]
+                    }
                     {expense.note ? ` · ${expense.note}` : ""}
                   </p>
                 </div>
@@ -141,6 +154,13 @@ export default async function ExpensesPage({
                     </td>
                     <td className="px-4 py-3">
                       {t.expenses.categories[expense.category]}
+                      <span className="block text-xs text-muted-foreground">
+                        {
+                          t.expenses.paymentMethods[
+                            expense.payment_method ?? "cash"
+                          ]
+                        }
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       {branchName(expense.branch_id)}

@@ -31,7 +31,12 @@ import {
   tapAddQuantity,
 } from "@/lib/strip-pricing";
 import { formatMonthYearBD } from "@/lib/dates";
-import { belowCostTotalLoss, findBelowCostLines } from "@/lib/below-cost";
+import {
+  belowCostInputForTiers,
+  belowCostTotalLoss,
+  findBelowCostLines,
+  lineTotalForQty,
+} from "@/lib/below-cost";
 import {
   orderPosDefaultList,
   posListControls,
@@ -73,8 +78,12 @@ import {
   type PosCustomerMode,
 } from "@/lib/customers";
 import {
+  clearSyncedSales,
+  discardQueuedSale,
   enqueueSale,
+  isLegacyQueuedSale,
   listQueuedSales,
+  pruneSyncedSales,
   updateQueuedSale,
   type QueuedSale,
 } from "@/lib/offline/db";
@@ -216,6 +225,8 @@ function useCatalogMatchesForStock(
  * their developer tools on F12, so it cannot be a reliable shortcut.
  */
 export function PosScreen({
+  organizationId,
+  initialBranchId,
   branches,
   sellable,
   recentMedicineIds,
@@ -228,6 +239,10 @@ export function PosScreen({
   canViewCost,
   initialPrimaryOpen = false,
 }: {
+  /** Owning pharmacy: offline queue/customers are scoped to it. */
+  organizationId: string;
+  /** Branch the server loaded stock for (?branch= / default). */
+  initialBranchId?: string;
   branches: BranchRow[];
   sellable: SellableMedicine[];
   /** Medicines from the most recent completed sales, newest first:
@@ -270,6 +285,36 @@ export function PosScreen({
   canViewCost?: boolean;
 }) {
   const { t, locale } = useLanguage();
+  // TODO(dictionary): pos.branchSwitch*, pos.queuedDiscard*,
+  // pos.queuedClearSynced, pos.queuedLegacy, pos.queuedError.*
+  // keys requested from the dictionary owner (Area C); short
+  // local labels until they land so Bangla never shows English.
+  const cLabels =
+    locale === "bn"
+      ? {
+          branchSwitchTitle: "শাখা বদলাবেন?",
+          branchSwitchNote: "কার্ট খালি হয়ে এই শাখার স্টক আসবে।",
+          branchSwitchConfirm: "হ্যাঁ, বদলান",
+          branchOffline: "শাখা বদলাতে ইন্টারনেট লাগবে।",
+          discard: "বাদ দিন",
+          discardTitle: "এই বিক্রয় বাদ দেবেন?",
+          discardNote: "এটি আর সিঙ্ক হবে না।",
+          clearSynced: "সিঙ্ক হওয়া মুছুন",
+          legacy: "পুরনো সারির বিক্রয়",
+          stuck: "সিঙ্ক হয়নি — দেখুন বা বাদ দিন।",
+        }
+      : {
+          branchSwitchTitle: "Switch branch?",
+          branchSwitchNote: "Cart clears; this branch's stock loads.",
+          branchSwitchConfirm: "Yes, switch",
+          branchOffline: "Connect to switch branch.",
+          discard: "Discard",
+          discardTitle: "Discard this sale?",
+          discardNote: "It will not sync.",
+          clearSynced: "Clear synced",
+          legacy: "Old queued sale",
+          stuck: "Could not sync — check or discard.",
+        };
   const router = useRouter();
   // Offline counter (Phases 2–3): the same hook the banner uses, so
   // the screen and the banner never disagree about the connection.
@@ -291,6 +336,10 @@ export function PosScreen({
   // (user, 2026-12-06): the counter stays short once the sales
   // have synced. The header with the count always stays visible.
   const [queuedCollapsed, setQueuedCollapsed] = useState(false);
+  // Branch switch waiting on cart-clear confirm (Area C1), and
+  // queued sale waiting on discard confirm (Area C3).
+  const [pendingBranchId, setPendingBranchId] = useState<string | null>(null);
+  const [discardKey, setDiscardKey] = useState<string | null>(null);
   // One-line sync status under the counter ("Sale queued…",
   // "Queued sales synced.", or the failure note). Cleared on the
   // next submit.
@@ -399,7 +448,11 @@ export function PosScreen({
   } = useForm<SaleFormValues>({
     resolver: zodResolver(saleSchema),
     defaultValues: {
-      branchId: branches.find((b) => b.is_default)?.id ?? branches[0]?.id ?? "",
+      branchId:
+        initialBranchId ??
+        branches.find((b) => b.is_default)?.id ??
+        branches[0]?.id ??
+        "",
       items: [],
       discount: 0,
       paymentMethod: "cash",
@@ -576,7 +629,10 @@ export function PosScreen({
     for (const item of items) {
       const entry = priceByMedicine.get(item.medicineId);
       if (!entry) continue;
-      total += saleLineTotal(Number(item.quantity), entry.unitPrice);
+      total +=
+        entry.priceTiers.length > 0
+          ? lineTotalForQty(entry.priceTiers, Number(item.quantity))
+          : saleLineTotal(Number(item.quantity), entry.unitPrice);
     }
     return Math.round(total * 100) / 100;
   }, [items, priceByMedicine]);
@@ -596,14 +652,13 @@ export function PosScreen({
     if (!canViewCost) return [];
     const lines = items.flatMap((item) => {
       const entry = priceByMedicine.get(item.medicineId);
-      if (!entry || !entry.fefoBatch) return [];
+      if (!entry || entry.priceTiers.length === 0) return [];
       return [
-        {
-          id: item.medicineId,
-          quantity: Number(item.quantity),
-          unitPrice: entry.unitPrice,
-          purchasePrice: entry.fefoBatch.purchasePrice,
-        },
+        belowCostInputForTiers(
+          item.medicineId,
+          entry.priceTiers,
+          Number(item.quantity),
+        ),
       ];
     });
     return findBelowCostLines(lines, discount);
@@ -631,8 +686,8 @@ export function PosScreen({
     () =>
       `${items
         .map((item) => `${item.medicineId}:${Number(item.quantity)}`)
-        .join("|")}|d:${discount}`,
-    [items, discount],
+        .join("|")}|d:${discount}|b:${saleBranchId}`,
+    [items, discount, saleBranchId],
   );
   const [serverBelowCostOpen, setServerBelowCostOpen] = useState(false);
   const [serverBelowCostConfirmed, setServerBelowCostConfirmed] = useState<
@@ -692,6 +747,9 @@ export function PosScreen({
   // scan/link) funnels through here. Cart stepper stays
   // piece-by-piece for loose sales.
   function addToCart(entry: SellableMedicine) {
+    // Stale list during a branch-switch refetch: never cart
+    // another branch's stock (Area C1).
+    if (entry.branchId && entry.branchId !== saleBranchId) return;
     const index = items.findIndex((i) => i.medicineId === entry.medicine.id);
     const current = index >= 0 ? Number(items[index].quantity) : 0;
     const delta = tapAddQuantity(
@@ -1042,11 +1100,11 @@ export function PosScreen({
       setCustomerResults(
         online
           ? await searchCustomersAction(term)
-          : await searchCustomersOffline(term),
+          : await searchCustomersOffline(term, organizationId),
       );
     }, 300);
     return () => clearTimeout(handle);
-  }, [customerQuery, online]);
+  }, [customerQuery, online, organizationId]);
 
   // One sync run: send every pending/failed queued sale, oldest
   // first, then refresh the list and the counter's server data.
@@ -1055,8 +1113,8 @@ export function PosScreen({
     syncRunning.current = true;
     setSyncing(true);
     try {
-      const summary = await syncQueuedSales();
-      setQueued(await listQueuedSales());
+      const summary = await syncQueuedSales(organizationId);
+      setQueued(await listQueuedSales(organizationId));
       if (summary.attempted === 0) return;
       if (summary.failed > 0) {
         setSyncNote(t.pos.syncFailed);
@@ -1070,7 +1128,7 @@ export function PosScreen({
       syncRunning.current = false;
       setSyncing(false);
     }
-  }, [router, t]);
+  }, [router, t, organizationId]);
 
   // Load the queue on mount; while online, refresh the customer
   // snapshot and sync anything the counter queued offline. Runs
@@ -1078,16 +1136,17 @@ export function PosScreen({
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      setQueued(await listQueuedSales());
+      await pruneSyncedSales().catch(() => 0);
+      setQueued(await listQueuedSales(organizationId));
       if (cancelled || !navigator.onLine) return;
-      await refreshCustomersCache();
+      await refreshCustomersCache(organizationId);
       if (!cancelled) await runSync();
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [online, runSync]);
+  }, [online, runSync, organizationId]);
 
   // The 'online' event sometimes never fires for an installed PWA
   // that was opened offline, so a queued sale can sit "Waiting to
@@ -1098,14 +1157,16 @@ export function PosScreen({
   // nothing when there is nothing to send.
   useEffect(() => {
     const hasPending = queued.some(
-      (row) => row.status === "pending" || row.status === "failed",
+      (row) =>
+        row.organizationId === organizationId &&
+        (row.status === "pending" || row.status === "failed"),
     );
     if (!hasPending) return;
     const handle = setInterval(() => {
       if (navigator.onLine) void runSync();
     }, 20000);
     return () => clearInterval(handle);
-  }, [queued, runSync]);
+  }, [queued, runSync, organizationId]);
 
   function pickCustomer(customer: PickedCustomer) {
     setPickedCustomer(customer);
@@ -1120,12 +1181,53 @@ export function PosScreen({
   // sync at once (the effect only fires on reconnect).
   const retryQueuedSale = useCallback(
     async (key: string) => {
-      await updateQueuedSale(key, { status: "pending", error: null });
-      setQueued(await listQueuedSales());
+      await updateQueuedSale(key, {
+        status: "pending",
+        error: null,
+        errorCode: null,
+        attempts: 0,
+      });
+      setQueued(await listQueuedSales(organizationId));
       await runSync();
     },
-    [runSync],
+    [runSync, organizationId],
   );
+
+  // Discard a stuck/legacy queued sale (confirm panel first).
+  async function discardQueued(key: string) {
+    await discardQueuedSale(key);
+    setDiscardKey(null);
+    setQueued(await listQueuedSales(organizationId));
+  }
+
+  async function clearSynced() {
+    await clearSyncedSales(organizationId);
+    setQueued(await listQueuedSales(organizationId));
+  }
+
+  // Branch switch (Area C1): stock is branch-scoped, so switching
+  // refetches the POS for that branch. A non-empty cart confirms
+  // first (prices/stock differ per branch); offline cannot
+  // refetch, so the branch stays put instead of lying.
+  function switchBranch(nextBranchId: string) {
+    setPendingBranchId(null);
+    setEditedSellable({});
+    setValue("items", []);
+    setValue("branchId", nextBranchId);
+    router.replace(`/pos?branch=${nextBranchId}`, { scroll: false });
+  }
+  function onBranchChange(nextBranchId: string) {
+    if (nextBranchId === saleBranchId) return;
+    if (!online) {
+      toast.error(cLabels.branchOffline);
+      return;
+    }
+    if (fields.length > 0) {
+      setPendingBranchId(nextBranchId);
+      return;
+    }
+    switchBranch(nextBranchId);
+  }
 
   function clearCustomer() {
     setPickedCustomer(null);
@@ -1297,6 +1399,8 @@ export function PosScreen({
           ),
         );
         formData.set("discount", String(values.discount));
+        formData.set("branchId", values.branchId);
+        formData.set("expectedOrganizationId", organizationId);
         const result = await checkBelowCostAction(formData);
         if (result.ok && result.belowCost) {
           setServerBelowCostOpen(true);
@@ -1324,6 +1428,7 @@ export function PosScreen({
       startTransition(async () => {
         const queuedSale = await enqueueSale({
           idempotencyKey,
+          organizationId,
           branchId: values.branchId,
           items: values.items.map((item) => {
             const entry = priceByMedicine.get(item.medicineId);
@@ -1336,7 +1441,19 @@ export function PosScreen({
                     entry.medicine.strength,
                   )
                 : "",
-              unitPrice: entry ? entry.unitPrice : 0,
+              unitPrice: entry
+                ? entry.priceTiers.length > 0 &&
+                  Number(item.quantity) > 0
+                  ? Math.round(
+                      (lineTotalForQty(
+                        entry.priceTiers,
+                        Number(item.quantity),
+                      ) /
+                        Number(item.quantity)) *
+                        100,
+                    ) / 100
+                  : entry.unitPrice
+                : 0,
             };
           }),
           discount: Number(values.discount),
@@ -1373,7 +1490,18 @@ export function PosScreen({
         setReceiptSale(queuedSale);
         // Fresh key and an empty cart for the next customer.
         setIdempotencyKey(crypto.randomUUID());
-        reset();
+        // Keep the current branch: reset() alone would revert to
+        // the mount-time branch while stock shown is this one's.
+        reset({
+          branchId: values.branchId,
+          items: [],
+          discount: 0,
+          paymentMethod: "cash",
+          paidAmount: 0,
+          customerName: "",
+          customerPhone: "",
+          customerId: "",
+        });
         setPickedCustomer(null);
         setCustomerMode("walkin");
         setDueName("");
@@ -1415,6 +1543,7 @@ export function PosScreen({
         formData.set("dueCustomerAddress", dueAddress.trim());
       }
       formData.set("idempotencyKey", idempotencyKey);
+      formData.set("expectedOrganizationId", organizationId);
       try {
         const result = await createSaleAction(formData);
         if (!result.ok) setError(result.error);
@@ -1867,7 +1996,17 @@ export function PosScreen({
                         </span>
                         <span className="flex shrink-0 items-center gap-1">
                           <span className="text-sm font-bold tabular-nums">
-                            {formatBDT(saleLineTotal(Number(item?.quantity ?? 1), entry.unitPrice))}
+                            {formatBDT(
+                              entry.priceTiers.length > 0
+                                ? lineTotalForQty(
+                                    entry.priceTiers,
+                                    Number(item?.quantity ?? 1),
+                                  )
+                                : saleLineTotal(
+                                    Number(item?.quantity ?? 1),
+                                    entry.unitPrice,
+                                  ),
+                            )}
                           </span>
                           <Button
                             type="button"
@@ -2153,7 +2292,8 @@ export function PosScreen({
               <Label htmlFor="pos-branch">{t.inventory.branch}</Label>
               <select
                 id="pos-branch"
-                {...register("branchId")}
+                value={saleBranchId}
+                onChange={(e) => onBranchChange(e.target.value)}
                 className="mt-1 w-full rounded-xl border bg-background px-3 py-2 text-sm"
               >
                 {branches.map((b) => (
@@ -2162,6 +2302,32 @@ export function PosScreen({
                   </option>
                 ))}
               </select>
+              {pendingBranchId ? (
+                <div
+                  role="alert"
+                  className="mt-2 space-y-2 rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40"
+                >
+                  <p className="font-semibold">{cLabels.branchSwitchTitle}</p>
+                  <p>{cLabels.branchSwitchNote}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => switchBranch(pendingBranchId)}
+                    >
+                      {cLabels.branchSwitchConfirm}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setPendingBranchId(null)}
+                    >
+                      {t.common.cancel}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </CardContent>
         </Card>
@@ -2437,13 +2603,27 @@ export function PosScreen({
               <p className="text-sm font-semibold">
                 {t.pos.queuedSales}
                 {queued.filter(
-                  (row) => row.status === "pending" || row.status === "failed",
+                  (row) =>
+                    row.organizationId === organizationId &&
+                    (row.status === "pending" || row.status === "failed"),
                 ).length > 0
-                  ? ` · ${queued.filter((row) => row.status === "pending" || row.status === "failed").length}`
+                  ? ` · ${queued.filter((row) => row.organizationId === organizationId && (row.status === "pending" || row.status === "failed")).length}`
                   : ""}
               </p>
+              {queued.some((row) => row.status === "synced") ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void clearSynced()}
+                >
+                  {cLabels.clearSynced}
+                </Button>
+              ) : null}
               {queued.some(
-                (row) => row.status === "pending" || row.status === "failed",
+                (row) =>
+                  row.organizationId === organizationId &&
+                  (row.status === "pending" || row.status === "failed"),
               ) ? (
                 <Button
                   type="button"
@@ -2477,11 +2657,13 @@ export function PosScreen({
                 <li key={row.idempotencyKey} className="space-y-1 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-medium">
-                      {row.items
-                        .slice(0, 2)
-                        .map((item) => item.brandName)
-                        .join(", ")}
-                      {row.items.length > 2
+                      {isLegacyQueuedSale(row)
+                        ? cLabels.legacy
+                        : row.items
+                            .slice(0, 2)
+                            .map((item) => item.brandName)
+                            .join(", ")}
+                      {!isLegacyQueuedSale(row) && row.items.length > 2
                         ? ` +${row.items.length - 2}`
                         : ""}
                     </span>
@@ -2516,13 +2698,14 @@ export function PosScreen({
                             : t.pos.queuedSynced}
                     </Badge>
                   </div>
-                  {row.status === "failed" && row.error ? (
+                  {row.status === "failed" && !isLegacyQueuedSale(row) ? (
                     <p className="text-xs leading-relaxed text-destructive">
-                      {row.error}
+                      {row.errorCode ? cLabels.stuck : row.error}
                     </p>
                   ) : null}
                   <div className="flex flex-wrap gap-2">
-                    {row.status === "failed" || row.status === "syncing" ? (
+                    {!isLegacyQueuedSale(row) &&
+                    (row.status === "failed" || row.status === "syncing") ? (
                       <Button
                         type="button"
                         variant="secondary"
@@ -2532,7 +2715,8 @@ export function PosScreen({
                         {t.pos.queuedRetry}
                       </Button>
                     ) : null}
-                    {row.status === "pending" || row.status === "failed" ? (
+                    {!isLegacyQueuedSale(row) &&
+                    (row.status === "pending" || row.status === "failed") ? (
                       <Button
                         type="button"
                         variant="secondary"
@@ -2540,6 +2724,16 @@ export function PosScreen({
                         onClick={() => setReceiptSale(row)}
                       >
                         {t.pos.queuedReceipt}
+                      </Button>
+                    ) : null}
+                    {row.status === "pending" || row.status === "failed" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setDiscardKey(row.idempotencyKey)}
+                      >
+                        {cLabels.discard}
                       </Button>
                     ) : null}
                     {row.status === "synced" && row.syncedSaleId ? (
@@ -2550,6 +2744,33 @@ export function PosScreen({
                       </Button>
                     ) : null}
                   </div>
+                  {discardKey === row.idempotencyKey ? (
+                    <div
+                      role="alert"
+                      className="space-y-2 rounded-xl border-2 border-red-300 bg-red-50 p-3 text-sm dark:border-red-800 dark:bg-red-950/40"
+                    >
+                      <p className="font-semibold">{cLabels.discardTitle}</p>
+                      <p>{cLabels.discardNote}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => void discardQueued(row.idempotencyKey)}
+                        >
+                          {cLabels.discard}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setDiscardKey(null)}
+                        >
+                          {t.common.cancel}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -2578,8 +2799,16 @@ export function PosScreen({
               ...prev,
               [medicine.id]: {
                 medicine,
+                branchId: saleBranchId,
                 availableQty: live.reduce((sum, b) => sum + b.quantityOnHand, 0),
                 unitPrice: live[0]?.sellingPrice ?? 0,
+                priceTiers: live.map((b) => ({
+                  batchNo: b.batchNo,
+                  expiryDate: b.expiryDate,
+                  qty: b.quantityOnHand,
+                  unitPrice: b.sellingPrice,
+                  purchasePrice: b.purchasePrice,
+                })),
                 fefoBatch: live[0]
                   ? {
                       batchNo: live[0].batchNo,

@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { getSupplierBalances, listSuppliers } from "@/lib/server/purchases";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
 
@@ -20,8 +23,13 @@ import { getServerDictionary } from "@/lib/i18n/server";
 export default async function SuppliersPage() {
   const suppliers = await listSuppliers();
   const balances = await getSupplierBalances();
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "suppliers.manage");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "suppliers.manage")
+    : false;
   const t = await getServerDictionary();
 
   return (

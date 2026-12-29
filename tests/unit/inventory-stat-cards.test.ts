@@ -46,7 +46,7 @@ describe("Inventory summary cards", () => {
   });
 
   it("the expired card's cost value is owner-only — others see units (Feature 8)", () => {
-    expect(inventoryPage).toContain('canPerform(role, "cost.view")');
+    expect(inventoryPage).toContain('canPerformForOrg(membership.organization_id, role, "cost.view")');
     expect(inventoryPage).toContain("if (canViewCost) {");
     expect(inventoryPage).toContain("`${units.expired} ${t.inventory.unitsOnHand}`");
   });

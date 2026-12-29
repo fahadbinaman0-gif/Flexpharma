@@ -26,7 +26,8 @@ import type { BranchShiftState } from "@/lib/server/shifts";
  * moved it off the POS counter so search is first there.
  *
  * One open shift per user per branch. While a shift is open the card
- * shows the float, the cash sales so far and the expected drawer
+ * shows the float, the cash in/out and cash expenses so far (the
+ * payments ledger, migration 0055) and the expected drawer
  * cash; closing asks for the counted cash and shows the expected
  * figure and the over/short variance BEFORE confirming — the
  * variance is computed live from the server-loaded figures with the
@@ -35,8 +36,8 @@ import type { BranchShiftState } from "@/lib/server/shifts";
  *
  * applied yet the state action returns available: false and the card
  * says so plainly instead of faking data.
- * Returns and expenses are not in the variance maths (the app has
- * no shift-scoped refund/expense record) — the close form says so.
+ * Expected cash is float + cash in − cash out − cash expenses for
+ * the opener in the window — the close form says so.
  */
 export function ShiftPanel({
   branchId,
@@ -178,14 +179,26 @@ export function ShiftPanel({
               </div>
               <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
                 <dt className="text-xs text-muted-foreground">
-                  {s.cashSalesSoFar} ·{" "}
-                  {s.cashSalesCount.replace(
-                    "{n}",
-                    String(openShift.cashSalesCount),
-                  )}
+                  {s.cashInSoFar}
                 </dt>
                 <dd className="break-words font-semibold tabular-nums">
-                  {formatBDT(openShift.cashSalesTotal, locale)}
+                  {formatBDT(openShift.cashIn, locale)}
+                </dd>
+              </div>
+              <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                <dt className="text-xs text-muted-foreground">
+                  {s.cashOutSoFar}
+                </dt>
+                <dd className="break-words font-semibold tabular-nums">
+                  {formatBDT(openShift.cashOut, locale)}
+                </dd>
+              </div>
+              <div className="min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60">
+                <dt className="text-xs text-muted-foreground">
+                  {s.cashExpensesSoFar}
+                </dt>
+                <dd className="break-words font-semibold tabular-nums">
+                  {formatBDT(openShift.cashExpenses, locale)}
                 </dd>
               </div>
               <div className="col-span-2 min-w-0 rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-950/60 sm:col-span-1">

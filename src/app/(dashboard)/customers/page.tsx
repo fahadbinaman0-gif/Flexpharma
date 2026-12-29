@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { listCustomers, getCustomerBalances } from "@/lib/server/customers";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { Badge } from "@/components/ui/badge";
@@ -31,8 +34,13 @@ export default async function CustomersPage({
     ? allCustomers.filter((c) => customerTypeOf(c) === typeFilter)
     : allCustomers;
   const balances = await getCustomerBalances();
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "customers.manage");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "customers.manage")
+    : false;
   const t = await getServerDictionary();
 
   const typeBadge = (customer: (typeof customers)[number]) => (

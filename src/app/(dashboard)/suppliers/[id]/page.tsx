@@ -12,8 +12,11 @@ import {
   getSupplierBalances,
   listPurchasesForSupplier,
 } from "@/lib/server/purchases";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
 import { deactivateSupplierFormAction } from "@/lib/server/purchase-actions";
@@ -34,8 +37,13 @@ export default async function SupplierDetailPage({
   if (!supplier) notFound();
   const purchases = await listPurchasesForSupplier(id);
   const balances = await getSupplierBalances();
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "suppliers.manage");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "suppliers.manage")
+    : false;
   const t = await getServerDictionary();
   const outstanding = balances[supplier.id] ?? 0;
 

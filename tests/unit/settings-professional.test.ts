@@ -30,7 +30,7 @@ describe("Settings — professional sections", () => {
     expect(invoice).toContain("peer-checked:bg-brand-600");
     expect(invoice).toContain("name={key}");
     const modules = read("src/components/staff/module-access-form.tsx");
-    expect(modules).toContain("peer-checked:bg-brand-600");
+    expect(modules).toContain("peer-checked:bg-gradient-to-r");
     expect(modules).toContain("name={`${role}.${module}`}");
     expect(modules).toContain("defaultChecked={initial[role][module]}");
   });

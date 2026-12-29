@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  fail,
+  localizedError,
+  mapDbError,
+} from "@/lib/server/error-mapping";
+import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -42,21 +48,10 @@ import type { StockTakeItemRow } from "@/lib/supabase/database.types";
  * skipped, named in apply_note, and reported to the caller.
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  if (message.includes("stock_takes") || message.includes("42P01")) {
-    return "Stock takes are not set up yet. This will start working once the setup is finished.";
-  }
-  return message;
-}
 
 export async function createStockTakeAction(
   formData: FormData,
@@ -69,10 +64,7 @@ export async function createStockTakeAction(
     note: formData.get("note") ?? undefined,
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Check the form — some details are missing or invalid.",
-    };
+    return fail("checkForm");
   }
   const branches = await listBranches();
   const supabase = await createClient();
@@ -88,10 +80,7 @@ export async function createStockTakeAction(
     .select("id")
     .single();
   if (error || !data) {
-    return {
-      ok: false,
-      error: safeDbError(error?.message, "Could not start the stock take."),
-    };
+    return fail(mapDbError(error, "stockTakeStartFailed"));
   }
   revalidatePath("/stock-takes");
   redirectWithToast(`/stock-takes/${data.id}`);
@@ -125,7 +114,7 @@ export async function searchStockTakeMedicinesAction(
 
   const [{ data: batches }, { data: existing }] = await Promise.all([
     supabase
-      .from("inventory_batches")
+      .from("inventory_batches_masked")
       .select("id, medicine_id, batch_no, expiry_date, quantity_on_hand")
       .eq("organization_id", ctx.organization.id)
       .in(
@@ -180,9 +169,9 @@ export async function addMedicineToStockTakeAction(
     .eq("id", stockTakeId)
     .eq("organization_id", ctx.organization.id)
     .single();
-  if (!take) return { ok: false, error: "Stock take not found." };
+  if (!take) return fail("stockTakeNotFound");
   if (!canStockTakeAction(take.status, "count")) {
-    return { ok: false, error: "This stock take is already completed." };
+    return fail("stockTakeCompleted");
   }
 
   const { data: medicine } = await supabase
@@ -192,19 +181,16 @@ export async function addMedicineToStockTakeAction(
     .eq("organization_id", ctx.organization.id)
     .single();
   if (!medicine) {
-    return { ok: false, error: "Medicine not found in your pharmacy." };
+    return fail("medicineNotFound");
   }
   const { data: batches } = await supabase
-    .from("inventory_batches")
+    .from("inventory_batches_masked")
     .select("id, batch_no, expiry_date, quantity_on_hand")
     .eq("organization_id", ctx.organization.id)
     .eq("medicine_id", medicine.id)
     .order("expiry_date", { ascending: true });
   if (!batches || batches.length === 0) {
-    return {
-      ok: false,
-      error: "This medicine has no batches to count. Add stock first.",
-    };
+    return fail("medicineNoBatches");
   }
   const label = stockTakeMedicineLabel(medicine);
   const { error } = await supabase.from("stock_take_items").upsert(
@@ -221,10 +207,7 @@ export async function addMedicineToStockTakeAction(
     { onConflict: "stock_take_id,batch_id", ignoreDuplicates: true },
   );
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not add the medicine."),
-    };
+    return fail(mapDbError(error, "stockTakeAddFailed"));
   }
   revalidatePath(`/stock-takes/${take.id}`);
   return { ok: true };
@@ -243,10 +226,7 @@ export async function setCountedQtyAction(
   if (countedQty !== null) {
     const parsed = countedQtySchema.safeParse(countedQty);
     if (!parsed.success) {
-      return {
-        ok: false,
-        error: "Counted quantity must be a whole number, zero or more.",
-      };
+      return fail("countedQtyInvalid");
     }
     value = parsed.data;
   }
@@ -257,21 +237,21 @@ export async function setCountedQtyAction(
     .eq("id", stockTakeId)
     .eq("organization_id", ctx.organization.id)
     .single();
-  if (!take) return { ok: false, error: "Stock take not found." };
+  if (!take) return fail("stockTakeNotFound");
   if (!canStockTakeAction(take.status, "count")) {
-    return { ok: false, error: "This stock take is already completed." };
+    return fail("stockTakeCompleted");
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("stock_take_items")
     .update({ counted_qty: value })
     .eq("id", itemId)
     .eq("stock_take_id", take.id)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not save the count."),
-    };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error ? mapDbError(error, "stockTakeCountSaveFailed") : "notFound",
+    );
   }
   revalidatePath(`/stock-takes/${take.id}`);
   return { ok: true };
@@ -292,21 +272,21 @@ export async function removeStockTakeItemAction(
     .eq("id", stockTakeId)
     .eq("organization_id", ctx.organization.id)
     .single();
-  if (!take) return { ok: false, error: "Stock take not found." };
+  if (!take) return fail("stockTakeNotFound");
   if (!canStockTakeAction(take.status, "count")) {
-    return { ok: false, error: "This stock take is already completed." };
+    return fail("stockTakeCompleted");
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("stock_take_items")
     .delete()
     .eq("id", itemId)
     .eq("stock_take_id", take.id)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not remove the batch."),
-    };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error ? mapDbError(error, "stockTakeRemoveFailed") : "notFound",
+    );
   }
   revalidatePath(`/stock-takes/${take.id}`);
   return { ok: true };
@@ -328,16 +308,10 @@ export async function discardStockTakeAction(
     .eq("status", "draft")
     .select("id");
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not discard the stock take."),
-    };
+    return fail(mapDbError(error, "stockTakeDiscardFailed"));
   }
   if (!data || data.length === 0) {
-    return {
-      ok: false,
-      error: "Only a draft stock take can be discarded.",
-    };
+    return fail("onlyDraftDiscard");
   }
   revalidatePath("/stock-takes");
   redirectWithToast("/stock-takes");
@@ -356,11 +330,7 @@ export async function applyStockTakeAction(
   const ctx = await requirePermission("inventory.manage");
   await requireUsableSubscription();
   if (!canApplyStockTake(ctx.membership.role)) {
-    return {
-      ok: false,
-      error:
-        "Only the Owner or a Manager can apply a stock take. Your counts are saved — ask them to review and apply.",
-    };
+    return fail("onlyOwnerManagerApplyStockTake");
   }
   const supabase = await createClient();
 
@@ -370,9 +340,9 @@ export async function applyStockTakeAction(
     .eq("id", stockTakeId)
     .eq("organization_id", ctx.organization.id)
     .single();
-  if (!take) return { ok: false, error: "Stock take not found." };
+  if (!take) return fail("stockTakeNotFound");
   if (!canStockTakeAction(take.status, "apply")) {
-    return { ok: false, error: "This stock take is already completed." };
+    return fail("stockTakeCompleted");
   }
 
   const { data: itemRows } = await supabase
@@ -384,10 +354,7 @@ export async function applyStockTakeAction(
   const items = (itemRows as StockTakeItemRow[] | null) ?? [];
   const counted = items.filter((item) => item.counted_qty !== null);
   if (counted.length === 0) {
-    return {
-      ok: false,
-      error: "Count at least one batch before applying.",
-    };
+    return fail("countAtLeastOneBatch");
   }
 
   // Current quantities, for the changed-since-count check.
@@ -397,7 +364,7 @@ export async function applyStockTakeAction(
   const currentQtyByBatch = new Map<string, number>();
   if (batchIds.length > 0) {
     const { data: batches } = await supabase
-      .from("inventory_batches")
+      .from("inventory_batches_masked")
       .select("id, quantity_on_hand")
       .eq("organization_id", ctx.organization.id)
       .in("id", batchIds);
@@ -430,32 +397,31 @@ export async function applyStockTakeAction(
     .eq("status", "draft")
     .select("id");
   if (claimError) {
-    return {
-      ok: false,
-      error: safeDbError(claimError.message, "Could not apply the stock take."),
-    };
+    return fail(mapDbError(claimError, "stockTakeApplyFailed"));
   }
   if (!claimed || claimed.length === 0) {
-    return { ok: false, error: "This stock take is already completed." };
+    return fail("stockTakeCompleted");
   }
 
   const note = take.name
     ? `Stock take: ${take.name}`
     : "Stock take count correction";
+  const t = await getServerDictionary();
+  const locale = await getServerLocale();
   let applied = 0;
   const problems: string[] = [];
   for (const decision of decisions) {
     const item = itemById.get(decision.itemId);
     const label = item
-      ? `${item.medicine_label}${item.batch_no ? ` (batch ${item.batch_no})` : ""}`
-      : "A batch";
+      ? `${item.medicine_label}${item.batch_no ? ` (${t.stockTake.batchLabel.replace("{batch}", item.batch_no)})` : ""}`
+      : t.stockTake.aBatch;
     if (decision.kind === "skip") {
       if (decision.reason === "would-go-negative") {
         problems.push(
-          `${label}: skipped — stock changed since counting and applying would go below zero. Recount this batch.`,
+          t.stockTake.skippedNegative.replace("{label}", label),
         );
       } else if (decision.reason === "batch-missing") {
-        problems.push(`${label}: skipped — the batch no longer exists.`);
+        problems.push(t.stockTake.skippedMissing.replace("{label}", label));
       }
       continue;
     }
@@ -468,7 +434,12 @@ export async function applyStockTakeAction(
     });
     if (error) {
       problems.push(
-        `${label}: could not adjust (${safeDbError(error.message, "unknown error")}).`,
+        t.stockTake.skippedAdjustFailed
+          .replace("{label}", label)
+          .replace(
+            "{reason}",
+            localizedError(mapDbError(error, "generic"), locale),
+          ),
       );
       continue;
     }
@@ -498,7 +469,9 @@ export async function applyStockTakeAction(
     ok: true,
     message:
       skipped === 0
-        ? `Stock take applied — ${applied} batch${applied === 1 ? "" : "es"} adjusted.`
-        : `Stock take applied — ${applied} adjusted, ${skipped} skipped. See the note on this record.`,
+        ? t.stockTake.appliedAll.replace("{n}", String(applied))
+        : t.stockTake.appliedSome
+            .replace("{applied}", String(applied))
+            .replace("{skipped}", String(skipped)),
   };
 }

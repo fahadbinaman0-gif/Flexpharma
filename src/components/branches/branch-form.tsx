@@ -111,6 +111,7 @@ export function BranchForm() {
           p.branchName,
           <Input
             id="name"
+            className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5"
             aria-invalid={Boolean(errors.name)}
             {...register("name")}
           />,
@@ -121,6 +122,7 @@ export function BranchForm() {
           <Input
             id="phone"
             type="tel"
+            className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5"
             placeholder="01712345678"
             aria-invalid={Boolean(errors.phone)}
             {...register("phone")}
@@ -130,10 +132,10 @@ export function BranchForm() {
       {field(
         "address",
         p.address,
-        <Input id="address" aria-invalid={Boolean(errors.address)} {...register("address")} />,
+        <Input id="address" className="h-11 rounded-xl bg-white shadow-sm dark:bg-white/5" aria-invalid={Boolean(errors.address)} {...register("address")} />,
       )}
 
-      <Button type="submit" className="h-11 w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className="h-11 w-full rounded-xl bg-gradient-to-r from-[#0b5578] to-teal-600 font-semibold text-white shadow-[0_12px_24px_-10px_rgb(11_85_120/0.7)] hover:from-[#0a4a69] hover:to-teal-700 sm:w-auto sm:px-6" disabled={isPending}>
         {isPending ? p.creating : p.createBranch}
       </Button>
     </form>

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ import {
   saleReturnSchema,
 } from "@/lib/validation/returns";
 import { getSale } from "@/lib/server/sales";
-import { getPurchase, listPurchaseItems } from "@/lib/server/purchases";
+import { getPurchase } from "@/lib/server/purchases";
 import { requirePermission } from "@/lib/server/membership";
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import type { ActionResult } from "@/lib/server/auth-actions";
@@ -30,18 +31,10 @@ import type { ActionResult } from "@/lib/server/auth-actions";
  * Manager only).
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  return message;
-}
 
 export async function createSaleReturnAction(
   formData: FormData,
@@ -53,7 +46,7 @@ export async function createSaleReturnAction(
   try {
     itemsRaw = JSON.parse(String(formData.get("items") ?? "null"));
   } catch {
-    return { ok: false, error: "The return items could not be read." };
+    return fail("itemsUnreadable");
   }
   const parsed = saleReturnSchema.safeParse({
     saleId: formData.get("saleId"),
@@ -61,14 +54,11 @@ export async function createSaleReturnAction(
     condition: formData.get("condition"),
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Check the return — choose at least one item and a quantity.",
-    };
+    return fail("checkReturnItems");
   }
   const sale = await getSale(parsed.data.saleId);
   if (!sale) {
-    return { ok: false, error: "Sale not found in your pharmacy." };
+    return fail("saleNotFound");
   }
   const keyRaw = String(formData.get("idempotencyKey") ?? "");
   const idempotencyKey =
@@ -81,10 +71,7 @@ export async function createSaleReturnAction(
     p_idempotency_key: idempotencyKey,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not record the return."),
-    };
+    return fail(mapDbError(error, "returnFailed"));
   }
   revalidatePath("/sales");
   revalidatePath(`/sales/${parsed.data.saleId}`);
@@ -124,17 +111,17 @@ export async function previewPurchaseRefundAction(
   if (!parsed.success) return { ok: false };
   const purchase = await getPurchase(parsed.data.purchaseId);
   if (!purchase) return { ok: false };
-  const items = await listPurchaseItems(parsed.data.purchaseId);
-  const priceById = new Map(
-    items.map((item) => [item.id, Number(item.purchase_price)]),
-  );
-  let total = 0;
-  for (const line of parsed.data.items) {
-    const price = priceById.get(line.purchaseItemId);
-    if (price === undefined) return { ok: false };
-    total += line.quantity * price;
-  }
-  return { ok: true, refundTotal: Math.round(total * 100) / 100 };
+  // preview_purchase_refund (migration 0055) computes the total in
+  // the database from recorded prices — the masked view returns a
+  // null purchase_price to non-owners, so the app must not price
+  // this itself.
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("preview_purchase_refund", {
+    p_purchase_id: parsed.data.purchaseId,
+    p_items: purchaseReturnItemsToRpc(parsed.data.items),
+  });
+  if (error || data === null || data === undefined) return { ok: false };
+  return { ok: true, refundTotal: Math.round(Number(data) * 100) / 100 };
 }
 
 export async function createPurchaseReturnAction(
@@ -147,21 +134,18 @@ export async function createPurchaseReturnAction(
   try {
     itemsRaw = JSON.parse(String(formData.get("items") ?? "null"));
   } catch {
-    return { ok: false, error: "The return items could not be read." };
+    return fail("itemsUnreadable");
   }
   const parsed = purchaseReturnSchema.safeParse({
     purchaseId: formData.get("purchaseId"),
     items: itemsRaw,
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Check the return — choose at least one item and a quantity.",
-    };
+    return fail("checkReturnItems");
   }
   const purchase = await getPurchase(parsed.data.purchaseId);
   if (!purchase) {
-    return { ok: false, error: "Purchase not found in your pharmacy." };
+    return fail("purchaseNotFound");
   }
   const keyRaw = String(formData.get("idempotencyKey") ?? "");
   const idempotencyKey =
@@ -173,10 +157,7 @@ export async function createPurchaseReturnAction(
     p_idempotency_key: idempotencyKey,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not record the return."),
-    };
+    return fail(mapDbError(error, "returnFailed"));
   }
   revalidatePath("/purchases");
   revalidatePath(`/purchases/${parsed.data.purchaseId}`);

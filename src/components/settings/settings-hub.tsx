@@ -8,7 +8,10 @@ import {
   User,
 } from "lucide-react";
 import { LanguageMark } from "@/components/layout/language-mark";
-import { HubLinkCard } from "@/components/layout/hub-link-card";
+import {
+  HubLinkCard,
+  type HubCardTone,
+} from "@/components/layout/hub-link-card";
 import { SettingsLogoutRow } from "@/components/settings/settings-logout-row";
 import { PageHeader } from "@/components/layout/page-header";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionary";
@@ -24,13 +27,19 @@ type HubItem = {
   /** Short real data only (plan name, language) — never a description. */
   value?: ReactNode;
   variant?: "default" | "featured";
+  tone: HubCardTone;
   className?: string;
 };
 
 function GroupHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground first:mt-0">
-      {children}
+    <h2 className="mb-2.5 mt-6 flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground first:mt-0">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-gradient-to-br from-brand-500 to-teal-500" />
+      <span className="shrink-0">{children}</span>
+      <span
+        aria-hidden="true"
+        className="h-px min-w-0 flex-1 bg-gradient-to-r from-brand-200/80 to-transparent dark:from-brand-800/70"
+      />
     </h2>
   );
 }
@@ -57,16 +66,19 @@ export function SettingsHub({
   const pharmacyItems: HubItem[] = [
     {
       href: "/settings/profile",
+      tone: "teal",
       icon: Building2,
       title: t.pages.settings.profileTitle,
     },
     {
       href: "/settings/manage",
+      tone: "violet",
       icon: FolderCog,
       title: t.pages.settings.manageTitle,
     },
     {
       href: "/settings/invoice",
+      tone: "amber",
       icon: Receipt,
       title: t.pages.settings.invoiceTitle,
     },
@@ -74,16 +86,19 @@ export function SettingsHub({
   const accountItems: HubItem[] = [
     {
       href: "/settings/account",
+      tone: "blue",
       icon: User,
       title: t.pages.settings.accountTitle,
     },
     {
       href: "/settings/password",
+      tone: "rose",
       icon: KeyRound,
       title: t.pages.settings.changePasswordTitle,
     },
     {
       href: "/settings/preferences",
+      tone: "emerald",
       icon: LanguageMark,
       iconClassName: "size-5",
       title: t.pages.settings.preferencesTitle,
@@ -102,6 +117,8 @@ export function SettingsHub({
           title={item.title}
           value={item.value}
           variant={item.variant}
+          tone={item.tone}
+          premium
           className={item.className}
         />
       ))}
@@ -117,6 +134,7 @@ export function SettingsHub({
         title={t.subscription.title}
         value={planName ?? undefined}
         variant="featured"
+        premium
         className="block"
       />
       <GroupHeading>{t.pages.settings.hubPharmacyGroup}</GroupHeading>

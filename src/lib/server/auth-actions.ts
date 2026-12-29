@@ -9,14 +9,23 @@ import {
   getActiveMembershipForUser,
   requireUser,
 } from "@/lib/server/membership";
+import {
+  fail,
+  mapAuthError,
+  mapDbError,
+  type ErrorCode,
+} from "@/lib/server/error-mapping";
+import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
  * Auth Server Actions (Phase 2). All auth goes through Supabase Auth on
  * the server; the browser never receives a session it can forge and
  * never decides which organization the user belongs to.
  *
- * Every action returns { ok: true } or { ok: false, error: <safe message> }
- * — Supabase internals are never leaked to the screen.
+ * Every action returns { ok: true } or
+ * { ok: false, error: <localized message>, errorCode: <stable code> }
+ * — Supabase internals are never leaked to the screen, and Bangla
+ * mode shows Bangla (Area C5, see lib/server/error-mapping).
  * Redirects happen via redirect() (Next.js convention) after success.
  */
 
@@ -25,25 +34,15 @@ export type ActionResult =
   | {
       ok: false;
       error: string;
+      /** Stable errors.* code; `error` is already localized. */
+      errorCode?: ErrorCode;
       /** The error is a plan limit: render "Upgrade your plan" as
        * a link to the subscription (upgrade) page. */
       upgradeLink?: boolean;
     };
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
-}
-
-function safeAuthError(message: string | undefined, fallback: string): string {
-  // Supabase messages are user-facing by design for auth, but keep them
-  // short and never include stack traces or internals.
-  if (!message) return fallback;
-  if (message.length > 200) return fallback;
-  return message;
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
 export async function signInAction(formData: FormData): Promise<ActionResult> {
@@ -53,15 +52,12 @@ export async function signInAction(formData: FormData): Promise<ActionResult> {
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Enter a valid email address and password." };
+    return fail("validEmailPassword");
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
-    return {
-      ok: false,
-      error: safeAuthError(error.message, "Could not log you in. Check your email and password."),
-    };
+return fail(mapAuthError(error, "loginFailed"));
   }
   // An invited staff member logs in directly (not through the invite
   // link): activate their 'invited' membership now, so the membership
@@ -84,7 +80,7 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -101,19 +97,13 @@ export async function signUpAction(formData: FormData): Promise<ActionResult> {
     },
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeAuthError(error.message, "Could not create your account. Try again."),
-    };
+return fail(mapAuthError(error, "accountCreateFailed"));
   }
   // If email confirmation is ON, there is no session yet: the user must
   // confirm their email first. If it is OFF, a session exists already.
   if (!data.session) {
-    return {
-      ok: true,
-      message:
-        "Account created. Check your email for a confirmation link, then log in.",
-    };
+    const t = await getServerDictionary();
+    return { ok: true, message: t.auth.accountCreatedConfirm };
   }
   redirect("/create-pharmacy");
 }
@@ -137,7 +127,7 @@ export async function requestPasswordResetAction(
   if (!isSupabaseConfigured()) return notConfigured();
   const email = String(formData.get("email") ?? "").trim();
   if (!email.includes("@")) {
-    return { ok: false, error: "Enter a valid email address." };
+    return fail("validEmail");
   }
   const supabase = await createClient();
   const appUrl =
@@ -146,16 +136,11 @@ export async function requestPasswordResetAction(
     redirectTo: `${appUrl.replace(/\/$/, "")}/auth/callback?next=/reset-password`,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeAuthError(error.message, "Could not send the reset email. Try again."),
-    };
+return fail(mapAuthError(error, "passwordResetEmailFailed"));
   }
   // Always say the same thing: never reveal whether an email is registered.
-  return {
-    ok: true,
-    message: "If an account exists for that email, a password reset link is on its way.",
-  };
+  const t = await getServerDictionary();
+  return { ok: true, message: t.auth.resetLinkSent };
 }
 
 export async function updatePasswordAction(
@@ -165,18 +150,15 @@ export async function updatePasswordAction(
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
   if (password.length < 8) {
-    return { ok: false, error: "Password must be at least 8 characters long." };
+    return fail("passwordTooShort");
   }
   if (password !== confirmPassword) {
-    return { ok: false, error: "Passwords do not match." };
+    return fail("passwordsDoNotMatch");
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    return {
-      ok: false,
-      error: safeAuthError(error.message, "Could not update your password. The reset link may have expired — request a new one."),
-    };
+return fail(mapAuthError(error, "passwordUpdateFailed"));
   }
   redirect("/dashboard");
 }
@@ -195,42 +177,37 @@ export async function changePasswordAction(
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
   if (currentPassword.length === 0) {
-    return { ok: false, error: "Enter your current password." };
+    return fail("currentPasswordRequired");
   }
   if (password.length < 8) {
-    return { ok: false, error: "Password must be at least 8 characters long." };
+    return fail("passwordTooShort");
   }
   if (password !== confirmPassword) {
-    return { ok: false, error: "Passwords do not match." };
+    return fail("passwordsDoNotMatch");
   }
   if (password === currentPassword) {
-    return {
-      ok: false,
-      error: "New password must be different from the current password.",
-    };
+return fail("newPasswordSame");
   }
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) {
-    return { ok: false, error: "You must be signed in to change your password." };
+    return fail("signedInRequired");
   }
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email: user.email,
     password: currentPassword,
   });
   if (signInError) {
-    return { ok: false, error: "Current password is incorrect." };
+    return fail("currentPasswordIncorrect");
   }
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    return {
-      ok: false,
-      error: safeAuthError(error.message, "Could not update your password. Try again."),
-    };
+return fail(mapAuthError(error, "passwordUpdateFailed"));
   }
-  return { ok: true, message: "Password updated." };
+  const t = await getServerDictionary();
+  return { ok: true, message: t.auth.passwordUpdated };
 }
 
 /**
@@ -262,7 +239,7 @@ export async function createPharmacyAction(
     branchAddress: formData.get("branchAddress") || undefined,
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
 
   const supabase = await createClient();
@@ -274,13 +251,7 @@ export async function createPharmacyAction(
     p_branch_address: parsed.data.branchAddress ?? null,
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeAuthError(
-        error.message,
-        "Could not create your pharmacy. Try again.",
-      ),
-    };
+return fail(mapDbError(error, "pharmacyCreateFailed"));
   }
   redirect("/dashboard");
 }

@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/server/membership";
 import type {
   PaymentRow,
-  PurchaseItemRow,
+  PurchaseItemMaskedRow,
   PurchaseRow,
   SupplierRow,
 } from "@/lib/supabase/database.types";
@@ -89,19 +89,24 @@ export async function getPurchase(
   return data as unknown as PurchaseWithSupplier;
 }
 
+/**
+ * Purchase lines through the masked view (migration 0055):
+ * purchase_price is null unless the caller is the Owner, so cost
+ * never reaches a manager/staff payload.
+ */
 export async function listPurchaseItems(
   purchaseId: string,
-): Promise<PurchaseItemRow[]> {
+): Promise<PurchaseItemMaskedRow[]> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("purchase_items")
+    .from("purchase_items_masked")
     .select("*")
     .eq("purchase_id", purchaseId)
     .eq("organization_id", organization.id)
     .order("created_at", { ascending: true });
   if (error || !data) return [];
-  return data as PurchaseItemRow[];
+  return data as PurchaseItemMaskedRow[];
 }
 
 export async function listPurchasePayments(

@@ -6,8 +6,11 @@ import { RestockPlanner } from "@/components/purchases/restock-planner";
 import { getRestockPlan } from "@/lib/server/restock";
 import { stripCostFromRestockPlan } from "@/lib/restock";
 import { listSuppliers } from "@/lib/server/purchases";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary } from "@/lib/i18n/server";
 
 /**
@@ -18,8 +21,14 @@ import { getServerDictionary } from "@/lib/i18n/server";
  * existing purchase form with the draft pre-filled.
  */
 export default async function RestockPage() {
-  const role = await getCurrentRole();
-  if (!canPerform(role, "purchases.manage")) redirect("/purchases");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "purchases.manage")
+    : false;
+  if (!canManage) redirect("/purchases");
   const [groups, suppliers] = await Promise.all([
     getRestockPlan(),
     listSuppliers(),
@@ -30,7 +39,9 @@ export default async function RestockPage() {
   // the plan still suggests quantities, but no cost reaches the
   // browser, and the purchase form it opens gets a 0 price the
   // user fills in from the supplier invoice.
-  const canViewCost = canPerform(role, "cost.view");
+  const canViewCost = membership
+    ? await canPerformForOrg(membership.organization_id, role, "cost.view")
+    : false;
   const visibleGroups = canViewCost ? groups : stripCostFromRestockPlan(groups);
 
   return (

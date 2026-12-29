@@ -1,6 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  fail,
+  mapDbError,
+  planLimitMax,
+} from "@/lib/server/error-mapping";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,18 +39,10 @@ import type { ActionResult } from "@/lib/server/auth-actions";
  * If the email already has an account, the password is reset to the one
  * the Owner just chose (admin update) and only the membership is added.
  */
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  return message;
-}
 
 export async function createStaffAction(
   formData: FormData,
@@ -59,18 +56,19 @@ export async function createStaffAction(
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error:
-        "Check the form — enter a name, a valid email, a role, and a password of at least 8 characters with letters and numbers.",
-    };
+    return fail("checkStaffForm");
   }
   if (parsed.data.email === (ctx.user.email ?? "").toLowerCase()) {
-    return { ok: false, error: "That is your own email address." };
+    return fail("ownEmail");
   }
   // Friendly pre-check (the add_staff_member RPC enforces the same limit).
   const limitError = await checkUserLimit();
-  if (limitError) return { ok: false, error: limitError };
+  if (limitError) {
+        const max = planLimitMax(limitError);
+        return max === undefined
+          ? fail("planLimit", { upgradeLink: true })
+          : fail("planLimitUsers", { params: { max }, upgradeLink: true });
+      }
 
   const admin = createAdminClient();
   // Look the email up first: createUser errors when the account exists.
@@ -87,11 +85,7 @@ export async function createStaffAction(
     // password here — any owner could otherwise take over another
     // pharmacy's account by typing its email. Existing accounts join
     // only through the email invite, where they prove ownership.
-    return {
-      ok: false,
-      error:
-        "This email already has a Flexpharma account. Use Invite by email so they can join with their own password.",
-    };
+    return fail("emailAlreadyHasAccount");
   } else {
     const { data: created, error: createError } =
       await admin.auth.admin.createUser({
@@ -101,21 +95,12 @@ export async function createStaffAction(
         user_metadata: { full_name: parsed.data.name },
       });
     if (createError || !created.user) {
-      return {
-        ok: false,
-        error: safeDbError(
-          createError?.message,
-          "Could not create this staff account. Check the email address.",
-        ),
-      };
+      return fail(mapDbError(createError, "staffCreateFailed"));
     }
     userId = created.user.id;
   }
   if (!userId) {
-    return {
-      ok: false,
-      error: "Could not create this staff account. Check the email address.",
-    };
+    return fail("staffCreateFailed");
   }
 
   const supabase = await createClient();
@@ -125,10 +110,7 @@ export async function createStaffAction(
     p_role: parsed.data.role,
   });
   if (memberError) {
-    return {
-      ok: false,
-      error: safeDbError(memberError.message, "Could not add this person."),
-    };
+    return fail(mapDbError(memberError, "staffAddFailed"));
   }
   revalidatePath("/staff");
   redirectWithToast("/staff");
@@ -156,28 +138,18 @@ export async function resetStaffPasswordAction(
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return {
-      ok: false,
-      error:
-        "Check the password — at least 8 characters with letters and numbers.",
-    };
+    return fail("checkPasswordStrength");
   }
   if (parsed.data.userId === ctx.user.id) {
-    return {
-      ok: false,
-      error: "You cannot reset your own password here. Use 'Forgot password' on the login page.",
-    };
+    return fail("cannotResetOwnPassword");
   }
   const members = await listStaff();
   const member = members.find((m) => m.userId === parsed.data.userId);
   if (!member) {
-    return { ok: false, error: "That person is not on your staff list." };
+    return fail("personNotOnStaff");
   }
   if (member.role === "owner") {
-    return {
-      ok: false,
-      error: "The pharmacy owner's password cannot be reset here.",
-    };
+    return fail("ownerPasswordResetNotAllowed");
   }
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.updateUserById(
@@ -185,10 +157,7 @@ export async function resetStaffPasswordAction(
     { password: parsed.data.password },
   );
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not reset this password."),
-    };
+    return fail(mapDbError(error, "staffPasswordResetFailed"));
   }
   return { ok: true };
 }
@@ -205,32 +174,29 @@ export async function setStaffStatusAction(
   const ctx = await requirePermission("staff.manage");
   const parsed = staffStatusSchema.safeParse(status);
   if (!parsed.success) {
-    return { ok: false, error: "Invalid status." };
+    return fail("invalidStatus");
   }
   if (userId === ctx.user.id) {
-    return { ok: false, error: "You cannot change your own status." };
+    return fail("cannotChangeOwnStatus");
   }
   const members = await listStaff();
   const member = members.find((m) => m.userId === userId);
   if (!member) {
-    return { ok: false, error: "That person is not on your staff list." };
+    return fail("personNotOnStaff");
   }
   if (member.role === "owner") {
-    return {
-      ok: false,
-      error: "The pharmacy owner cannot be deactivated.",
-    };
+    return fail("ownerCannotDeactivate");
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("memberships")
     .update({ status: parsed.data })
-    .eq("id", member.membershipId);
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not change the status."),
-    };
+    .eq("id", member.membershipId)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error ? mapDbError(error, "staffStatusFailed") : "personNotOnStaff",
+    );
   }
   revalidatePath("/staff");
   return { ok: true };

@@ -65,7 +65,7 @@ describe("Demo box shows demo-action errors", () => {
     // message into the dictionary's plain sentence, in the user's
     // language — the raw constraint name must never reach the user.
     expect(inventoryActions).toContain("foreign key");
-    expect(inventoryActions).toContain("t.inventory.demoBlocked");
+    expect(inventoryActions).toContain('fail("demoBlocked")');
     expect(inventoryActions).not.toContain("sale_items_batch_id_fkey");
     expect(inventoryActions).not.toContain("Demo data can't be removed");
   });

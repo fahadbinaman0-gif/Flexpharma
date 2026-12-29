@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
+import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -30,24 +32,17 @@ import type { ActionResult } from "@/lib/server/auth-actions";
  * bottom exist only for row buttons in server-rendered pages.
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-/** Returns an error message when the plan's branch limit is reached. */
-async function checkBranchLimit(): Promise<string | null> {
+/** The plan's branch limit when it is reached, else null. */
+async function checkBranchLimit(): Promise<number | null> {
   const plan = await getMyPlan();
   const limits = PLANS[plan];
   if (limits.maxBranches === null) return null;
   const branches = await listBranches();
-  if (branches.length >= limits.maxBranches) {
-    return `Your plan allows up to ${limits.maxBranches} ${limits.maxBranches === 1 ? "branch" : "branches"}. Upgrade your plan to add more.`;
-  }
-  return null;
+  return branches.length >= limits.maxBranches ? limits.maxBranches : null;
 }
 
 export async function createBranchAction(
@@ -55,28 +50,37 @@ export async function createBranchAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("inventory.manage");
+  await requireUsableSubscription();
   const parsed = branchSchema.safeParse({
     name: formData.get("name"),
     address: formData.get("address"),
     phone: formData.get("phone"),
   });
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid branch" };
+    return fail("checkForm");
   }
-  const limitError = await checkBranchLimit();
+  const limit = await checkBranchLimit();
   // upgradeLink: the form renders "Upgrade your plan" in this
   // message as a link to the subscription page (user, 2026-12-04).
-  if (limitError) return { ok: false, error: limitError, upgradeLink: true };
+  if (limit !== null) {
+    return fail("planLimitBranches", {
+      params: { max: limit },
+      upgradeLink: true,
+    });
+  }
   const supabase = await createClient();
-  const { error } = await supabase.from("branches").insert({
-    organization_id: ctx.organization.id,
-    name: parsed.data.name,
-    address: parsed.data.address,
-    phone: parsed.data.phone,
-    is_default: false,
-  });
-  if (error) {
-    return { ok: false, error: "Could not save the branch. Try again." };
+  const { data, error } = await supabase
+    .from("branches")
+    .insert({
+      organization_id: ctx.organization.id,
+      name: parsed.data.name,
+      address: parsed.data.address,
+      phone: parsed.data.phone,
+      is_default: false,
+    })
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(mapDbError(error, "branchSaveFailed"));
   }
   revalidatePath("/branches");
   redirectWithToast("/branches");
@@ -87,12 +91,13 @@ export async function setDefaultBranchAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   await requirePermission("inventory.manage");
+  await requireUsableSubscription();
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_default_branch", {
     p_branch_id: branchId,
   });
   if (error) {
-    return { ok: false, error: "Could not change the default branch. Try again." };
+    return fail(mapDbError(error, "branchDefaultFailed"));
   }
   revalidatePath("/branches");
   return { ok: true };

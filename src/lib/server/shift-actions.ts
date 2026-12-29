@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  fail,
+  mapDbError,
+  type ErrorCode,
+} from "@/lib/server/error-mapping";
+import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import { createClient } from "@/lib/supabase/server";
 import {
   AuthError,
@@ -29,19 +35,19 @@ import {
 
 export type ShiftActionResult =
   | { ok: true; shiftId?: string; close?: CloseShiftFigures }
-  | { ok: false; error: string };
+  | { ok: false; error: string; errorCode?: ErrorCode };
 
 export type CloseShiftFigures = {
   expectedCash: number;
   variance: number;
   cashSalesTotal: number;
   cashSalesCount: number;
+  /** Ledger snapshot (migration 0055); null before it applies. */
+  cashInTotal: number | null;
+  cashOutTotal: number | null;
+  cashExpensesTotal: number | null;
 };
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  return message;
-}
 
 /**
  * Shift state for one branch, for the POS shift panel. A missing
@@ -68,21 +74,27 @@ export async function openShiftAction(input: {
 }): Promise<ShiftActionResult> {
   try {
     await requirePermission("pos.sell");
+    await requireUsableSubscription();
   } catch (error) {
     if (error instanceof AuthError) {
-      return { ok: false, error: "You do not have permission to open a shift." };
+      return fail(
+        error.errorCode === "subscriptionLocked" ||
+          error.errorCode === "moduleDisabled"
+          ? error.errorCode
+          : "noPermissionOpenShift",
+      );
     }
     throw error;
   }
   const parsed = openShiftSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: "Check the opening float — enter 0 or more." };
+    return fail("openingFloatInvalid");
   }
   try {
     await verifyBranchOwnership(parsed.data.branchId);
   } catch (error) {
     if (error instanceof AuthError) {
-      return { ok: false, error: "That branch does not belong to your pharmacy." };
+      return fail("branchNotYours");
     }
     throw error;
   }
@@ -92,13 +104,7 @@ export async function openShiftAction(input: {
     p_opening_float: parsed.data.openingFloat,
   });
   if (error || !data) {
-    return {
-      ok: false,
-      error: safeDbError(
-        error?.message,
-        "Could not open the shift. The shifts update may not be applied yet.",
-      ),
-    };
+    return fail(mapDbError(error, "shiftOpenFailed"));
   }
   revalidatePath("/pos");
   return { ok: true, shiftId: data as string };
@@ -112,13 +118,13 @@ export async function closeShiftAction(input: {
     await requirePermission("pos.sell");
   } catch (error) {
     if (error instanceof AuthError) {
-      return { ok: false, error: "You do not have permission to close a shift." };
+      return fail("noPermissionCloseShift");
     }
     throw error;
   }
   const parsed = closeShiftSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: "Check the counted cash — enter 0 or more." };
+    return fail("countedCashInvalid");
   }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("close_shift", {
@@ -126,16 +132,16 @@ export async function closeShiftAction(input: {
     p_counted_cash: parsed.data.countedCash,
   });
   if (error || !data) {
-    return {
-      ok: false,
-      error: safeDbError(error?.message, "Could not close the shift."),
-    };
+    return fail(mapDbError(error, "shiftCloseFailed"));
   }
   const figures = data as unknown as {
     expected_cash: number;
     variance: number;
     cash_sales_total: number;
     cash_sales_count: number;
+    cash_in_total?: number | null;
+    cash_out_total?: number | null;
+    cash_expenses_total?: number | null;
   };
   revalidatePath("/pos");
   revalidatePath("/pos/shifts");
@@ -146,6 +152,16 @@ export async function closeShiftAction(input: {
       variance: Number(figures.variance),
       cashSalesTotal: Number(figures.cash_sales_total),
       cashSalesCount: Number(figures.cash_sales_count),
+      cashInTotal:
+        figures.cash_in_total == null ? null : Number(figures.cash_in_total),
+      cashOutTotal:
+        figures.cash_out_total == null
+          ? null
+          : Number(figures.cash_out_total),
+      cashExpensesTotal:
+        figures.cash_expenses_total == null
+          ? null
+          : Number(figures.cash_expenses_total),
     },
   };
 }

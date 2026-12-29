@@ -65,8 +65,7 @@ export function SubscriptionPlansPayment({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h3 className="mb-2.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          {t.subscription.plansTitle}
+        <h3 className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground"><span aria-hidden="true" className="size-1.5 rounded-full bg-gradient-to-br from-brand-500 to-teal-500" />{t.subscription.plansTitle}<span aria-hidden="true" className="h-px min-w-0 flex-1 bg-gradient-to-r from-brand-200/80 to-transparent dark:from-brand-800/70" />
         </h3>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {PLAN_ORDER.map((key) => {
@@ -80,14 +79,14 @@ export function SubscriptionPlansPayment({
                 onClick={() => setSelected(key)}
                 aria-pressed={isSelected}
                 className={cn(
-                  "rounded-2xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
+                  "relative min-w-0 overflow-hidden rounded-[1.25rem] border bg-[linear-gradient(160deg,#ffffff_0%,#ffffff_55%,#f4f8fb_100%)] p-4 text-left shadow-[0_10px_28px_-16px_rgb(10_43_67/0.30)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-18px_rgb(10_43_67/0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 active:scale-[0.99] dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/60",
                   isSelected
-                    ? "border-brand-600 ring-1 ring-brand-600"
-                    : "border-border",
+                    ? "border-brand-500 shadow-[0_18px_38px_-18px_rgb(11_85_120/0.55)] ring-2 ring-brand-500/70"
+                    : "border-slate-200/80 dark:border-white/10",
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">{plan.name}</span>
+                  <span className="min-w-0 truncate text-[15px] font-bold tracking-[-0.01em]">{plan.name}</span>
                   {isCurrent ? (
                     <span className="shrink-0 rounded-full bg-brand-700 px-2 py-0.5 text-[11px] font-semibold text-white">
                       {t.subscription.currentPlan}
@@ -99,7 +98,7 @@ export function SubscriptionPlansPayment({
                   ) : null}
                 </span>
                 <span className="mt-1.5 block">
-                  <span className="text-2xl font-bold tabular-nums">
+                  <span className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums">
                     ৳{prices[key].toLocaleString("en-BD")}
                     {plan.priceNote ? "+" : ""}
                   </span>
@@ -120,15 +119,14 @@ export function SubscriptionPlansPayment({
       </div>
 
       <div>
-        <h3 className="mb-2.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          {t.subscription.payTitle}
+        <h3 className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground"><span aria-hidden="true" className="size-1.5 rounded-full bg-gradient-to-br from-brand-500 to-teal-500" />{t.subscription.payTitle}<span aria-hidden="true" className="h-px min-w-0 flex-1 bg-gradient-to-r from-brand-200/80 to-transparent dark:from-brand-800/70" />
         </h3>
-        <Card>
-          <CardContent className="p-4">
-            <ol className="mb-4 flex flex-col gap-2">
+        <Card className="overflow-hidden rounded-[1.25rem] border-slate-200/70 shadow-[0_14px_34px_-20px_rgb(10_43_67/0.38)] dark:border-white/10">
+          <CardContent className="p-4 sm:p-5">
+            <ol className="mb-5 grid gap-2 sm:grid-cols-3">
               {steps.map((step, index) => (
-                <li key={step} className="flex items-center gap-2.5 text-sm">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+                <li key={step} className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm font-medium ring-1 ring-inset ring-slate-200/60 dark:bg-white/5 dark:ring-white/10">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-teal-600 text-xs font-bold text-white shadow-sm">
                     {index + 1}
                   </span>
                   {step}

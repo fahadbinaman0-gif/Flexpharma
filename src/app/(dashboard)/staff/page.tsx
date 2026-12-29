@@ -93,10 +93,10 @@ export default async function StaffPage() {
       />
       <PageHeader title={t.staff.title} />
 
-      <SettingsSectionCard icon={Users} title={usageText}>
+      <SettingsSectionCard icon={Users} title={usageText} className="overflow-hidden rounded-[1.5rem] border-transparent bg-gradient-to-br from-[#171233] via-[#3b2d8f] to-[#0b5578] text-white shadow-[0_20px_44px_-18px_rgb(59_45_143/0.65)]">
         <p className="mb-2 text-2xl font-bold leading-none">
           {counted}
-          <span className="text-sm font-medium text-muted-foreground">
+          <span className="text-sm font-medium text-white/70">
             {" / "}
             {limits.maxUsers === null ? t.staff.unlimited : limits.maxUsers}
             {" · "}
@@ -105,7 +105,7 @@ export default async function StaffPage() {
         </p>
         {usagePct !== null ? (
           <div
-            className="h-2 overflow-hidden rounded-full bg-muted"
+            className="h-2.5 overflow-hidden rounded-full bg-white/20"
             role="progressbar"
             aria-valuenow={counted}
             aria-valuemax={limits.maxUsers ?? undefined}
@@ -117,7 +117,7 @@ export default async function StaffPage() {
                   ? "h-full rounded-full bg-red-500"
                   : usagePct >= 80
                     ? "h-full rounded-full bg-amber-500"
-                    : "h-full rounded-full bg-brand-600"
+                    : "h-full rounded-full bg-gradient-to-r from-violet-300 to-teal-300"
               }
               style={{ width: `${usagePct}%` }}
             />
@@ -126,18 +126,18 @@ export default async function StaffPage() {
       </SettingsSectionCard>
 
       {invites !== null ? (
-        <SettingsSectionCard icon={Mail} title={t.staff.inviteTitle}>
+        <SettingsSectionCard icon={Mail} title={t.staff.inviteTitle} className="overflow-hidden rounded-[1.5rem] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950">
           <StaffInviteCard invites={invites} />
         </SettingsSectionCard>
       ) : null}
 
-      <SettingsSectionCard icon={UserPlus} title={t.staff.addTitle}>
+      <SettingsSectionCard icon={UserPlus} title={t.staff.addTitle} className="overflow-hidden rounded-[1.5rem] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950">
         <StaffCreateForm />
       </SettingsSectionCard>
 
       <StaffTable members={members} currentUserId={ctx.user.id} />
 
-      <SettingsSectionCard icon={LayoutGrid} title={t.moduleAccess.title}>
+      <SettingsSectionCard icon={LayoutGrid} title={t.moduleAccess.title} className="overflow-hidden rounded-[1.5rem] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950">
         <ModuleAccessForm
           initial={{ manager: accessFor("manager"), staff: accessFor("staff") }}
         />

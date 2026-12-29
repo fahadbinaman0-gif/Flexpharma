@@ -102,7 +102,7 @@ describe("Staff password reset — action guards", () => {
       staffActions.indexOf("resetStaffPasswordAction"),
     );
     expect(action).toContain("await listStaff()");
-    expect(action).toContain("That person is not on your staff list.");
+    expect(action).toContain('fail("personNotOnStaff")');
   });
 
   it("sets the password through the admin client and changes nothing else", () => {

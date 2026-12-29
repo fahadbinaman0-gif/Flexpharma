@@ -15,8 +15,11 @@ import {
 import { medicineDisplayName } from "@/lib/search";
 import { listPurchaseReturns } from "@/lib/server/returns";
 import { listMedicines } from "@/lib/server/inventory";
-import { getCurrentRole } from "@/lib/server/membership";
-import { canPerform } from "@/lib/server/permissions";
+import {
+  getActiveMembershipForUser,
+  getCurrentRole,
+} from "@/lib/server/membership";
+import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { compareInvoiceTotal, toPaisa } from "@/lib/purchase-invoice-check";
 import { formatDateBD } from "@/lib/dates";
@@ -55,15 +58,22 @@ export default async function PurchaseDetailPage({
       medicineDisplayName(m.brand_name, m.strength),
     ]),
   );
-  const role = await getCurrentRole();
-  const canManage = canPerform(role, "purchases.manage");
+  const [role, membership] = await Promise.all([
+    getCurrentRole(),
+    getActiveMembershipForUser(),
+  ]);
+  const canManage = membership
+    ? await canPerformForOrg(membership.organization_id, role, "purchases.manage")
+    : false;
   // Cost visibility (Feature 8): the per-line purchase price and
   // its line total are hidden from Manager and Staff — the line
   // total divided by the quantity would give the unit cost away.
   // The summary cards above (total / paid / due) stay: they are
   // the aggregate amounts the purchase workflow needs to record
   // payments, and no per-unit cost or margin follows from them.
-  const canViewCost = canPerform(role, "cost.view");
+  const canViewCost = membership
+    ? await canPerformForOrg(membership.organization_id, role, "cost.view")
+    : false;
   const totalReturned = returns.reduce(
     (sum, r) => sum + Number(r.refund_amount),
     0,
@@ -214,12 +224,12 @@ export default async function PurchaseDetailPage({
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {t.sales.qty} {item.quantity} · {t.returns.returned}{" "}
                   {item.quantity_returned ?? 0}
-                  {canViewCost
+                  {canViewCost && item.purchase_price !== null
                     ? ` · ${t.inventory.purchasePrice} ${formatBDT(item.purchase_price)}`
                     : ""}
                 </p>
               </div>
-              {canViewCost ? (
+              {canViewCost && item.line_total !== null ? (
                 <p className="shrink-0 text-sm font-semibold tabular-nums">
                   {formatBDT(item.line_total)}
                 </p>
@@ -273,10 +283,14 @@ export default async function PurchaseDetailPage({
                   {canViewCost ? (
                     <>
                       <td className="px-4 py-3 text-right">
-                        {formatBDT(item.purchase_price)}
+                        {item.purchase_price === null
+                          ? "—"
+                          : formatBDT(item.purchase_price)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {formatBDT(item.line_total)}
+                        {item.line_total === null
+                          ? "—"
+                          : formatBDT(item.line_total)}
                       </td>
                     </>
                   ) : null}

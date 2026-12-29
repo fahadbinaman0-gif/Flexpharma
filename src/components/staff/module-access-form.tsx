@@ -49,7 +49,7 @@ export function ModuleAccessForm({
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {roles.map(({ role, heading }) => (
-          <div key={role} className="rounded-2xl border p-4">
+          <div key={role} className="min-w-0 rounded-[1.25rem] border border-slate-200/80 bg-white/80 p-4 shadow-sm dark:border-white/10 dark:bg-white/5">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
                 {heading}
@@ -76,7 +76,7 @@ export function ModuleAccessForm({
                     />
                     <span
                       aria-hidden="true"
-                      className="relative h-6 w-11 shrink-0 rounded-full bg-muted transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-focus-visible:ring-offset-2"
+                      className="relative h-6 w-11 shrink-0 rounded-full bg-muted transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-gradient-to-r peer-checked:from-[#3b2d8f] peer-checked:to-teal-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600 peer-focus-visible:ring-offset-2"
                     />
                   </label>
                 );

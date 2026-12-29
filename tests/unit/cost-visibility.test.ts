@@ -96,7 +96,8 @@ describe("cost visibility (Feature 8): POS payload stripping", () => {
   it("the POS page only passes cost through for cost.view roles", () => {
     const page = src("src/app/(dashboard)/pos/page.tsx");
     expect(page).toContain('canPerform(role, "cost.view")');
-    expect(page).toContain("listSellableMedicines({ includeCost: canViewCost })");
+    expect(page).toContain("includeCost: canViewCost");
+    expect(page).toContain("branchId: selectedBranch?.id");
     expect(page).toContain("canViewCost={canViewCost}");
   });
 
@@ -123,7 +124,8 @@ describe("cost visibility (Feature 8): POS payload stripping", () => {
     // The only value that leaves the server is the boolean.
     expect(fn).toContain("return { ok: true, belowCost: flagged.length > 0 }");
     expect(fn).not.toContain("loss");
-    expect(fn).toContain('listSellableMedicines({ includeCost: true })');
+    expect(fn).toContain("includeCost: true");
+    expect(fn).toContain("check_below_cost");
   });
 });
 
@@ -211,9 +213,8 @@ describe("cost visibility (Feature 8): POS batch price editing", () => {
   it("the server strips cost from the dialog payload and ignores a submitted cost without cost.view", () => {
     const actions = src("src/lib/server/inventory-actions.ts");
     expect(actions).toContain("purchasePrice: number | null");
-    expect(actions).toContain(
-      'purchasePrice: canViewCost ? Number(b.purchase_price) : null',
-    );
+    expect(actions).toContain("inventory_batches_masked");
+    expect(actions).toContain("canViewCost && b.purchase_price !== null");
     expect(actions).toContain("canChangeCost");
     expect(actions).toContain("batchPricesUpdateSchema");
   });
@@ -222,7 +223,7 @@ describe("cost visibility (Feature 8): POS batch price editing", () => {
 describe("cost visibility (Feature 8): display surfaces gate on cost.view", () => {
   it("dashboard profit card, margin and profit summary rows are owner-only", () => {
     const page = src("src/app/(dashboard)/dashboard/page.tsx");
-    expect(page).toContain('canPerform(role, "cost.view")');
+    expect(page).toContain('canPerformForOrg(membership.organization_id, role, "cost.view")');
     expect(page).toContain("{canViewCost ? (");
     expect(page).toContain("...(canViewCost");
   });

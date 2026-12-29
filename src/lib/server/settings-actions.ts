@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
 import { createClient } from "@/lib/supabase/server";
 import {
+  AuthError,
   getCurrentUser,
   requireMembership,
   requirePermission,
@@ -48,7 +50,7 @@ export async function updatePharmacyProfileAction(
     await requirePermission("settings.manage");
     const { organization } = await requireMembership();
     const user = await getCurrentUser();
-    if (!user) return { ok: false, error: "You are not signed in." };
+    if (!user) return fail("signedInRequired");
     const parsed = pharmacyProfileSchema.safeParse({
       pharmacyName: formData.get("pharmacyName"),
       phone: formData.get("phone"),
@@ -59,7 +61,7 @@ export async function updatePharmacyProfileAction(
       openingHours: formData.get("openingHours") ?? undefined,
     });
     if (!parsed.success) {
-      return { ok: false, error: parsed.error.issues[0]?.message };
+      return fail("checkForm");
     }
     const supabase = await createClient();
     let avatarUrl: string | undefined;
@@ -67,22 +69,22 @@ export async function updatePharmacyProfileAction(
     if (avatar instanceof File && avatar.size > 0) {
       const ext = AVATAR_TYPES[avatar.type];
       if (!ext) {
-        return { ok: false, error: "Photo must be a JPG, PNG or WebP image." };
+        return fail("photoTypeInvalid");
       }
       if (avatar.size > AVATAR_MAX_BYTES) {
-        return { ok: false, error: "Photo must be smaller than 2 MB." };
+        return fail("photoTooLarge2Mb");
       }
       const path = `${user.id}/avatar.${ext}`;
       const { error: uploadError } = await supabase.storage
         .from("avatars")
         .upload(path, avatar, { upsert: true, contentType: avatar.type });
       if (uploadError) {
-        return { ok: false, error: "Could not upload your photo." };
+        return fail(mapDbError(uploadError, "photoUploadFailed"));
       }
       avatarUrl = supabase.storage.from("avatars").getPublicUrl(path).data
         .publicUrl;
     }
-    const { error } = await supabase
+    const { data: orgRows, error } = await supabase
       .from("organizations")
       .update({
         name: parsed.data.pharmacyName,
@@ -93,22 +95,30 @@ export async function updatePharmacyProfileAction(
         email: parsed.data.email || null,
         opening_hours: parsed.data.openingHours || null,
       })
-      .eq("id", organization.id);
-    if (error) return { ok: false, error: "Could not save the pharmacy profile." };
+      .eq("id", organization.id)
+      .select("id");
+    if (error || !orgRows || orgRows.length === 0) {
+      return fail(mapDbError(error, "pharmacyProfileSaveFailed"));
+    }
     if (avatarUrl) {
-      const { error: avatarError } = await supabase
+      const { data: avatarRows, error: avatarError } = await supabase
         .from("profiles")
         .update({ avatar_url: avatarUrl })
-        .eq("id", user.id);
-      if (avatarError) {
-        return { ok: false, error: "Could not save the pharmacy logo." };
+        .eq("id", user.id)
+        .select("id");
+      if (avatarError || !avatarRows || avatarRows.length === 0) {
+        return fail(mapDbError(avatarError, "logoSaveFailed"));
       }
     }
     revalidatePath("/settings/profile");
     revalidatePath("/settings");
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Could not save the pharmacy profile." };
+  } catch (error) {
+    return fail(
+      error instanceof AuthError
+        ? error.errorCode
+        : "pharmacyProfileSaveFailed",
+    );
   }
 }
 
@@ -135,21 +145,26 @@ export async function updateInvoiceSettingsAction(
       show_qr: formData.get("show_qr") === "on",
     });
     if (!parsed.success) {
-      return { ok: false, error: "Could not save the invoice settings." };
+      return fail("invoiceSettingsSaveFailed");
     }
     const supabase = await createClient();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("organizations")
       .update({ invoice_settings: parsed.data })
-      .eq("id", organization.id);
-    if (error) {
-      return { ok: false, error: "Could not save the invoice settings." };
+      .eq("id", organization.id)
+      .select("id");
+    if (error || !data || data.length === 0) {
+      return fail(mapDbError(error, "invoiceSettingsSaveFailed"));
     }
     revalidatePath("/settings/invoice");
     revalidatePath("/settings");
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Could not save the invoice settings." };
+  } catch (error) {
+    return fail(
+      error instanceof AuthError
+        ? error.errorCode
+        : "invoiceSettingsSaveFailed",
+    );
   }
 }
 
@@ -168,7 +183,7 @@ export async function updateMyAccountAction(
   try {
     await requirePermission("settings.manage");
     const user = await getCurrentUser();
-    if (!user) return { ok: false, error: "You are not signed in." };
+    if (!user) return fail("signedInRequired");
     const parsed = accountProfileSchema.safeParse({
       fullName: formData.get("fullName"),
       phone: formData.get("phone"),
@@ -177,10 +192,10 @@ export async function updateMyAccountAction(
       address: formData.get("address"),
     });
     if (!parsed.success) {
-      return { ok: false, error: parsed.error.issues[0]?.message };
+      return fail("checkForm");
     }
     const supabase = await createClient();
-    const { error } = await supabase
+    const { data: profileRows, error } = await supabase
       .from("profiles")
       .update({
         full_name: parsed.data.fullName,
@@ -189,18 +204,23 @@ export async function updateMyAccountAction(
         gender: parsed.data.gender,
         address: parsed.data.address,
       })
-      .eq("id", user.id);
-    if (error) return { ok: false, error: "Could not save your profile." };
+      .eq("id", user.id)
+      .select("id");
+    if (error || !profileRows || profileRows.length === 0) {
+      return fail(mapDbError(error, "profileSaveFailed"));
+    }
     const { error: metaError } = await supabase.auth.updateUser({
       data: { full_name: parsed.data.fullName },
     });
     if (metaError) {
-      return { ok: false, error: "Could not save your profile." };
+      return fail("profileSaveFailed");
     }
     revalidatePath("/settings/account");
     revalidatePath("/settings");
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Could not save your profile." };
+  } catch (error) {
+    return fail(
+      error instanceof AuthError ? error.errorCode : "profileSaveFailed",
+    );
   }
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fail, mapDbError } from "@/lib/server/error-mapping";
 import { redirectWithToast } from "@/lib/server/redirect-with-toast";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
@@ -33,18 +34,10 @@ import { saveDueCustomer, type DueCustomerResult } from "@/lib/server/due-custom
  * role. A customer is deactivated, never deleted.
  */
 
-function notConfigured(): ActionResult {
-  return {
-    ok: false,
-    error:
-      "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  };
+async function notConfigured(): Promise<ActionResult> {
+  return fail("notConfigured");
 }
 
-function safeDbError(message: string | undefined, fallback: string): string {
-  if (!message || message.length > 200) return fallback;
-  return message;
-}
 
 /**
  * Before migration 0048 is applied the customer_type column does not
@@ -61,6 +54,7 @@ export async function createCustomerAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("customers.manage");
+  await requireUsableSubscription();
   const parsed = customerSchema.safeParse({
     name: formData.get("name"),
     phone: formData.get("phone"),
@@ -69,7 +63,7 @@ export async function createCustomerAction(
     customerType: formData.get("customerType") ?? "regular",
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   const supabase = await createClient();
   const insertRow = {
@@ -92,10 +86,7 @@ export async function createCustomerAction(
       .single());
   }
   if (error || !data) {
-    return {
-      ok: false,
-      error: safeDbError(error?.message, "Could not save the customer."),
-    };
+    return fail(mapDbError(error, "customerSaveFailed"));
   }
   revalidatePath("/customers");
   redirectWithToast(`/customers/${data.id}`);
@@ -107,9 +98,10 @@ export async function updateCustomerAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("customers.manage");
+  await requireUsableSubscription();
   const existing = await getCustomer(customerId);
   if (!existing) {
-    return { ok: false, error: "Customer not found in your pharmacy." };
+    return fail("customerNotFound");
   }
   const parsed = customerSchema.safeParse({
     name: formData.get("name"),
@@ -119,7 +111,7 @@ export async function updateCustomerAction(
     customerType: formData.get("customerType") ?? "regular",
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the form — some details are missing or invalid." };
+    return fail("checkForm");
   }
   const supabase = await createClient();
   const updateRow = {
@@ -128,23 +120,24 @@ export async function updateCustomerAction(
     address: parsed.data.address ?? null,
     notes: parsed.data.notes ?? null,
   };
-  let { error } = await supabase
+  let { data, error } = await supabase
     .from("customers")
     .update({ ...updateRow, customer_type: parsed.data.customerType })
     .eq("id", customerId)
-    .eq("organization_id", ctx.organization.id);
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
   if (error && isMissingCustomerTypeColumn(error.message)) {
-    ({ error } = await supabase
+    ({ data, error } = await supabase
       .from("customers")
       .update(updateRow)
       .eq("id", customerId)
-      .eq("organization_id", ctx.organization.id));
+      .eq("organization_id", ctx.organization.id)
+      .select("id"));
   }
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not save the customer."),
-    };
+  if (error || !data || data.length === 0) {
+    return fail(
+      error ? mapDbError(error, "customerSaveFailed") : "customerNotFound",
+    );
   }
   revalidatePath("/customers");
   revalidatePath(`/customers/${customerId}`);
@@ -156,21 +149,24 @@ export async function deactivateCustomerAction(
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return notConfigured();
   const ctx = await requirePermission("customers.manage");
+  await requireUsableSubscription();
   const existing = await getCustomer(customerId);
   if (!existing) {
-    return { ok: false, error: "Customer not found in your pharmacy." };
+    return fail("customerNotFound");
   }
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("customers")
     .update({ is_active: false })
     .eq("id", customerId)
-    .eq("organization_id", ctx.organization.id);
-  if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not deactivate the customer."),
-    };
+    .eq("organization_id", ctx.organization.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return fail(
+      error
+        ? mapDbError(error, "customerDeactivateFailed")
+        : "customerNotFound",
+    );
   }
   revalidatePath("/customers");
   redirectWithToast("/customers");
@@ -249,11 +245,11 @@ export async function recordDuePaymentAction(
     note: formData.get("note"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Check the payment — some details are missing or invalid." };
+    return fail("checkPaymentDetails");
   }
   const sale = await getSale(parsed.data.saleId);
   if (!sale) {
-    return { ok: false, error: "Sale not found in your pharmacy." };
+    return fail("saleNotFound");
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_due_payment", {
@@ -264,10 +260,7 @@ export async function recordDuePaymentAction(
     p_idempotency_key: randomUUID(),
   });
   if (error) {
-    return {
-      ok: false,
-      error: safeDbError(error.message, "Could not record the due payment."),
-    };
+    return fail(mapDbError(error, "duePaymentFailed"));
   }
   revalidatePath("/sales");
   revalidatePath(`/sales/${parsed.data.saleId}`);
@@ -295,24 +288,19 @@ export async function createOrReuseDueCustomerAction(input: {
   address: string;
 }): Promise<DueCustomerResult> {
   if (!isSupabaseConfigured()) {
-    return {
-      ok: false,
-      error:
-        "Supabase is not configured yet. Ask the administrator to set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-    };
+    return fail("notConfigured");
   }
   let ctx;
   try {
     ctx = await requirePermission("customers.manage");
     await requireUsableSubscription();
   } catch {
-    return {
-      ok: false,
-      error:
-        "You cannot add a new due customer — ask the owner, or pick an existing customer.",
-    };
+    return fail("dueCustomerNotAllowed");
   }
   const result = await saveDueCustomer(ctx.organization.id, input);
-  if (result.ok) revalidatePath("/customers");
-  return result;
+  if (result.ok) {
+    revalidatePath("/customers");
+    return result;
+  }
+  return fail(mapDbError(result.error, "customerSaveFailed"));
 }

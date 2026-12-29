@@ -226,10 +226,11 @@ describe("POS rows: a dosage-form icon on the left of every medicine", () => {
 describe("POS screen (below-cost sale warning)", () => {
   it("warns on a cart line sold below its FEFO batch purchase price", () => {
     // The warning is a red line on the cart row itself, naming the
-    // batch purchase price — not a tiny grey hint.
+    // batch purchase price — not a tiny grey hint. Judged per
+    // price tier (Area C2), not only the FEFO batch.
     expect(posScreen).toContain("t.pos.belowCostLine");
     expect(posScreen).toContain("belowCostByMedicine");
-    expect(posScreen).toContain("fefoBatch.purchasePrice");
+    expect(posScreen).toContain("belowCostInputForTiers");
     expect(posScreen).toContain("bg-red-50");
   });
 
