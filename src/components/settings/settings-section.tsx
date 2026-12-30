@@ -1,7 +1,8 @@
 import type { ComponentType, ReactNode } from "react";
-import { CheckCircle2, CircleAlert } from "lucide-react";
+import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
 import { cn } from "@/lib/utils";
 
 /**
@@ -123,27 +124,24 @@ export function SettingsSaveBar({
   savedLabel?: string | null;
 }) {
   return (
-    <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mt-1 flex items-center gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur">
+    <div className={cn(stickySaveBarClass, "mt-1 flex items-center gap-3 pl-4")}>
       <span className="min-w-0 flex-1 text-sm">
         {error ? (
-          <span
-            role="alert"
-            className="flex items-center gap-1.5 font-medium text-destructive"
-          >
+          <span role="alert" className="flex items-center gap-1.5 font-medium text-destructive">
             <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0">{error}</span>
           </span>
         ) : savedLabel ? (
-          <span
-            role="status"
-            className="flex items-center gap-1.5 font-medium text-brand-700 dark:text-brand-300"
-          >
+          <span role="status" className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-            {savedLabel}
+            <span className="min-w-0 truncate">{savedLabel}</span>
           </span>
-        ) : null}
+        ) : (
+          <span className="block size-1.5 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+        )}
       </span>
-      <Button type="submit" disabled={pending} className="shrink-0 px-6">
+      <Button type="submit" disabled={pending} className="h-11 shrink-0 rounded-full bg-slate-900 px-7 text-[15px] font-semibold text-white shadow-none hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100">
+        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
         {pending ? savingLabel : saveLabel}
       </Button>
     </div>

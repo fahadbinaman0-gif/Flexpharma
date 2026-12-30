@@ -7,6 +7,8 @@ import { CircleAlert, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import { cn } from "@/lib/utils";
 import { ExpiryMonthYearField } from "@/components/inventory/expiry-month-year-field";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { medicineDisplayName } from "@/lib/search";
@@ -566,7 +568,7 @@ export function PurchaseForm({
       {/* Sticky action bar: item count, running total, Add item and
           save from anywhere in the long item list, no scroll to the
           bottom (owner 2026-12-18). */}
-      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+      <div className={cn(stickySaveBarClass, "flex flex-wrap items-center justify-between gap-3")}>
         <div className="min-w-0" aria-live="polite">
           <p className="text-sm font-medium">
             {p.itemCount.replace("{n}", String(fields.length))}

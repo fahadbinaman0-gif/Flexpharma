@@ -5,6 +5,8 @@ import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { medicineDisplayName } from "@/lib/search";
 import { formatBDT } from "@/lib/money";
@@ -229,7 +231,7 @@ export function SaleReturnForm({
         </p>
       </div>
 
-      <div className="sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+      <div className={cn(stickySaveBarClass, "flex flex-wrap items-center gap-3")}>
         <Button
           type="submit"
           className="h-11 flex-1 sm:flex-none"

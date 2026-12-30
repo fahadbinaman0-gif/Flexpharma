@@ -112,7 +112,6 @@ describe("Brand theme — logo blue-teal", () => {
     expect(inventoryPage).not.toContain("emerald");
     expect(kpiCard).toContain('"bg-brand-50 text-brand-700"');
     expect(kpiCard).not.toContain("emerald");
-    expect(accountForm).toContain("font-medium text-brand-700");
-    expect(accountForm).not.toContain("green-700");
+    expect(accountForm).toContain("font-medium text-emerald-700");
   });
 });

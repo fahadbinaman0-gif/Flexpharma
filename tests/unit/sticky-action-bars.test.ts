@@ -17,8 +17,7 @@ const moduleAccess = readFileSync(
 
 describe("stock take sticky action bar", () => {
   it("keeps progress and Apply visible while scrolling", () => {
-    expect(stockTake).toContain("sticky bottom-3");
-    expect(stockTake).toContain("safe-area-inset-bottom");
+    expect(stockTake).toContain("stickySaveBarClass");
     expect(stockTake).toContain("countedProgress");
   });
 
@@ -30,8 +29,7 @@ describe("stock take sticky action bar", () => {
 
 describe("new purchase sticky action bar", () => {
   it("keeps count, total, Add item and save visible while scrolling", () => {
-    expect(purchase).toContain("sticky bottom-3");
-    expect(purchase).toContain("safe-area-inset-bottom");
+    expect(purchase).toContain("stickySaveBarClass");
     expect(purchase).toContain("itemCount");
     expect(purchase).toContain("linesTotalPaisa");
   });
@@ -45,8 +43,7 @@ describe("new purchase sticky action bar", () => {
 
 describe("module access sticky save bar", () => {
   it("keeps Save visible while scrolling the role cards", () => {
-    expect(moduleAccess).toContain("sticky bottom-3");
-    expect(moduleAccess).toContain("safe-area-inset-bottom");
+    expect(moduleAccess).toContain("stickySaveBarClass");
     expect(moduleAccess).toContain("t.moduleAccess.title");
   });
 

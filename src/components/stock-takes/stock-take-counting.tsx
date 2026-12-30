@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { formatDateBD } from "@/lib/dates";
 import { formatBDT } from "@/lib/money";
@@ -576,7 +577,7 @@ export function StockTakeCounting({
           (owner 2026-12-18). The apply confirmation lives in the bar
           itself so it is visible wherever Apply was tapped. */}
       {isDraft ? (
-        <div className="sticky bottom-3 z-20 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+        <div className={stickySaveBarClass}>
           {confirming === "apply" ? (
             <div>
               <p className="text-sm font-semibold">{s.applyTitle}</p>

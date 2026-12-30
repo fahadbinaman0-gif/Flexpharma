@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/layout/back-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { JoinForm } from "@/components/auth/join-form";
 import { findInviteByToken } from "@/lib/server/staff-invites";
@@ -42,9 +42,7 @@ export default async function JoinPage({
         {valid ? (
           <JoinForm token={token} email={invite.email} signedInEmail={user?.email ?? null} />
         ) : (
-          <Link href="/login?role=staff" className="text-sm font-medium text-brand-700 hover:underline">
-            {t.auth.backToLogin}
-          </Link>
+          <BackLink href="/login?role=staff" label={t.auth.backToLogin} className="mb-0" />
         )}
       </CardContent>
     </Card>

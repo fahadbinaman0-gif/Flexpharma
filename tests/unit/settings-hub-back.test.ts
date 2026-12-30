@@ -14,11 +14,12 @@ const read = (rel: string) =>
 describe("Settings hub + back button — professional", () => {
   it("the back button is one shared pill with arrow circle", () => {
     const back = read("src/components/layout/back-link.tsx");
-    expect(back).toContain("rounded-full border border-brand-100 bg-card");
+    expect(back).toContain("rounded-[18px] border border-teal-100");
     expect(back).toContain("ArrowLeft");
-    expect(back).toContain("min-h-11");
-    expect(back).toContain("bg-gradient-to-br from-brand-500 to-brand-700");
-    expect(back).toContain("active:scale-[0.98]");
+    expect(back).toContain("min-h-12");
+    expect(back).toContain("bg-gradient-to-br from-teal-400 via-brand-600 to-brand-800");
+    expect(back).toContain("active:scale-[0.97]");
+    expect(back).toContain("prefetch={true}");
     const settings = read("src/components/settings/back-to-settings-link.tsx");
     expect(settings).toContain("BackLink");
     expect(settings).toContain('href="/settings"');

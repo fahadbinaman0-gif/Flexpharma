@@ -7,6 +7,8 @@ import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   customerSchema,
@@ -130,7 +132,7 @@ export function CustomerForm({
       )}
 
       {/* Sticky save bar: reachable without scrolling back down. */}
-      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mt-1 flex items-center justify-end gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur">
+      <div className={cn(stickySaveBarClass, "mt-1 flex items-center justify-end gap-3")}>
         <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
           {isPending ? "…" : p.saveCustomer}
         </Button>

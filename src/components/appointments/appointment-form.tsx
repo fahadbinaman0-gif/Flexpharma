@@ -7,6 +7,8 @@ import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   appointmentSchema,
@@ -159,7 +161,7 @@ export function AppointmentForm({
       )}
 
       </div>
-      <div className={appointmentId ? "flex" : "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur"}>
+      <div className={appointmentId ? "flex" : cn(stickySaveBarClass, "flex")}>
         <Button type="submit" className="h-11 w-full sm:ml-auto sm:w-auto sm:px-6" disabled={isPending}>
           {isPending ? "…" : appointmentId ? a.saveChanges : a.saveAppointment}
         </Button>

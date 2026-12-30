@@ -7,6 +7,8 @@ import { Camera, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
   prescriptionSchema,
@@ -262,7 +264,7 @@ export function PrescriptionForm() {
       )}
 
       </div>
-      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur">
+      <div className={cn(stickySaveBarClass, "flex")}>
         <Button type="submit" className="h-11 w-full sm:ml-auto sm:w-auto sm:px-6" disabled={isPending}>
           {isPending ? "…" : p.savePrescription}
         </Button>

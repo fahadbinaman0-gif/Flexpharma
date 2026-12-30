@@ -181,9 +181,6 @@ export function PharmacyProfileForm({
             />
           </div>
         </div>
-        <p className="relative mt-3 text-xs text-white/65">
-          {settings.pharmacyLogo} · {settings.logoHint}
-        </p>
       </section>
 
       <SettingsSectionCard

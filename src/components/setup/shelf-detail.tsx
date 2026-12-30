@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import { cn } from "@/lib/utils";
 import { ExpiryDateField } from "@/components/medicines/expiry-date-field";
 import { todayDhakaISO } from "@/lib/dates";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -419,7 +421,7 @@ export function ShelfDetail({
 
       {/* Sticky save bar: save after ticking even one medicine,
           without scrolling to the very bottom (owner 2026-12-18). */}
-      <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border bg-card/95 p-2.5 shadow-lg backdrop-blur">
+      <div className={cn(stickySaveBarClass, "flex items-center justify-between gap-3")}>
         <p className="min-w-0 text-sm font-medium" aria-live="polite">
           {s.selectedCount.replace("{n}", String(selectedCount))}
         </p>

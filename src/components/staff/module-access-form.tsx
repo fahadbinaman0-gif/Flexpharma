@@ -4,6 +4,8 @@ import { useState, useTransition, type FormEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { TOGGLEABLE_MODULES, MODULE_LABEL_KEYS } from "@/lib/modules";
 import { saveModuleAccessAction } from "@/lib/server/module-access-actions";
@@ -88,7 +90,7 @@ export function ModuleAccessForm({
       {/* Sticky save bar: save after toggling any module, without
           scrolling past both role cards to the very bottom. The
           error/saved result shows here too, wherever Save was tapped. */}
-      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 [margin-bottom:env(safe-area-inset-bottom)]">
+      <div className={cn(stickySaveBarClass, "flex flex-wrap items-center justify-between gap-3")}>
         <div className="min-w-0 flex-1" aria-live="polite">
           {error ? (
             <p role="alert" className="flex items-center gap-2 text-sm text-destructive">

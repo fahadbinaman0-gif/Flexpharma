@@ -329,8 +329,9 @@ describe("Settings — actions and page", () => {
     );
     expect(profileForm).toContain('type="file"');
     expect(profileForm).toContain('id="avatar"');
-    expect(profileForm).toContain("settings.pharmacyLogo");
-    expect(profileForm).toContain("settings.logoHint");
+    expect(profileForm).not.toContain("settings.pharmacyLogo");
+    expect(profileForm).not.toContain("settings.logoHint");
+    expect(profileForm).toContain('accept="image/jpeg,image/png,image/webp"');
     const accountForm = readFileSync(
       path.resolve(
         __dirname,

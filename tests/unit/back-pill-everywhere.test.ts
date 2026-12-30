@@ -94,10 +94,16 @@ describe("Back pill everywhere — professional", () => {
 
   it("the pill itself is polished: tap target, gradient arrow, press feel", () => {
     const back = read("src/components/layout/back-link.tsx");
-    expect(back).toContain("min-h-11");
-    expect(back).toContain("bg-gradient-to-br from-brand-500 to-brand-700");
+    expect(back).toContain("min-h-12");
+    expect(back).toContain("bg-gradient-to-br from-teal-400 via-brand-600 to-brand-800");
     expect(back).toContain("group-hover:-translate-x-0.5");
-    expect(back).toContain("active:scale-[0.98]");
+    expect(back).toContain("active:scale-[0.97]");
     expect(back).toContain("shadow-[");
+    // Fast (owner 2026-12-29): full-route prefetch before the tap
+    // plus an instant pending spinner in the fixed-size circle.
+    expect(back).toContain("prefetch={true}");
+    expect(back).toContain("useLinkStatus");
+    expect(back).toContain("animate-spin");
+    expect(back).toContain("touch-manipulation");
   });
 });
