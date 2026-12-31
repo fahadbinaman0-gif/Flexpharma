@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { CustomerForm } from "@/components/customers/customer-form";
@@ -29,21 +28,17 @@ export default async function EditCustomerPage({
           />
         }
       />
-      <Card>
-        <CardContent className="pt-6">
-          <CustomerForm
-            customerId={customer.id}
-            defaultValues={{
-              name: customer.name,
-              phone: customer.phone ?? "",
-              address: customer.address ?? "",
-              notes: customer.notes ?? "",
-              customerType:
-                customer.customer_type === "credit" ? "credit" : "regular",
-            }}
-          />
-        </CardContent>
-      </Card>
+      <CustomerForm
+        customerId={customer.id}
+        defaultValues={{
+          name: customer.name,
+          phone: customer.phone ?? "",
+          address: customer.address ?? "",
+          notes: customer.notes ?? "",
+          customerType:
+            customer.customer_type === "credit" ? "credit" : "regular",
+        }}
+      />
     </div>
   );
 }

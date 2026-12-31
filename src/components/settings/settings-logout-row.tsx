@@ -28,7 +28,7 @@ export function SettingsLogoutRow({
         onClick={() => setConfirmOpen(true)}
         className="group w-full rounded-[1.4rem] text-left outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
       >
-        <Card className="relative overflow-hidden rounded-[1.25rem] border-slate-200/70 bg-[linear-gradient(160deg,#ffffff_0%,#ffffff_55%,#fdf4f4_100%)] shadow-[0_10px_28px_-14px_rgb(10_43_67/0.28),0_2px_6px_-2px_rgb(10_43_67/0.10),inset_0_1px_0_#ffffff] transition-all hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_18px_40px_-16px_rgb(127_29_29/0.35)] active:translate-y-0 dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-red-950/40">
+        <Card className="relative overflow-hidden rounded-[1.25rem] border-slate-200/70 bg-gradient-to-br from-white via-white to-[#fdf4f4] shadow-[0_10px_28px_-14px_rgb(10_43_67/0.28),0_2px_6px_-2px_rgb(10_43_67/0.10),inset_0_1px_0_#ffffff] transition-all hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_18px_40px_-16px_rgb(127_29_29/0.35)] active:translate-y-0 dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-red-950/40">
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -right-10 -top-14 size-32 rounded-full bg-red-100/50 blur-2xl dark:bg-red-500/10"

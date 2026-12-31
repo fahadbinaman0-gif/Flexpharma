@@ -7,6 +7,7 @@ import {
   expiryPick,
   type ExpiryParts,
 } from "@/lib/validation/inventory";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Expiry date picker for medicine batches — replaces the native
@@ -67,7 +68,7 @@ export function ExpiryMonthYearField({
 
   return (
     <div className="flex gap-2">
-      <select
+      <PremiumSelect
         id={id}
         aria-label={inv.expiryMonth}
         aria-invalid={ariaInvalid}
@@ -81,8 +82,8 @@ export function ExpiryMonthYearField({
             {monthName(m)}
           </option>
         ))}
-      </select>
-      <select
+      </PremiumSelect>
+      <PremiumSelect
         id={`${id}-year`}
         aria-label={inv.expiryYear}
         aria-invalid={ariaInvalid}
@@ -96,7 +97,7 @@ export function ExpiryMonthYearField({
             {y}
           </option>
         ))}
-      </select>
+      </PremiumSelect>
     </div>
   );
 }

@@ -99,6 +99,7 @@ import type {
   MedicineRow,
 } from "@/lib/supabase/database.types";
 import type { SellableMedicine } from "@/lib/server/sales";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 type PickedCustomer = {
   id: string;
@@ -2290,7 +2291,7 @@ export function PosScreen({
             )}
             <div>
               <Label htmlFor="pos-branch">{t.inventory.branch}</Label>
-              <select
+              <PremiumSelect
                 id="pos-branch"
                 value={saleBranchId}
                 onChange={(e) => onBranchChange(e.target.value)}
@@ -2301,7 +2302,7 @@ export function PosScreen({
                     {b.name}
                   </option>
                 ))}
-              </select>
+              </PremiumSelect>
               {pendingBranchId ? (
                 <div
                   role="alert"

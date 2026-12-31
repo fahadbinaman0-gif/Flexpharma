@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { AdjustmentForm } from "@/components/inventory/adjustment-form";
+import { PREMIUM_CARD } from "@/components/inventory/premium-styles";
 import { BatchPriceForm } from "@/components/inventory/batch-price-form";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
@@ -119,15 +120,15 @@ export default async function BatchDetailPage({
             : []),
         ];
         return (
-          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {stats.map((stat) => (
-              <Card key={stat.label}>
-                <CardContent className="p-3 sm:p-4">
+              <Card key={stat.label} className={PREMIUM_CARD}>
+                <CardContent className="p-3.5 sm:p-4">
                   <p className="truncate text-xs text-muted-foreground">
                     {stat.label}
                   </p>
                   <p
-                    className={`mt-1 truncate text-lg font-bold ${"warn" in stat && stat.warn ? "text-red-700 dark:text-red-400" : ""}`}
+                    className={`mt-1 truncate text-xl font-bold tabular-nums tracking-tight ${"warn" in stat && stat.warn ? "text-red-700 dark:text-red-400" : ""}`}
                   >
                     {stat.value}
                   </p>
@@ -138,13 +139,13 @@ export default async function BatchDetailPage({
         );
       })()}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
+      <div className="mb-5 grid min-w-0 gap-3 sm:grid-cols-2">
+        <Card className={PREMIUM_CARD}>
+          <CardHeader className="px-4 pb-2 pt-4 sm:px-5">
             <CardTitle>{t.inventory.batchDetails}</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm leading-relaxed">
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+          <CardContent className="px-4 pb-4 pt-2 text-sm leading-relaxed sm:px-5">
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-4 gap-y-2.5">
               {canViewCost ? (
                 <>
                   <dt className="text-muted-foreground">{t.inventory.purchasePrice}</dt>
@@ -157,7 +158,7 @@ export default async function BatchDetailPage({
               <dd className="font-medium">{batch.quantity_on_hand}</dd>
             </dl>
             {canManage ? (
-              <div className="mt-4 border-t pt-4">
+              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-white/10">
                 <BatchPriceForm
                   batchId={batch.id}
                   currentPrice={Number(batch.selling_price)}
@@ -172,33 +173,33 @@ export default async function BatchDetailPage({
             <CardHeader>
               <CardTitle>{t.inventory.adjustStock}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pb-5 pt-2 sm:px-5">
               <AdjustmentForm batchId={batch.id} />
             </CardContent>
           </Card>
         ) : null}
       </div>
 
-      <h2 className="mb-3 text-lg font-semibold">{t.inventory.stockMovements}</h2>
+      <h2 className="mb-2.5 text-lg font-bold tracking-tight">{t.inventory.stockMovements}</h2>
       {movements.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <Card className={PREMIUM_CARD}>
+          <CardContent className="px-4 py-5 text-sm leading-relaxed text-muted-foreground">
             {t.inventory.noMovements}
           </CardContent>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <ul className="divide-y">
+        <Card className={PREMIUM_CARD}>
+          <ul className="divide-y divide-slate-100 dark:divide-white/5">
             {movements.map((movement) => (
               <li
                 key={movement.id}
                 className="flex items-center gap-3 px-3 py-2.5"
               >
                 <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+                  className={`flex min-w-9 shrink-0 items-center justify-center rounded-xl px-1.5 py-2 text-sm font-bold tabular-nums ${
                     movement.qty_change > 0
-                      ? "bg-brand-50 text-brand-700 dark:bg-brand-950"
-                      : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
+                      ? "bg-gradient-to-br from-[#0d9488] to-[#0b5578] text-white shadow-[0_8px_16px_-8px_rgb(10_43_67/0.7)]"
+                      : "bg-red-50 text-red-700 ring-1 ring-inset ring-red-100 dark:bg-red-950 dark:text-red-300 dark:ring-red-400/20"
                   }`}
                 >
                   {movement.qty_change > 0

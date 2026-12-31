@@ -20,6 +20,7 @@ import {
   type AccountProfileValues,
 } from "@/lib/validation/settings";
 import { updateMyAccountAction } from "@/lib/server/settings-actions";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * My account form (Settings) — the signed-in user edits their own
@@ -147,7 +148,7 @@ export function AccountForm({
             htmlFor="gender"
             error={errors.gender?.message}
           >
-            <select
+            <PremiumSelect
               id="gender"
               aria-invalid={Boolean(errors.gender)}
               className="flex h-11 w-full min-w-0 rounded-xl border border-input bg-white px-3 py-2 text-sm shadow-sm dark:bg-white/5"
@@ -156,7 +157,7 @@ export function AccountForm({
               <option value="">—</option>
               <option value="male">{settings.male}</option>
               <option value="female">{settings.female}</option>
-            </select>
+            </PremiumSelect>
           </SettingsField>
         </div>
         <SettingsField

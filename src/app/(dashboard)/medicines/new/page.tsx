@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { MedicineForm } from "@/components/inventory/medicine-form";
+import { PREMIUM_CARD } from "@/components/inventory/premium-styles";
 import { AuthError, requirePermission } from "@/lib/server/membership";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { isPlausibleBarcode, normalizeBarcode } from "@/lib/barcode";
@@ -39,11 +40,11 @@ export default async function NewMedicinePage({
         title={t.inventory.addMedicine}
         description={t.inventory.addMedicineDesc}
       />
-      <Card className="max-w-2xl">
-        <CardHeader>
+      <Card className={`${PREMIUM_CARD} max-w-2xl`}>
+        <CardHeader className="px-4 pb-2 pt-4 sm:px-5">
           <CardTitle>Medicine details</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-4 pb-5 pt-2 sm:px-5">
           <MedicineForm
             defaultValues={barcode ? { barcode } : undefined}
           />

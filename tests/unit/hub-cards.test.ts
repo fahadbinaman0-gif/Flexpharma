@@ -43,6 +43,22 @@ describe("Hub cards — compact professional rows", () => {
     expect(reports).toContain("canViewCost");
   });
 
+  it("premium cards flip in dark mode (no white card, invisible text)", () => {
+    // Owner, 2026-12-30: dark theme showed white premium cards with
+    // near-white titles — an arbitrary bg-[linear-gradient(#ffffff…)]
+    // ignores dark:from/via/to, so the surface must use gradient
+    // stops the dark variants can actually override.
+    for (const file of [
+      "src/components/layout/hub-link-card.tsx",
+      "src/components/settings/settings-logout-row.tsx",
+      "src/components/subscriptions/subscription-plans-payment.tsx",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("bg-[linear-gradient(160deg,#ffffff");
+      expect(src).toContain("dark:from-slate-900");
+    }
+  });
+
   it("setup choices show no hint paragraphs", () => {
     const setup = read("src/components/setup/setup-welcome.tsx");
     expect(setup).not.toContain("catalogueHint");

@@ -498,7 +498,7 @@ describe("Add stock expiry date: Day / Month / Year, not mm/dd/yyyy", () => {
     expect(field).toContain("length: 16");
     // Only dropdowns, no native date input (the comment mentions
     // the old input by name, so assert on the element instead).
-    expect(field).toContain("<select");
+    expect(field).toContain("<PremiumSelect");
     expect(field).not.toContain("<Input");
   });
 

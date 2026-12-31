@@ -5,6 +5,11 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  PREMIUM_INPUT,
+  PREMIUM_LABEL,
+  PREMIUM_SUBMIT,
+} from "@/components/inventory/premium-styles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -75,7 +80,7 @@ export function BatchPriceForm({
   const watchedSellingPrice = useWatch({ control, name: "sellingPrice" });
   const inv = t.inventory;
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex min-w-0 flex-col gap-4" noValidate>
       {error ? (
         <div
           role="alert"
@@ -88,8 +93,8 @@ export function BatchPriceForm({
 
       <input type="hidden" {...register("batchId")} />
       <div className="flex flex-col gap-2">
-        <Label htmlFor="sellingPrice">{stripPieces ? inv.sellingPriceStrip : inv.sellingPrice}</Label>
-        <Input
+        <Label htmlFor="sellingPrice" className={PREMIUM_LABEL}>{stripPieces ? inv.sellingPriceStrip : inv.sellingPrice}</Label>
+        <Input className={PREMIUM_INPUT}
           id="sellingPrice"
           type="number"
           min="0.01"
@@ -110,7 +115,7 @@ export function BatchPriceForm({
         ) : null}
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className={PREMIUM_SUBMIT} disabled={isPending}>
         {isPending ? "…" : t.common.save}
       </Button>
     </form>

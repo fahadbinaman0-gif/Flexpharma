@@ -79,7 +79,7 @@ export function SubscriptionPlansPayment({
                 onClick={() => setSelected(key)}
                 aria-pressed={isSelected}
                 className={cn(
-                  "relative min-w-0 overflow-hidden rounded-[1.25rem] border bg-[linear-gradient(160deg,#ffffff_0%,#ffffff_55%,#f4f8fb_100%)] p-4 text-left shadow-[0_10px_28px_-16px_rgb(10_43_67/0.30)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-18px_rgb(10_43_67/0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 active:scale-[0.99] dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/60",
+                  "relative min-w-0 overflow-hidden rounded-[1.25rem] border bg-gradient-to-br from-white via-white to-[#f4f8fb] p-4 text-left shadow-[0_10px_28px_-16px_rgb(10_43_67/0.30)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-18px_rgb(10_43_67/0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 active:scale-[0.99] dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/60",
                   isSelected
                     ? "border-brand-500 shadow-[0_18px_38px_-18px_rgb(11_85_120/0.55)] ring-2 ring-brand-500/70"
                     : "border-slate-200/80 dark:border-white/10",

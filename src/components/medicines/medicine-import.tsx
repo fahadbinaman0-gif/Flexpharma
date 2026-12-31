@@ -27,6 +27,7 @@ import {
   previewMedicineImportAction,
 } from "@/lib/server/medicine-import-actions";
 import { medicineDisplayName } from "@/lib/search";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 const MAX_RENDERED_ROWS = 500;
 
@@ -252,7 +253,7 @@ export function MedicineImport({
                   <Label htmlFor={`import-mapping-${field}`}>
                     {s.fields[field]}
                   </Label>
-                  <select
+                  <PremiumSelect
                     id={`import-mapping-${field}`}
                     className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={mapping[field] === null ? -1 : mapping[field]}
@@ -276,7 +277,7 @@ export function MedicineImport({
                           : header}
                       </option>
                     ))}
-                  </select>
+                  </PremiumSelect>
                 </div>
               ))}
             </div>

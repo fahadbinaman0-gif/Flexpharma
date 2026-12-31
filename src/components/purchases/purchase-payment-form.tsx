@@ -13,6 +13,7 @@ import {
   type PurchasePaymentFormValues,
 } from "@/lib/validation/purchases";
 import { recordPurchasePaymentAction } from "@/lib/server/purchase-actions";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Record a payment against a confirmed purchase (Phase 4).
@@ -69,7 +70,7 @@ export function PurchasePaymentForm({ purchaseId }: { purchaseId: string }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="method">{p.paymentMethod}</Label>
-          <select
+          <PremiumSelect
             id="method"
             className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
             {...register("method")}
@@ -79,7 +80,7 @@ export function PurchasePaymentForm({ purchaseId }: { purchaseId: string }) {
             <option value="nagad">{p.nagad}</option>
             <option value="card">{p.card}</option>
             <option value="other">{p.other}</option>
-          </select>
+          </PremiumSelect>
           {errors.method ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.method.message}

@@ -15,6 +15,7 @@ import {
   type RestockSupplierGroup,
 } from "@/lib/restock";
 import type { SupplierRow } from "@/lib/supabase/database.types";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Restock planner (client). One card per supplier draft: the owner
@@ -164,7 +165,7 @@ export function RestockPlanner({
               {group.supplierId === null ? (
                 <div className="mt-4 flex max-w-sm flex-col gap-2">
                   <Label htmlFor="unassigned-supplier">{p.supplier}</Label>
-                  <select
+                  <PremiumSelect
                     id="unassigned-supplier"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={unassignedSupplier}
@@ -178,7 +179,7 @@ export function RestockPlanner({
                         {s.name}
                       </option>
                     ))}
-                  </select>
+                  </PremiumSelect>
                 </div>
               ) : null}
 

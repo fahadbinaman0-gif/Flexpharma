@@ -8,6 +8,7 @@ import {
   todayDhakaISO,
   type DateParts,
 } from "@/lib/dates";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Developer Panel — "New end date" picker, Day / Month / Year order
@@ -74,7 +75,7 @@ export function EndDateField({
 
   return (
     <span className="flex items-center gap-1">
-      <select
+      <PremiumSelect
         aria-label={`${ariaLabel} — day`}
         className={`${selectClass} w-16`}
         value={parts.day}
@@ -87,8 +88,8 @@ export function EndDateField({
             {d}
           </option>
         ))}
-      </select>
-      <select
+      </PremiumSelect>
+      <PremiumSelect
         aria-label={`${ariaLabel} — month`}
         className={`${selectClass} w-24`}
         value={parts.month}
@@ -101,8 +102,8 @@ export function EndDateField({
             {monthName(m)}
           </option>
         ))}
-      </select>
-      <select
+      </PremiumSelect>
+      <PremiumSelect
         aria-label={`${ariaLabel} — year`}
         className={`${selectClass} w-20`}
         value={parts.year}
@@ -115,7 +116,7 @@ export function EndDateField({
             {y}
           </option>
         ))}
-      </select>
+      </PremiumSelect>
       <input type="hidden" name={name} value={value} readOnly />
     </span>
   );

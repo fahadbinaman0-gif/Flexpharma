@@ -11,6 +11,12 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  PREMIUM_CARD,
+  PREMIUM_ICON_TILE,
+  PREMIUM_PRICE_PILL,
+  PREMIUM_SEARCH,
+} from "@/components/inventory/premium-styles";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DemoBox } from "@/components/inventory/demo-box";
@@ -110,7 +116,7 @@ export function MedicineLiveSearch({
     {
       key: "all",
       label: t.inventory.allMedicines,
-      tone: "bg-brand-50 text-brand-800 ring-brand-100 dark:bg-brand-950 dark:text-brand-100",
+      tone: "bg-brand-50 text-brand-800 ring-brand-100 dark:bg-brand-950 dark:text-teal-100",
     },
     {
       key: "low",
@@ -160,18 +166,17 @@ export function MedicineLiveSearch({
 
   return (
     <div>
-      <div className="relative mb-3">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
+      <div className="relative mb-3 min-w-0">
+        <span className="pointer-events-none absolute left-2 top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl bg-gradient-to-br from-[#0d9488] to-[#0b5578] text-white shadow-[0_8px_16px_-8px_rgb(10_43_67/0.7)]">
+          <Search className="size-4" aria-hidden="true" />
+        </span>
         <Input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t.inventory.searchPlaceholder}
           aria-label={t.inventory.searchPlaceholder}
-          className="h-11 pl-9 pr-9"
+          className={PREMIUM_SEARCH}
         />
         {query ? (
           <button
@@ -192,28 +197,34 @@ export function MedicineLiveSearch({
             type="button"
             onClick={() => setFilter(chip.key)}
             aria-pressed={filter === chip.key}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset transition active:scale-[0.98] ${chip.tone} ${
+            className={`flex shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold shadow-sm ring-1 ring-inset transition active:scale-[0.98] ${
               filter === chip.key
-                ? "ring-2 ring-brand-600 dark:ring-brand-300"
-                : "opacity-80 hover:opacity-100"
+                ? "bg-gradient-to-r from-[#0b5578] to-[#0d7a6e] text-white ring-transparent shadow-[0_10px_20px_-10px_rgb(6_40_61/0.7)]"
+                : `${chip.tone} opacity-90 hover:opacity-100`
             }`}
           >
             {chip.label}
-            <span className="rounded-full bg-background/70 px-1.5 py-px text-[11px] font-bold">
+            <span
+              className={`rounded-full px-1.5 py-px text-[11px] font-bold tabular-nums ${
+                filter === chip.key
+                  ? "bg-white/25 text-white"
+                  : "bg-background/70"
+              }`}
+            >
               {counts[chip.key]}
             </span>
           </button>
         ))}
       </div>
 
-      <p className="mb-2 text-xs text-muted-foreground">
+      <p className="mb-2 px-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
         {t.inventory.medicinesCount.replace("{n}", String(filtered.length))}
       </p>
 
       {filtered.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-950">
+        <Card className={PREMIUM_CARD}>
+          <CardContent className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+            <span className={`${PREMIUM_ICON_TILE} size-12 rounded-2xl`}>
               <Pill className="size-6" aria-hidden="true" />
             </span>
             <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -243,8 +254,7 @@ export function MedicineLiveSearch({
           </CardContent>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <ul className="divide-y">
+        <ul className="flex min-w-0 flex-col gap-2">
             {filtered.map((medicine) => {
               const summary = stockSummaries[medicine.id];
               const display = splitMedicineDisplayName(
@@ -260,21 +270,21 @@ export function MedicineLiveSearch({
                 <li key={medicine.id}>
                   <Link
                     href={`/medicines/${medicine.id}`}
-                    className="flex min-h-[68px] items-center gap-1.5 px-2 py-2 transition hover:bg-brand-50 active:bg-brand-100 dark:hover:bg-brand-950/60"
+                    className={`${PREMIUM_CARD} flex min-h-[72px] min-w-0 items-center gap-2 px-2.5 py-2.5 transition hover:shadow-[0_16px_34px_-16px_rgb(10_43_67/0.45)] active:scale-[0.995]`}
                   >
-                    <span className="flex w-11 shrink-0 flex-col items-center gap-0.5">
-                      <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950">
+                    <span className="flex w-12 shrink-0 flex-col items-center gap-1">
+                      <span className={`${PREMIUM_ICON_TILE} size-9`}>
                         <FormIcon className="size-5" aria-hidden="true" />
                       </span>
                       {formLabel ? (
-                        <span className="line-clamp-2 w-full break-words text-center text-[9px] leading-[1.05] text-muted-foreground">
+                        <span className="whitespace-nowrap text-center text-[9px] font-medium leading-[1.05] text-muted-foreground">
                           {formLabel}
                         </span>
                       ) : null}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 break-words leading-tight">
-                        <span className="text-sm font-semibold">
+                        <span className="text-[15px] font-bold tracking-tight">
                           {display.name}
                         </span>
                         {display.strength ? (
@@ -305,9 +315,9 @@ export function MedicineLiveSearch({
                         </span>
                       ) : null}
                     </span>
-                    <span className="flex w-[92px] shrink-0 flex-col items-end gap-0.5 text-right">
+                    <span className="flex w-[94px] shrink-0 flex-col items-end gap-0.5 text-right">
                       {unitPrice !== null ? (
-                        <span className="max-w-full truncate whitespace-nowrap rounded-full bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+                        <span className={PREMIUM_PRICE_PILL}>
                           {pieces
                             ? `${formatBDTCompact(stripPrice(unitPrice, pieces), locale)}/${t.pos.strip}`
                             : formatBDTCompact(unitPrice, locale)}
@@ -318,7 +328,7 @@ export function MedicineLiveSearch({
                           {`${formatBDTCompact(unitPrice, locale)}/${t.pos.piece}`}
                         </span>
                       ) : null}
-                      <span className="text-[11px] leading-tight text-muted-foreground">
+                      <span className="text-[11px] font-semibold leading-tight tabular-nums text-slate-600 dark:text-slate-300">
                         {t.pos.inStock.replace(
                           "{n}",
                           String(summary?.stock ?? 0),
@@ -341,8 +351,7 @@ export function MedicineLiveSearch({
                 </li>
               );
             })}
-          </ul>
-        </Card>
+        </ul>
       )}
 
       {canManage ? <DemoBox demoCount={demoCount} /> : null}

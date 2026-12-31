@@ -3,6 +3,10 @@
 import { useState, useTransition } from "react";
 import { CircleAlert, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  PREMIUM_CARD,
+  PREMIUM_ICON_TILE,
+} from "@/components/inventory/premium-styles";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { ActionResult } from "@/lib/server/auth-actions";
 import { removeDemoDataAction } from "@/lib/server/inventory-actions";
@@ -35,9 +39,9 @@ export function DemoBox({ demoCount }: { demoCount: number }) {
   if (demoCount === 0) return null;
 
   return (
-    <div className="mt-6 rounded-2xl border bg-card p-4 shadow-sm">
+    <div className={`${PREMIUM_CARD} mt-4 p-4`}>
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+        <span className={`${PREMIUM_ICON_TILE} size-10`}>
           <Database className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 text-[15px] font-semibold">

@@ -14,6 +14,7 @@ import {
 } from "@/lib/validation/customers";
 import { recordDuePaymentAction } from "@/lib/server/customer-actions";
 import { formatBDT } from "@/lib/money";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Record a due payment against a completed customer sale (Phase 16
@@ -102,7 +103,7 @@ export function DuePaymentForm({
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor={`due-method-${uid}`}>{p.paymentMethod}</Label>
-          <select
+          <PremiumSelect
             id={`due-method-${uid}`}
             className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm"
             {...register("method")}
@@ -112,7 +113,7 @@ export function DuePaymentForm({
             <option value="nagad">{t.purchases.nagad}</option>
             <option value="card">{t.purchases.card}</option>
             <option value="other">{t.purchases.other}</option>
-          </select>
+          </PremiumSelect>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">

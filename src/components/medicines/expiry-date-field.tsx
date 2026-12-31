@@ -9,6 +9,7 @@ import {
   todayDhakaISO,
   type DateParts,
 } from "@/lib/dates";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Expiry date picker — Day / Month / Year, in that order (the
@@ -74,7 +75,7 @@ export function ExpiryDateField({
 
   return (
     <div className="flex gap-2">
-      <select
+      <PremiumSelect
         id={id}
         aria-label={settings.day}
         aria-invalid={ariaInvalid}
@@ -88,8 +89,8 @@ export function ExpiryDateField({
             {d}
           </option>
         ))}
-      </select>
-      <select
+      </PremiumSelect>
+      <PremiumSelect
         id={`${id}-month`}
         aria-label={settings.month}
         aria-invalid={ariaInvalid}
@@ -103,8 +104,8 @@ export function ExpiryDateField({
             {monthName(m)}
           </option>
         ))}
-      </select>
-      <select
+      </PremiumSelect>
+      <PremiumSelect
         id={`${id}-year`}
         aria-label={settings.year}
         aria-invalid={ariaInvalid}
@@ -118,7 +119,7 @@ export function ExpiryDateField({
             {y}
           </option>
         ))}
-      </select>
+      </PremiumSelect>
     </div>
   );
 }

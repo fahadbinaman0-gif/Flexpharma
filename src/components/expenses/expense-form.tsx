@@ -15,6 +15,7 @@ import {
 } from "@/lib/validation/expenses";
 import { createExpenseAction } from "@/lib/server/expense-actions";
 import type { BranchRow } from "@/lib/supabase/database.types";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Expense form (Phase 6) — add a business expense.
@@ -104,7 +105,7 @@ export function ExpenseForm({
         {field(
           "branchId",
           p.branch,
-          <select
+          <PremiumSelect
             id="branchId"
             aria-invalid={Boolean(errors.branchId)}
             className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
@@ -115,12 +116,12 @@ export function ExpenseForm({
                 {branch.name}
               </option>
             ))}
-          </select>,
+          </PremiumSelect>,
         )}
         {field(
           "category",
           p.category,
-          <select
+          <PremiumSelect
             id="category"
             aria-invalid={Boolean(errors.category)}
             className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
@@ -131,7 +132,7 @@ export function ExpenseForm({
                 {p.categories[category]}
               </option>
             ))}
-          </select>,
+          </PremiumSelect>,
         )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -164,7 +165,7 @@ export function ExpenseForm({
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="paymentMethod">{p.paymentMethod}</Label>
-        <select
+        <PremiumSelect
           id="paymentMethod"
           className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
           value={paymentMethod}
@@ -177,7 +178,7 @@ export function ExpenseForm({
               {p.paymentMethods[method]}
             </option>
           ))}
-        </select>
+        </PremiumSelect>
       </div>
       {field(
         "note",

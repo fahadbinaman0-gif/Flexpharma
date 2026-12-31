@@ -16,6 +16,7 @@ import {
   type ReturnConditionValue,
 } from "@/lib/validation/returns";
 import { createSaleReturnAction } from "@/lib/server/return-actions";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Sale return form (Phase 14) — anyone who can sell (Owner /
@@ -215,7 +216,7 @@ export function SaleReturnForm({
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="return-condition">{p.condition}</Label>
-        <select
+        <PremiumSelect
           id="return-condition"
           value={condition}
           onChange={(event) =>
@@ -225,7 +226,7 @@ export function SaleReturnForm({
         >
           <option value="good">{p.conditions.good}</option>
           <option value="damaged">{p.conditions.damaged}</option>
-        </select>
+        </PremiumSelect>
         <p className="text-xs leading-relaxed text-muted-foreground">
           {condition === "good" ? p.goodHint : p.damagedHint}
         </p>

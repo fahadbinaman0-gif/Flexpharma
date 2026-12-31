@@ -12,6 +12,7 @@ import { medicineDisplayName } from "@/lib/search";
 import { formatDateBD, todayDhakaISO } from "@/lib/dates";
 import { expiryBucketSchema } from "@/lib/validation/reports";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Expiry report (Phase 6, redesigned in R3 from the ShelfLifePro
@@ -172,7 +173,7 @@ export default async function ExpiryReportPage({
         <input type="hidden" name="bucket" value={bucket} />
         <label className="flex min-w-0 flex-col gap-1.5 text-sm sm:flex-1" htmlFor="branchId">
           {t.reports.branch}
-          <select
+          <PremiumSelect
             id="branchId"
             name="branchId"
             defaultValue={branchId ?? ""}
@@ -184,7 +185,7 @@ export default async function ExpiryReportPage({
                 {branch.name}
               </option>
             ))}
-          </select>
+          </PremiumSelect>
         </label>
         <Button type="submit" variant="secondary" className="h-10">
           {t.reports.show}

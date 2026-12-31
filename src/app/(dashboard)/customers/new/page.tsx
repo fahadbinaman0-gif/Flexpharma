@@ -1,4 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { CustomerForm } from "@/components/customers/customer-form";
@@ -20,11 +19,7 @@ export default async function NewCustomerPage() {
           />
         }
       />
-      <Card>
-        <CardContent className="pt-6">
-          <CustomerForm />
-        </CardContent>
-      </Card>
+      <CustomerForm />
     </div>
   );
 }

@@ -5,6 +5,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, ScanBarcode } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  PREMIUM_INPUT,
+  PREMIUM_LABEL,
+  PREMIUM_SUBMIT,
+} from "@/components/inventory/premium-styles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialog";
@@ -77,7 +82,7 @@ export function MedicineForm({
     input: React.ReactNode,
   ) => (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={PREMIUM_LABEL}>{label}</Label>
       {input}
       {errors[id] ? (
         <p role="alert" className="text-xs text-destructive">
@@ -90,7 +95,7 @@ export function MedicineForm({
   const inv = t.inventory;
   return (
     <>
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex min-w-0 flex-col gap-4" noValidate>
       {error ? (
         <div
           role="alert"
@@ -104,28 +109,28 @@ export function MedicineForm({
       {field(
         "brandName",
         inv.brandName,
-        <Input id="brandName" aria-invalid={Boolean(errors.brandName)} {...register("brandName")} />,
+        <Input className={PREMIUM_INPUT} id="brandName" aria-invalid={Boolean(errors.brandName)} {...register("brandName")} />,
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         {field(
           "genericName",
           inv.genericName,
-          <Input id="genericName" {...register("genericName")} />,
+          <Input className={PREMIUM_INPUT} id="genericName" {...register("genericName")} />,
         )}
         {field(
           "strength",
           inv.strength,
-          <Input id="strength" placeholder="500mg" {...register("strength")} />,
+          <Input className={PREMIUM_INPUT} id="strength" placeholder="500mg" {...register("strength")} />,
         )}
         {field(
           "dosageForm",
           inv.dosageForm,
-          <Input id="dosageForm" placeholder="Tablet" {...register("dosageForm")} />,
+          <Input className={PREMIUM_INPUT} id="dosageForm" placeholder="Tablet" {...register("dosageForm")} />,
         )}
         {field(
           "manufacturer",
           inv.manufacturer,
-          <Input id="manufacturer" {...register("manufacturer")} />,
+          <Input className={PREMIUM_INPUT} id="manufacturer" {...register("manufacturer")} />,
         )}
         {field(
           "barcode",
@@ -134,13 +139,13 @@ export function MedicineForm({
             <Input
               id="barcode"
               inputMode="numeric"
-              className="min-w-0 flex-1"
+              className={`${PREMIUM_INPUT} flex-1`}
               {...register("barcode")}
             />
             <Button
               type="button"
               variant="outline"
-              className="shrink-0 border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+              className="h-11 shrink-0 rounded-xl border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800 dark:border-white/15 dark:hover:bg-white/5"
               onClick={() => setScanOpen(true)}
               aria-label={t.barcode.scan}
             >
@@ -152,19 +157,19 @@ export function MedicineForm({
           "packSize",
           inv.piecesPerStrip,
           <>
-            <Input id="packSize" placeholder="10" inputMode="numeric" {...register("packSize")} />
+            <Input className={PREMIUM_INPUT} id="packSize" placeholder="10" inputMode="numeric" {...register("packSize")} />
             <p className="text-xs text-muted-foreground">{inv.piecesPerStripHint}</p>
           </>,
         )}
         {field(
           "unit",
           inv.unit,
-          <Input id="unit" placeholder="tablet" {...register("unit")} />,
+          <Input className={PREMIUM_INPUT} id="unit" placeholder="tablet" {...register("unit")} />,
         )}
         {field(
           "minStock",
           inv.minStock,
-          <Input
+          <Input className={PREMIUM_INPUT}
             id="minStock"
             type="number"
             min="0"
@@ -175,7 +180,7 @@ export function MedicineForm({
         )}
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className={PREMIUM_SUBMIT} disabled={isPending}>
         {isPending ? t.common.saving : inv.saveMedicine}
       </Button>
     </form>

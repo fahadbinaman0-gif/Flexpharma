@@ -12,6 +12,12 @@ import { shortBatchNo, shortDosageFormLabel } from "@/lib/medicine-labels";
 import { piecesPerStrip, stripPrice } from "@/lib/strip-pricing";
 import { summarizeMedicineStock } from "@/lib/medicine-stock-summary";
 import { BatchForm } from "@/components/inventory/batch-form";
+import {
+  PREMIUM_CARD,
+  PREMIUM_HERO,
+  PREMIUM_ICON_TILE,
+  PREMIUM_PRICE_PILL,
+} from "@/components/inventory/premium-styles";
 import { formatBDT, formatBDTCompact } from "@/lib/money";
 import { formatDateBD, formatMonthYearBD, todayDhakaISO } from "@/lib/dates";
 import {
@@ -120,36 +126,41 @@ export default async function MedicineDetailPage({
         }
       />
 
-      <div className="mb-4 flex items-center gap-3">
-        <span className="flex w-12 shrink-0 flex-col items-center gap-0.5">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950">
+      <section className={`${PREMIUM_HERO} mb-3 p-4`}>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-14 size-36 rounded-full bg-teal-300/25 blur-2xl"
+        />
+        <div className="relative flex min-w-0 items-center gap-3.5">
+        <span className="flex w-12 shrink-0 flex-col items-center gap-1">
+          <span className="flex size-11 items-center justify-center rounded-2xl bg-white/15 shadow-inner ring-1 ring-white/25 backdrop-blur">
             {formIcon(medicine.dosage_form)}
           </span>
           {formLabel ? (
-            <span className="line-clamp-2 w-full break-words text-center text-[10px] leading-tight text-muted-foreground">
+            <span className="whitespace-nowrap text-center text-[9px] font-medium leading-tight text-white/75">
               {formLabel}
             </span>
           ) : null}
         </span>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {summary.unitPrice !== null ? (
-            <span className="rounded-full bg-brand-50 px-2.5 py-1 text-sm font-bold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+            <span className="rounded-full bg-white px-3 py-1 text-base font-bold tabular-nums text-[#0b5578] shadow-sm">
               {pieces
                 ? `${formatBDTCompact(stripPrice(summary.unitPrice, pieces), locale)}/${t.pos.strip}`
                 : formatBDTCompact(summary.unitPrice, locale)}
             </span>
           ) : null}
           {summary.unitPrice !== null && pieces ? (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs font-medium tabular-nums text-white/80">
               {`${formatBDTCompact(summary.unitPrice, locale)}/${t.pos.piece}`}
             </span>
           ) : null}
           {statusLabel ? (
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${
                 summary.status === "low" || summary.status === "expiring"
-                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                  : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-200"
+                  ? "bg-amber-300 text-amber-950"
+                  : "bg-red-300 text-red-950"
               }`}
             >
               <AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -157,17 +168,17 @@ export default async function MedicineDetailPage({
             </span>
           ) : null}
         </div>
-      </div>
+        </div>
+      </section>
 
-      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
         {stats.map((stat) => (
-          <Card key={stat.label}>
+          <Card key={stat.label} className={PREMIUM_CARD}>
             <CardContent className="flex flex-col items-center gap-0.5 px-2 py-3 text-center">
-              <stat.icon
-                className="size-4 text-brand-700"
-                aria-hidden="true"
-              />
-              <span className="text-base font-bold leading-tight">
+              <span className={`${PREMIUM_ICON_TILE} size-8 rounded-lg`}>
+                <stat.icon className="size-4" aria-hidden="true" />
+              </span>
+              <span className="max-w-full truncate text-base font-bold leading-tight tabular-nums">
                 {stat.value}
               </span>
               <span className="text-[11px] leading-tight text-muted-foreground">
@@ -178,13 +189,13 @@ export default async function MedicineDetailPage({
         ))}
       </div>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
+      <div className="mb-5 grid min-w-0 gap-3 sm:grid-cols-2">
+        <Card className={PREMIUM_CARD}>
+          <CardHeader className="px-4 pb-2 pt-4 sm:px-5">
             <CardTitle>{t.inventory.details}</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm leading-relaxed">
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+          <CardContent className="px-4 pb-4 pt-2 text-sm leading-relaxed sm:px-5">
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-4 gap-y-2.5">
               <dt className="text-muted-foreground">
                 {t.inventory.manufacturer}
               </dt>
@@ -213,7 +224,7 @@ export default async function MedicineDetailPage({
             <CardHeader>
               <CardTitle>{t.inventory.addBatch}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pb-5 pt-2 sm:px-5">
               <BatchForm
                 medicines={[medicine]}
                 branches={branches}
@@ -224,22 +235,22 @@ export default async function MedicineDetailPage({
         ) : null}
       </div>
 
-      <h2 className="mb-3 text-lg font-semibold">{t.inventory.batches}</h2>
+      <h2 className="mb-2.5 text-lg font-bold tracking-tight">{t.inventory.batches}</h2>
       {batches.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <Card className={PREMIUM_CARD}>
+          <CardContent className="px-4 py-5 text-sm leading-relaxed text-muted-foreground">
             {t.inventory.noBatches}
           </CardContent>
         </Card>
       ) : (
         <>
-          <ul className="space-y-2 md:hidden">
+          <ul className="flex min-w-0 flex-col gap-2 md:hidden">
             {batches.map((batch) => {
               const expired = batch.expiry_date < today;
               return (
                 <li key={batch.id}>
-                  <Card>
-                    <CardContent className="px-4 py-3">
+                  <Card className={PREMIUM_CARD}>
+                    <CardContent className="px-3.5 py-3">
                       <div className="flex items-center justify-between gap-2">
                         <Link
                           href={`/inventory/${batch.id}`}
@@ -248,7 +259,7 @@ export default async function MedicineDetailPage({
                           {t.inventory.batchNo}:{" "}
                           {shortBatchNo(batch.batch_no) ?? batch.batch_no}
                         </Link>
-                        <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
+                        <span className={`${PREMIUM_PRICE_PILL} shrink-0`}>
                           {pieces
                             ? `${formatBDTCompact(stripPrice(batch.selling_price, pieces), locale)}/${t.pos.strip}`
                             : formatBDTCompact(batch.selling_price, locale)}
@@ -280,11 +291,11 @@ export default async function MedicineDetailPage({
               );
             })}
           </ul>
-          <Card className="hidden md:block">
+          <Card className={`${PREMIUM_CARD} hidden md:block`}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b text-muted-foreground">
+                  <tr className="border-b bg-slate-50/80 text-muted-foreground dark:bg-white/5">
                     <th scope="col" className="px-4 py-3 font-medium">
                       {t.inventory.batchNo}
                     </th>
@@ -346,7 +357,7 @@ export default async function MedicineDetailPage({
           action={deactivateMedicineFormAction.bind(null, medicine.id)}
           className="mt-6"
         >
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="outline" className="h-11 rounded-full px-5">
             {t.inventory.deactivateMedicine}
           </Button>
         </form>

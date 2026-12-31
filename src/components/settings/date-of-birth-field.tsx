@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { daysInMonth, parseDateParts, todayDhakaISO } from "@/lib/dates";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Date of birth picker — professional digital calendar (owner,
@@ -249,7 +250,7 @@ export function DateOfBirthField({
                 <ChevronLeft className="size-5" aria-hidden="true" />
               </button>
               <div className="relative min-w-0 flex-[1.35]">
-                <select
+                <PremiumSelect
                   aria-label={settings.month}
                   className={`${selectClass} w-full`}
                   value={viewMonth}
@@ -266,14 +267,14 @@ export function DateOfBirthField({
                       {monthName(m)}
                     </option>
                   ))}
-                </select>
+                </PremiumSelect>
                 <ChevronDown
                   aria-hidden="true"
                   className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400"
                 />
               </div>
               <div className="relative min-w-0 flex-1">
-                <select
+                <PremiumSelect
                   aria-label={settings.year}
                   className={`${selectClass} w-full`}
                   value={viewYear}
@@ -290,7 +291,7 @@ export function DateOfBirthField({
                       {number.format(y)}
                     </option>
                   ))}
-                </select>
+                </PremiumSelect>
                 <ChevronDown
                   aria-hidden="true"
                   className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400"

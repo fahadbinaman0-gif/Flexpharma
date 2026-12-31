@@ -1,11 +1,16 @@
 import Link from "next/link";
 import {
   AlertTriangle,
+  Boxes,
   CalendarX,
   CheckCircle2,
   PackageX,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  PREMIUM_CARD,
+  PREMIUM_HERO,
+} from "@/components/inventory/premium-styles";
 import { PageHeader } from "@/components/layout/page-header";
 import { formatBDT } from "@/lib/money";
 import { todayDhakaISO } from "@/lib/dates";
@@ -42,7 +47,14 @@ const PILL_CLASS: Record<StockStatus, string> = {
   expired: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
   out_of_stock: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
   low_stock: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  in_stock: "bg-brand-100 text-brand-800",
+  in_stock:
+    "bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:text-teal-200",
+};
+const TILE_CLASS: Record<StockStatus, string> = {
+  expired: "from-[#e05a7a] to-[#c93a5e] shadow-rose-700/25",
+  out_of_stock: "from-[#e05a7a] to-[#c93a5e] shadow-rose-700/25",
+  low_stock: "from-[#e8a13a] to-[#d97706] shadow-amber-700/25",
+  in_stock: "from-[#0d9488] to-[#0b5578] shadow-teal-700/25",
 };
 
 export default async function InventoryPage({
@@ -207,17 +219,37 @@ export default async function InventoryPage({
     <div>
       <PageHeader
         title={t.pages.inventory.title}
-        description={`${t.pages.inventory.description} ${batches.length} ${
-          batches.length === 1
-            ? t.inventory.batchOne
-            : t.inventory.batchesMany
-        }, ${totalStock} ${t.inventory.unitsOnHand}.`}
+        description={t.pages.inventory.description}
       />
-      <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        {t.inventory.fefoNote}
-      </p>
+      <section className={`${PREMIUM_HERO} mb-4 p-4 sm:p-5`}>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-14 size-36 rounded-full bg-teal-300/25 blur-2xl"
+        />
+        <div className="relative flex min-w-0 items-center gap-3.5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 shadow-inner ring-1 ring-white/25 backdrop-blur">
+            <Boxes className="size-6" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex max-w-full items-center rounded-full bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-[#0b5578] shadow-sm">
+                {batches.length}{" "}
+                {batches.length === 1
+                  ? t.inventory.batchOne
+                  : t.inventory.batchesMany}
+              </span>
+              <span className="inline-flex max-w-full items-center rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold tabular-nums text-white ring-1 ring-inset ring-white/25">
+                {totalStock} {t.inventory.unitsOnHand}
+              </span>
+            </p>
+            <p className="mt-2 text-[13px] leading-snug text-white/85">
+              {t.inventory.fefoNote}
+            </p>
+          </div>
+        </div>
+      </section>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {summary.map(({ status, count, sub }) => (
           <Link
             key={status}
@@ -225,14 +257,14 @@ export default async function InventoryPage({
             aria-label={statusLabel[status]}
             className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
-            <Card className="h-full transition-shadow hover:shadow-md">
-              <CardContent className="p-3 sm:p-4">
-                <p className="flex items-center gap-2 text-2xl font-bold">
+            <Card className={`${PREMIUM_CARD} h-full transition hover:shadow-[0_16px_34px_-16px_rgb(10_43_67/0.45)]`}>
+              <CardContent className="p-3.5 sm:p-4">
+                <p className="flex items-center gap-2.5 text-[1.65rem] font-bold leading-none tabular-nums tracking-tight">
                   {(() => {
                     const StatusIcon = STATUS_ICON[status];
                     return (
                       <span
-                        className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${PILL_CLASS[status]}`}
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${TILE_CLASS[status]}`}
                       >
                         <StatusIcon className="size-5" aria-hidden="true" />
                       </span>
@@ -240,9 +272,9 @@ export default async function InventoryPage({
                   })()}
                   {count}
                 </p>
-              <p>
+              <p className="mt-2.5">
                 <span
-                  className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${PILL_CLASS[status]}`}
+                  className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-xs font-semibold ${PILL_CLASS[status]}`}
                 >
                   {statusLabel[status]}
                 </span>
@@ -255,7 +287,7 @@ export default async function InventoryPage({
       </div>
 
       {filter ? (
-        <p className="mb-4 text-sm text-muted-foreground">
+        <p className="mb-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
           {t.inventory.showingFilter.replace("{status}", filter.label)}
           {" · "}
           <Link

@@ -192,7 +192,7 @@ const en = {
     demoNote:
       "Sample medicines are still in your list. Remove them before entering real stock.",
     fefoNote:
-      "Expiry suggestion: the batch expiring first is used first. Expired batches are never suggested.",
+      "Oldest batch sells first. Expired stock is never sold.",
     stockMovements: "Stock movements",
     noMovements: "No movements yet for this batch.",
     totalStock: "Total stock",
@@ -1694,12 +1694,12 @@ const en = {
     },
     inventory: {
       title: "Inventory",
-      subtitle: "Batch-wise stock for every medicine.",
-      description: "Batch-wise stock for every medicine.",
+      subtitle: "Batch-wise stock.",
+      description: "Batch-wise stock.",
       items: [
         "Batches with batch number, expiry date, purchase price, selling price and quantity",
         "Stock movement history for every change — stock is never edited silently",
-        "Expiry suggestion: the batch expiring first is suggested first; expired batches are never suggested",
+        "Oldest batch sells first; expired stock is never sold",
       ],
     },
     pos: {
@@ -2513,7 +2513,7 @@ const bn: Dictionary = {
     demoNote:
       "নমুনা ঔষধ এখনো তালিকায় আছে। আসল স্টক দেওয়ার আগে মুছে ফেলুন।",
     fefoNote:
-      "মেয়াদের পরামর্শ: যে ব্যাচের মেয়াদ আগে শেষ হবে সেটি আগে ব্যবহার করা হয়। মেয়াদোত্তীর্ণ ব্যাচ কখনো দেওয়া হয় না।",
+      "আগের ব্যাচ আগে বিক্রি হয়। মেয়াদোত্তীর্ণ স্টক বিক্রি হয় না।",
     stockMovements: "স্টক মুভমেন্ট",
     noMovements: "এই ব্যাচের এখনো কোনো মুভমেন্ট নেই।",
     totalStock: "মোট স্টক",
@@ -4011,12 +4011,12 @@ const bn: Dictionary = {
     },
     inventory: {
       title: "ইনভেন্টরি",
-      subtitle: "প্রতিটি ঔষধের ব্যাচভিত্তিক স্টক।",
-      description: "প্রতিটি ঔষধের ব্যাচভিত্তিক স্টক।",
+      subtitle: "ব্যাচ অনুযায়ী স্টক।",
+      description: "ব্যাচ অনুযায়ী স্টক।",
       items: [
         "ব্যাচ নম্বর, মেয়াদের তারিখ, ক্রয়মূল্য, বিক্রয়মূল্য ও পরিমাণসহ ব্যাচ",
         "প্রতিটি পরিবর্তনের স্টক মুভমেন্টের ইতিহাস — স্টক নীরবে বদলানো হয় না",
-        "মেয়াদের পরামর্শ: যে ব্যাচের মেয়াদ আগে শেষ হবে সেটি আগে দেওয়া হয়; মেয়াদোত্তীর্ণ ব্যাচ কখনো দেওয়া হয় না",
+        "আগের ব্যাচ আগে বিক্রি হয়; মেয়াদোত্তীর্ণ স্টক বিক্রি হয় না",
       ],
     },
     pos: {

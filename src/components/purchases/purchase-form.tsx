@@ -34,6 +34,7 @@ import type {
   MedicineRow,
   SupplierRow,
 } from "@/lib/supabase/database.types";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * New purchase form (Phase 4). One supplier, one invoice number, and
@@ -280,7 +281,7 @@ export function PurchaseForm({
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="flex flex-col gap-2">
           <Label htmlFor="supplierId">{p.supplier}</Label>
-          <select
+          <PremiumSelect
             id="supplierId"
             aria-invalid={Boolean(errors.supplierId)}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -292,7 +293,7 @@ export function PurchaseForm({
                 {s.name}
               </option>
             ))}
-          </select>
+          </PremiumSelect>
           {errors.supplierId ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.supplierId.message}
@@ -301,7 +302,7 @@ export function PurchaseForm({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="branchId">{inv.branch}</Label>
-          <select
+          <PremiumSelect
             id="branchId"
             aria-invalid={Boolean(errors.branchId)}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -312,7 +313,7 @@ export function PurchaseForm({
                 {b.name}
               </option>
             ))}
-          </select>
+          </PremiumSelect>
           {errors.branchId ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.branchId.message}
@@ -386,7 +387,7 @@ export function PurchaseForm({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`items.${index}.medicineId`}>{inv.medicine}</Label>
-                <select
+                <PremiumSelect
                   id={`items.${index}.medicineId`}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   {...register(`items.${index}.medicineId`)}
@@ -397,7 +398,7 @@ export function PurchaseForm({
                       {medicineDisplayName(m.brand_name, m.strength)}
                     </option>
                   ))}
-                </select>
+                </PremiumSelect>
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`items.${index}.batchNo`}>{inv.batchNo}</Label>

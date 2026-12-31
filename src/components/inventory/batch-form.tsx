@@ -5,6 +5,11 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  PREMIUM_INPUT,
+  PREMIUM_LABEL,
+  PREMIUM_SUBMIT,
+} from "@/components/inventory/premium-styles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ExpiryMonthYearField } from "@/components/inventory/expiry-month-year-field";
@@ -15,6 +20,7 @@ import { addBatchAction } from "@/lib/server/inventory-actions";
 import { formatBDT } from "@/lib/money";
 import { entryPriceToPiece, piecesPerStrip } from "@/lib/strip-pricing";
 import type { BranchRow, MedicineRow } from "@/lib/supabase/database.types";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Add-batch form (Phase 3). The batch is created with its initial
@@ -80,7 +86,7 @@ export function BatchForm({
     input: React.ReactNode,
   ) => (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={PREMIUM_LABEL}>{label}</Label>
       {input}
       {errors[id] ? (
         <p role="alert" className="text-xs text-destructive">
@@ -100,7 +106,7 @@ export function BatchForm({
   );
   const inv = t.inventory;
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex min-w-0 flex-col gap-4" noValidate>
       {error ? (
         <div
           role="alert"
@@ -111,14 +117,14 @@ export function BatchForm({
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         {field(
           "medicineId",
           inv.medicine,
-          <select
+          <PremiumSelect
             id="medicineId"
             aria-invalid={Boolean(errors.medicineId)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className={PREMIUM_INPUT}
             {...register("medicineId")}
           >
             <option value="">—</option>
@@ -127,15 +133,15 @@ export function BatchForm({
                 {medicineDisplayName(m.brand_name, m.strength)}
               </option>
             ))}
-          </select>,
+          </PremiumSelect>,
         )}
         {field(
           "branchId",
           inv.branch,
-          <select
+          <PremiumSelect
             id="branchId"
             aria-invalid={Boolean(errors.branchId)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className={PREMIUM_INPUT}
             {...register("branchId")}
           >
             {branches.map((b) => (
@@ -143,12 +149,12 @@ export function BatchForm({
                 {b.name}
               </option>
             ))}
-          </select>,
+          </PremiumSelect>,
         )}
         {field(
           "batchNo",
           inv.batchNo,
-          <Input id="batchNo" aria-invalid={Boolean(errors.batchNo)} {...register("batchNo")} />,
+          <Input className={PREMIUM_INPUT} id="batchNo" aria-invalid={Boolean(errors.batchNo)} {...register("batchNo")} />,
         )}
         {field(
           "expiryDate",
@@ -170,7 +176,7 @@ export function BatchForm({
           "purchasePrice",
           stripPieces ? inv.purchasePriceStrip : inv.purchasePrice,
           <>
-            <Input id="purchasePrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("purchasePrice")} />
+            <Input className={PREMIUM_INPUT} id="purchasePrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("purchasePrice")} />
             {stripPieces ? (
               <p className="text-xs text-muted-foreground">
                 = {formatBDT(entryPriceToPiece(Number(watchedPurchasePrice) || 0, stripPieces))} / {t.pos.piece}
@@ -182,7 +188,7 @@ export function BatchForm({
           "sellingPrice",
           stripPieces ? inv.sellingPriceStrip : inv.sellingPrice,
           <>
-            <Input id="sellingPrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("sellingPrice")} />
+            <Input className={PREMIUM_INPUT} id="sellingPrice" type="number" min="0" step="0.01" inputMode="decimal" {...register("sellingPrice")} />
             {stripPieces ? (
               <p className="text-xs text-muted-foreground">
                 = {formatBDT(entryPriceToPiece(Number(watchedSellingPrice) || 0, stripPieces))} / {t.pos.piece}
@@ -193,11 +199,11 @@ export function BatchForm({
         {field(
           "quantity",
           inv.quantity,
-          <Input id="quantity" type="number" min="1" step="1" inputMode="numeric" {...register("quantity")} />,
+          <Input className={PREMIUM_INPUT} id="quantity" type="number" min="1" step="1" inputMode="numeric" {...register("quantity")} />,
         )}
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className={PREMIUM_SUBMIT} disabled={isPending}>
         {isPending ? "…" : inv.addBatch}
       </Button>
     </form>

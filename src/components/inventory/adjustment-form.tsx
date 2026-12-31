@@ -5,6 +5,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  PREMIUM_INPUT,
+  PREMIUM_LABEL,
+  PREMIUM_SUBMIT,
+} from "@/components/inventory/premium-styles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -13,6 +18,7 @@ import {
   type AdjustmentFormValues,
 } from "@/lib/validation/inventory";
 import { adjustStockAction } from "@/lib/server/inventory-actions";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Manual stock adjustment (Phase 3). Only ADJUSTMENT_IN,
@@ -62,7 +68,7 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
 
   const inv = t.inventory;
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex min-w-0 flex-col gap-4" noValidate>
       {error ? (
         <div
           role="alert"
@@ -74,19 +80,19 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
       ) : null}
 
       <input type="hidden" {...register("batchId")} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="type">{inv.adjustmentType}</Label>
-          <select
+          <Label htmlFor="type" className={PREMIUM_LABEL}>{inv.adjustmentType}</Label>
+          <PremiumSelect
             id="type"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className={PREMIUM_INPUT}
             {...register("type")}
           >
             <option value="ADJUSTMENT_IN">{inv.addStock}</option>
             <option value="ADJUSTMENT_OUT">{inv.removeStock}</option>
             <option value="DAMAGE">{inv.damage}</option>
             <option value="EXPIRED">{inv.expiredStock}</option>
-          </select>
+          </PremiumSelect>
           {errors.type ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.type.message}
@@ -94,8 +100,8 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
           ) : null}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="quantity">{inv.quantity}</Label>
-          <Input
+          <Label htmlFor="quantity" className={PREMIUM_LABEL}>{inv.quantity}</Label>
+          <Input className={PREMIUM_INPUT}
             id="quantity"
             type="number"
             min="1"
@@ -111,10 +117,10 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
           ) : null}
         </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
-          <Label htmlFor="reason">{inv.adjustmentReason}</Label>
-          <select
+          <Label htmlFor="reason" className={PREMIUM_LABEL}>{inv.adjustmentReason}</Label>
+          <PremiumSelect
             id="reason"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className={PREMIUM_INPUT}
             aria-invalid={Boolean(errors.reason)}
             {...register("reason")}
           >
@@ -126,7 +132,7 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
               {inv.adjustmentReasonCountCorrection}
             </option>
             <option value="other">{inv.adjustmentReasonOther}</option>
-          </select>
+          </PremiumSelect>
           {errors.reason ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.reason.message}
@@ -134,12 +140,12 @@ export function AdjustmentForm({ batchId }: { batchId: string }) {
           ) : null}
         </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
-          <Label htmlFor="note">{inv.note}</Label>
-          <Input id="note" {...register("note")} />
+          <Label htmlFor="note" className={PREMIUM_LABEL}>{inv.note}</Label>
+          <Input className={PREMIUM_INPUT} id="note" {...register("note")} />
         </div>
       </div>
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+      <Button type="submit" className={PREMIUM_SUBMIT} disabled={isPending}>
         {isPending ? "…" : inv.adjustStock}
       </Button>
     </form>

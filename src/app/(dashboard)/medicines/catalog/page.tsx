@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { CatalogLiveSearch } from "@/components/medicines/catalog-live-search";
+import { PREMIUM_CARD } from "@/components/inventory/premium-styles";
 import {
   catalogAlreadyAdded,
   getCatalogStats,
@@ -98,20 +99,20 @@ export default async function CatalogPage({
         description={t.catalog.description}
       />
 
-      <div className="mb-6 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground">{t.catalog.totalMedicines}</p>
-            <p className="mt-1 text-2xl font-bold">
+      <div className="mb-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
+        <Card className={PREMIUM_CARD}>
+          <CardContent className="px-3 py-3">
+            <p className="truncate text-[11px] font-medium text-muted-foreground">{t.catalog.totalMedicines}</p>
+            <p className="mt-0.5 truncate text-xl font-bold tabular-nums">
               {total > 0 ? total.toLocaleString("en-US") : "—"}
             </p>
           </CardContent>
         </Card>
         {SYSTEMS.map((s) => (
           <Card key={s}>
-            <CardContent className="pt-6">
-              <p className="text-xs text-muted-foreground">{systemLabel(s)}</p>
-              <p className="mt-1 text-2xl font-bold">
+            <CardContent className="px-3 py-3">
+              <p className="truncate text-[11px] font-medium text-muted-foreground">{systemLabel(s)}</p>
+              <p className="mt-0.5 truncate text-xl font-bold tabular-nums">
                 {(stats[s] ?? 0).toLocaleString("en-US")}
               </p>
             </CardContent>

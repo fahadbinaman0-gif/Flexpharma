@@ -23,6 +23,7 @@ import { getActiveMembershipForUser, getCurrentRole } from "@/lib/server/members
 import { canPerformForOrg } from "@/lib/server/module-access";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
 import { CatalogMedicineRow } from "@/components/directory/catalog-medicine-row";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 const SELECT_CLASS =
   "flex h-10 min-w-0 w-full sm:w-auto rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -113,7 +114,7 @@ export default async function DirectoryGenericPage({
         <label className="sr-only" htmlFor="company-filter">
           {t.directory.filterByCompany}
         </label>
-        <select
+        <PremiumSelect
           id="company-filter"
           name="company"
           defaultValue={company ?? ""}
@@ -125,11 +126,11 @@ export default async function DirectoryGenericPage({
               {value}
             </option>
           ))}
-        </select>
+        </PremiumSelect>
         <label className="sr-only" htmlFor="strength-filter">
           {t.directory.filterByStrength}
         </label>
-        <select
+        <PremiumSelect
           id="strength-filter"
           name="strength"
           defaultValue={strength ?? ""}
@@ -141,11 +142,11 @@ export default async function DirectoryGenericPage({
               {value}
             </option>
           ))}
-        </select>
+        </PremiumSelect>
         <label className="sr-only" htmlFor="sort-filter">
           {t.directory.sortBy}
         </label>
-        <select
+        <PremiumSelect
           id="sort-filter"
           name="sort"
           defaultValue={sort}
@@ -153,7 +154,7 @@ export default async function DirectoryGenericPage({
         >
           <option value="name">{t.directory.sortName}</option>
           <option value="price">{t.directory.sortPrice}</option>
-        </select>
+        </PremiumSelect>
         <Button type="submit" variant="secondary">
           {t.common.search}
         </Button>

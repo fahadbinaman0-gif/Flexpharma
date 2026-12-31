@@ -107,7 +107,7 @@ describe("Brand theme — logo blue-teal", () => {
       "utf8",
     );
     expect(inventoryPage).toContain(
-      'in_stock: "bg-brand-100 text-brand-800"',
+      '"bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:text-teal-200"',
     );
     expect(inventoryPage).not.toContain("emerald");
     expect(kpiCard).toContain('"bg-brand-50 text-brand-700"');

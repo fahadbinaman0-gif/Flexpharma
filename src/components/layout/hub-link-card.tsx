@@ -100,7 +100,7 @@ export function HubLinkCard({
           featured &&
             "border-brand-300 bg-gradient-to-b from-brand-50 via-background to-brand-50/60 dark:border-brand-800",
           premium &&
-            "relative overflow-hidden rounded-[1.25rem] border-slate-200/70 bg-[linear-gradient(160deg,#ffffff_0%,#ffffff_55%,#f4f8fb_100%)] shadow-[0_10px_28px_-14px_rgb(10_43_67/0.28),0_2px_6px_-2px_rgb(10_43_67/0.10),inset_0_1px_0_#ffffff] hover:border-brand-200 hover:shadow-[0_16px_36px_-16px_rgb(10_43_67/0.36),0_3px_8px_-2px_rgb(10_43_67/0.12)] dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/60",
+            "relative overflow-hidden rounded-[1.25rem] border-slate-200/70 bg-gradient-to-br from-white via-white to-[#f4f8fb] shadow-[0_10px_28px_-14px_rgb(10_43_67/0.28),0_2px_6px_-2px_rgb(10_43_67/0.10),inset_0_1px_0_#ffffff] hover:border-brand-200 hover:shadow-[0_16px_36px_-16px_rgb(10_43_67/0.36),0_3px_8px_-2px_rgb(10_43_67/0.12)] dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/60",
           premiumFeatured &&
             "border-transparent bg-[linear-gradient(120deg,#06283d_0%,#0b5578_48%,#0d7a6e_105%)] text-white shadow-[0_22px_44px_-18px_rgb(6_40_61/0.70),inset_0_1px_0_rgb(255_255_255/0.18)] hover:border-transparent dark:border-transparent dark:from-transparent",
         )}
@@ -146,14 +146,14 @@ export function HubLinkCard({
           <span
             className={cn(
               "flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset",
-              featured
-                ? "bg-gradient-to-br from-brand-600 to-brand-800 text-white shadow-sm ring-brand-700/40 dark:from-brand-500 dark:to-brand-700"
-                : "bg-gradient-to-br from-brand-50 to-brand-100/70 text-brand-700 ring-brand-100 dark:from-brand-950/50 dark:to-brand-900/50 dark:text-brand-300 dark:ring-brand-900",
-              premium &&
-                cn(
-                  "size-11 rounded-[0.9rem] bg-gradient-to-br text-white shadow-lg ring-1 [box-shadow:inset_0_1px_0_rgb(255_255_255/0.35),0_8px_16px_-8px_rgb(10_43_67/0.55)]",
-                  TONE_ICON[tone],
-                ),
+              premium
+                ? cn(
+                    "size-11 rounded-[0.9rem] bg-gradient-to-br text-white shadow-lg ring-1 [box-shadow:inset_0_1px_0_rgb(255_255_255/0.35),0_8px_16px_-8px_rgb(10_43_67/0.55)] dark:text-white",
+                    TONE_ICON[tone],
+                  )
+                : featured
+                  ? "bg-gradient-to-br from-brand-600 to-brand-800 text-white shadow-sm ring-brand-700/40 dark:from-brand-500 dark:to-brand-700"
+                  : "bg-gradient-to-br from-brand-50 to-brand-100/70 text-brand-700 ring-brand-100 dark:from-brand-950/50 dark:to-brand-900/50 dark:text-brand-300 dark:ring-brand-900",
               premiumFeatured &&
                 "bg-white/15 shadow-none ring-white/25 backdrop-blur-sm",
             )}

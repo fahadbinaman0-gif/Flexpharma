@@ -16,6 +16,7 @@ import {
 } from "@/lib/subscriptions/plans";
 import type { SubscriptionPlan } from "@/lib/supabase/database.types";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Submit a manual subscription payment (Step 4, pharmacy side).
@@ -132,7 +133,7 @@ export function SubscriptionPaymentForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="plan">{t.subscription.plan}</Label>
-          <select
+          <PremiumSelect
             id="plan"
             className="flex h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-background px-3 py-2 text-sm shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 dark:border-white/10"
             {...register("plan", {
@@ -154,7 +155,7 @@ export function SubscriptionPaymentForm({
                 {PLANS[plan].priceNote ? "+" : ""} / month
               </option>
             ))}
-          </select>
+          </PremiumSelect>
           {errors.plan ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.plan.message}
@@ -181,7 +182,7 @@ export function SubscriptionPaymentForm({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="method">{t.pos.paymentMethod}</Label>
-          <select
+          <PremiumSelect
             id="method"
             className="flex h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-background px-3 py-2 text-sm shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 dark:border-white/10"
             {...register("method")}
@@ -190,7 +191,7 @@ export function SubscriptionPaymentForm({
             <option value="nagad">{t.purchases.nagad}</option>
             <option value="bank">{t.subscription.bank}</option>
             <option value="other">{t.purchases.other}</option>
-          </select>
+          </PremiumSelect>
           {errors.method ? (
             <p role="alert" className="text-xs text-destructive">
               {errors.method.message}

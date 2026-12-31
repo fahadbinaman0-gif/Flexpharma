@@ -8,6 +8,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { CatalogMedicineRow } from "@/components/directory/catalog-medicine-row";
+import {
+  PREMIUM_CARD,
+  PREMIUM_SEARCH,
+} from "@/components/inventory/premium-styles";
 import { AddStockButton } from "@/components/medicines/add-stock-button";
 import {
   addCatalogMedicineFormAction,
@@ -133,23 +137,22 @@ export function CatalogLiveSearch({
 
   const pillClass = (active: boolean) =>
     active
-      ? "shrink-0 whitespace-nowrap rounded-full border border-brand-800 bg-gradient-to-b from-brand-600 to-brand-800 px-3 py-1 text-sm font-medium text-white shadow-md shadow-brand-900/25"
-      : "shrink-0 whitespace-nowrap rounded-full border border-brand-200 bg-white px-3 py-1 text-sm text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:bg-brand-950";
+      ? "shrink-0 touch-manipulation whitespace-nowrap rounded-full bg-gradient-to-r from-[#0b5578] to-[#0d7a6e] px-3.5 py-2 text-sm font-semibold text-white shadow-[0_10px_20px_-10px_rgb(6_40_61/0.7)]"
+      : "shrink-0 touch-manipulation whitespace-nowrap rounded-full border border-brand-200 bg-white px-3.5 py-2 text-sm font-medium text-brand-800 shadow-sm hover:bg-brand-50 hover:shadow dark:border-white/10 dark:bg-slate-900 dark:text-slate-100";
 
   return (
     <div>
-      <div className="relative mb-3">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
+      <div className="relative mb-3 min-w-0">
+        <span className="pointer-events-none absolute left-2 top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl bg-gradient-to-br from-[#0d9488] to-[#0b5578] text-white shadow-[0_8px_16px_-8px_rgb(10_43_67/0.7)]">
+          <Search className="size-4" aria-hidden="true" />
+        </span>
         <Input
           type="search"
           value={query}
           onChange={(event) => handleQueryChange(event.target.value)}
           placeholder={t.catalog.searchPlaceholder}
           aria-label={t.catalog.searchPlaceholder}
-          className="h-11 pl-9 pr-9"
+          className={PREMIUM_SEARCH}
         />
         {isSearching ? (
           <Loader2
@@ -192,20 +195,20 @@ export function CatalogLiveSearch({
       </div>
 
       {query.trim() === "" ? (
-        <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <Card className={PREMIUM_CARD}>
+          <CardContent className="px-4 py-5 text-sm leading-relaxed text-muted-foreground">
             {t.catalog.searchHint}
           </CardContent>
         </Card>
       ) : results.length === 0 && !isSearching ? (
-        <Card>
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">
+        <Card className={PREMIUM_CARD}>
+          <CardContent className="px-4 py-5 text-sm leading-relaxed text-muted-foreground">
             {t.catalog.noResults}
           </CardContent>
         </Card>
       ) : results.length === 0 ? null : (
-        <Card className="overflow-hidden">
-          <ul className="divide-y">
+        <Card className={PREMIUM_CARD}>
+          <ul className="divide-y divide-slate-100 dark:divide-white/5">
             {results.map((entry) => (
               <li key={entry.id}>
                 <CatalogMedicineRow

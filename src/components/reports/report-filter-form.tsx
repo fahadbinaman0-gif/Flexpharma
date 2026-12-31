@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { BranchRow } from "@/lib/supabase/database.types";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 /**
  * Date-range + branch filter for report pages (Phase 6).
@@ -41,7 +42,7 @@ export async function ReportFilterForm({
       </div>
       <div className="col-span-2 flex min-w-0 flex-col gap-1.5 sm:col-span-1 sm:flex-1">
         <Label htmlFor="branchId">{t.reports.branch}</Label>
-        <select
+        <PremiumSelect
           id="branchId"
           name="branchId"
           defaultValue={branchId ?? ""}
@@ -53,7 +54,7 @@ export async function ReportFilterForm({
               {branch.name}
             </option>
           ))}
-        </select>
+        </PremiumSelect>
       </div>
       <Button type="submit" variant="secondary" className="col-span-2 h-10 sm:col-span-1">
         {t.reports.show}
