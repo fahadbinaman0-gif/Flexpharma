@@ -13,6 +13,7 @@ import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { Badge } from "@/components/ui/badge";
 import { customerTypeOf } from "@/lib/customers";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Customers list (Phase 16) — the pharmacy's own customers.
@@ -157,7 +158,7 @@ export default async function CustomersPage({
                         {typeBadge(customer)}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                        {customer.phone ?? "—"}
+                        {customer.phone ? formatPhoneDisplay(customer.phone) : "—"}
                         {customer.address ? ` · ${customer.address}` : ""}
                       </span>
                     </span>
@@ -225,7 +226,7 @@ export default async function CustomersPage({
                       </td>
                       <td className="px-4 py-2.5">{typeBadge(customer)}</td>
                       <td className="whitespace-nowrap px-4 py-2.5">
-                        {customer.phone ?? "—"}
+                        {customer.phone ? formatPhoneDisplay(customer.phone) : "—"}
                       </td>
                       <td className="px-4 py-2.5">{customer.address ?? "—"}</td>
                       <td

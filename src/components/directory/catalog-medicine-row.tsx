@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createElement, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { createElement, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import {
@@ -134,13 +134,21 @@ export function CatalogMedicineRow({
  */
 export function DirectoryListRow({
   href,
-  icon: Icon,
+  icon,
   title,
   subtitle,
   value,
 }: {
   href: string;
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /**
+   * Rendered icon element, NOT the icon component: this file is a
+   * Client Component and the Directory pages are Server Components —
+   * passing a function across that boundary crashes the page in
+   * production ("Functions cannot be passed directly to Client
+   * Components", owner report 2027-01-01, /directory/forms +
+   * /directory/companies). Callers pass <Pill className="size-5" />.
+   */
+  icon: ReactNode;
   title: string;
   subtitle?: string | null;
   value?: string | null;
@@ -151,7 +159,7 @@ export function DirectoryListRow({
       className="flex min-h-[56px] items-center gap-2.5 px-3 py-2 transition hover:bg-brand-50 active:bg-brand-100 dark:hover:bg-brand-950/60"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950">
-        <Icon className="size-5" aria-hidden="true" />
+        {icon}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold leading-tight">

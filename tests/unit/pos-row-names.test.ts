@@ -89,6 +89,10 @@ describe("POS row names (owner screenshot 2026-12-20)", () => {
     expect(pos).toContain("splitMedicineDisplayName(brand, strength)");
     expect(pos).toContain("shortCompanyName(company)");
     expect(pos).toContain("shortDosageFormLabel(dosageForm)");
+    // Form suffix after the name too (owner 2027-01-01), icon
+    // tile label stays; cart name carries the suffix as well.
+    expect(pos).toContain("posMedicineFormSuffix(brand, strength, dosageForm)");
+    expect(pos).toContain("entry.medicine.dosage_form");
     expect(pos).toContain(
       'className="whitespace-nowrap text-xs text-muted-foreground"',
     );
@@ -156,7 +160,10 @@ describe("POS row names (owner screenshot 2026-12-20)", () => {
       const src = read(rel);
       expect(
         src.includes("medicineDisplayName(") ||
-          src.includes("splitMedicineDisplayName("),
+          src.includes("splitMedicineDisplayName(") ||
+          // Invoice documents prefix the dosage form (Tab./Cap./Syp.)
+          // via invoiceMedicineName, built on medicineDisplayName.
+          src.includes("invoiceMedicineName("),
         rel,
       ).toBe(true);
       expect(src, rel).not.toMatch(/strength \? ` \$\{/);

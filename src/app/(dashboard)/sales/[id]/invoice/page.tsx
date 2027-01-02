@@ -5,6 +5,7 @@ import { BackLink } from "@/components/layout/back-link";
 import { InvoiceView } from "@/components/sales/invoice-view";
 import { resolveInvoiceSettings } from "@/lib/invoice-settings";
 import { getSale } from "@/lib/server/sales";
+import { getSaleDue } from "@/lib/server/customers";
 import { listBranches } from "@/lib/server/inventory";
 import { requireMembership } from "@/lib/server/membership";
 import { getServerDictionary } from "@/lib/i18n/server";
@@ -20,10 +21,11 @@ export default async function InvoicePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [sale, branches, { organization }] = await Promise.all([
+  const [sale, branches, { organization }, dueAmount] = await Promise.all([
     getSale(id),
     listBranches(),
     requireMembership(),
+    getSaleDue(id),
   ]);
   if (!sale) notFound();
   const branch = branches.find((b) => b.id === sale.branch_id);
@@ -62,6 +64,7 @@ export default async function InvoicePage({
         branchName={branch?.name ?? ""}
         qrDataUrl={qrDataUrl}
         publicUrl={publicUrl}
+        dueAmount={dueAmount}
         settings={resolveInvoiceSettings(organization.invoice_settings)}
       />
     </div>

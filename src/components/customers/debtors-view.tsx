@@ -16,6 +16,7 @@ import { buildDebtorWhatsAppUrl, type Debtor } from "@/lib/debtors";
 import { formatBDT } from "@/lib/money";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionary";
 import { cn } from "@/lib/utils";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Dues (baki list) premium view (owner, 2026-12-30): navy-teal
@@ -236,7 +237,7 @@ function DebtorCard({
           </div>
           <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground">
             <Phone className="size-3 shrink-0" aria-hidden="true" />
-            <span className="truncate tabular-nums">{debtor.phone ?? "—"}</span>
+            <span className="truncate tabular-nums">{debtor.phone ? formatPhoneDisplay(debtor.phone) : "—"}</span>
           </p>
           {oldest ? (
             <p

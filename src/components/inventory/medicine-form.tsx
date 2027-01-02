@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, ScanBarcode } from "lucide-react";
+import { CircleAlert } from "lucide-react";
+import { BarcodeScanIcon as ScanBarcode } from "@/components/sales/scan-icons";
 import { Button } from "@/components/ui/button";
 import {
   PREMIUM_INPUT,

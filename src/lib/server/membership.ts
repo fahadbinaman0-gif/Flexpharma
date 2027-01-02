@@ -110,16 +110,42 @@ export const getCurrentUser = cache(
  */
 export const getMemberships = cache(
   async (): Promise<MembershipWithOrganization[]> => {
-  const user = await getCurrentUser();
-  if (!user) return [];
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("memberships")
-    .select(
-      "*, organizations(id, name, phone, address, drug_license_no, proprietor_name, email, opening_hours, invoice_settings, status)",
-    )
-    .eq("user_id", user.id)
-    .eq("status", "active");
+  // Validate the token with Supabase Auth AND read memberships
+  // in parallel (owner 2027-01-01, Complete sale slow): the
+  // membership query needs only the session user id from the
+  // cookie, and RLS validates the JWT itself in Postgres, so
+  // starting it before getUser() returns costs no safety —
+  // the rows are only handed back after getUser() confirms
+  // the same user. Serially this was two round trips before
+  // every sale/page check could even start.
+  const userPromise = getCurrentUser();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const sessionUserId = session?.user?.id;
+  if (!sessionUserId) {
+    await userPromise;
+    return [];
+  }
+  const load = () =>
+    supabase
+      .from("memberships")
+      .select(
+        "*, organizations(id, name, phone, address, drug_license_no, proprietor_name, email, opening_hours, invoice_settings, status)",
+      )
+      .eq("user_id", sessionUserId)
+      .eq("status", "active");
+  let { data, error } = await load();
+  if (error) {
+    // One retry on a transient read failure (2026-12-31): an
+    // error here used to read as "no membership" and refuse
+    // the sale/page even though the membership exists.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    ({ data, error } = await load());
+  }
+    const user = await userPromise;
+    if (!user || user.id !== sessionUserId) return [];
     if (error || !data) return [];
     return data as unknown as MembershipWithOrganization[];
   },
@@ -224,13 +250,19 @@ export async function requireOwnerRole(): ReturnType<typeof requirePermission> {
  * branch_id alone.
  */
 export async function verifyBranchOwnership(branchId: string): Promise<BranchRow> {
-  const ctx = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("branches")
-    .select("id, organization_id, name, address, phone, is_default, created_at, updated_at")
-    .eq("id", branchId)
-    .single();
+  // Membership and branch read in parallel (owner 2027-01-01):
+  // RLS already scopes the branch row to members, and the
+  // organization comparison below still decides ownership —
+  // serially this added a round trip to every sale.
+  const [ctx, { data, error }] = await Promise.all([
+    requireMembership(),
+    supabase
+      .from("branches")
+      .select("id, organization_id, name, address, phone, is_default, created_at, updated_at")
+      .eq("id", branchId)
+      .single(),
+  ]);
   if (error || !data) {
     throw new AuthError("forbidden", "Branch not found in your pharmacy.", "branchNotFound");
   }

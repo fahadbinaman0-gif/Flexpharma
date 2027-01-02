@@ -1,3 +1,5 @@
+import { formatPhoneDisplay } from "@/lib/phone-display";
+
 /**
  * Invoice settings — which lines appear on the invoice, on screen
  * and on the PDF. One JSONB column on organizations; the resolver
@@ -10,6 +12,7 @@
  */
 export const INVOICE_SETTING_KEYS = [
   "show_address",
+  "show_branch",
   "show_phone",
   "show_drug_license",
   "show_proprietor",
@@ -23,6 +26,7 @@ export type InvoiceSettings = Record<InvoiceSettingKey, boolean>;
 
 export const DEFAULT_INVOICE_SETTINGS: InvoiceSettings = {
   show_address: true,
+  show_branch: true,
   show_phone: true,
   show_drug_license: true,
   show_proprietor: false,
@@ -41,4 +45,43 @@ export function resolveInvoiceSettings(value: unknown): InvoiceSettings {
     if (typeof stored[key] === "boolean") resolved[key] = stored[key];
   }
   return resolved;
+}
+
+/**
+ * Pharmacy mobile with the Bangladesh country code in front
+ * (owner, 2026-12-31) — shared display formatter, see
+ * phone-display.ts.
+ */
+export const invoicePhoneWithCountryCode = formatPhoneDisplay;
+
+/**
+ * The branch + mobile line under the address. Branch and phone are
+ * separate switches (owner, 2026-12-31): branch on + phone off shows
+ * the branch alone, branch off + phone on shows "Mobile: …" only,
+ * both off shows no line. The branch name is skipped when it is the
+ * pharmacy name itself, so it never repeats.
+ */
+export function invoiceContactLine({
+  settings,
+  branchName,
+  pharmacyName,
+  phone,
+  mobileLabel,
+}: {
+  settings: Pick<InvoiceSettings, "show_branch" | "show_phone">;
+  branchName?: string | null;
+  pharmacyName: string;
+  phone?: string | null;
+  mobileLabel: string;
+}): string {
+  return [
+    settings.show_branch && branchName && branchName !== pharmacyName
+      ? branchName
+      : "",
+    settings.show_phone && phone
+      ? `${mobileLabel}: ${invoicePhoneWithCountryCode(phone)}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

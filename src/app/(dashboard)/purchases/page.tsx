@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { ScanInvoiceButton } from "@/components/purchases/scan-invoice-button";
 import { listPurchases } from "@/lib/server/purchases";
 import { listPurchaseReturnTotals } from "@/lib/server/returns";
 import {
@@ -80,6 +81,7 @@ export default async function PurchasesPage() {
                   {t.purchases.restockPlanner}
                 </Link>
               </Button>
+              <ScanInvoiceButton />
               <Button asChild>
                 <Link href="/purchases/new">
                   <Plus className="size-4" aria-hidden="true" /> {t.purchases.addPurchase}

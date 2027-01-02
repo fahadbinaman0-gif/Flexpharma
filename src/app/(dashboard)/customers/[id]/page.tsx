@@ -23,6 +23,7 @@ import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
 import { deactivateCustomerFormAction } from "@/lib/server/customer-actions";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Customer detail (Phase 16): profile, total spent, outstanding due,
@@ -102,7 +103,7 @@ export default async function CustomerDetailPage({
         <Card>
           <CardContent className="p-3.5 sm:p-5">
             <p className="text-xs text-muted-foreground">{t.customers.phone}</p>
-            <p className="mt-1 break-words font-medium">{customer.phone ?? "—"}</p>
+            <p className="mt-1 break-words font-medium">{customer.phone ? formatPhoneDisplay(customer.phone) : "—"}</p>
           </CardContent>
         </Card>
         <Card>

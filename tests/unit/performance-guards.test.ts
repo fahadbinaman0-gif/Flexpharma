@@ -58,8 +58,9 @@ describe("navigation speed", () => {
 
   it("the dashboard layout fetches subscription + module access in parallel", () => {
     expect(dashboardLayout).toContain(
-      "const [subscription, overrides] = await Promise.all([",
+      "const [myProfile, subscription, overrides] = await Promise.all([",
     );
+    expect(dashboardLayout).toContain("getMyProfile(),");
     expect(dashboardLayout).toContain("getMySubscription(),");
     expect(dashboardLayout).toContain("getModuleAccess(");
   });

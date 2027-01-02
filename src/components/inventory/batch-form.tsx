@@ -127,7 +127,7 @@ export function BatchForm({
             className={PREMIUM_INPUT}
             {...register("medicineId")}
           >
-            <option value="">—</option>
+            <option value="">{t.purchases.selectMedicine}</option>
             {medicines.map((m) => (
               <option key={m.id} value={m.id}>
                 {medicineDisplayName(m.brand_name, m.strength)}

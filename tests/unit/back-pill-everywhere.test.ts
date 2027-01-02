@@ -3,8 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Pill back button everywhere + improved design (owner, 2026-12-19):
- * every sub-page back link is the one shared BackLink pill, labels
+ * Circle back button everywhere (owner, 2026-12-31; pill before):
+ * every sub-page back link is the one shared BackLink circle, labels
  * come from the EN/BN dictionary (no English-only "Back to …" text),
  * and destinations are unchanged.
  */
@@ -49,8 +49,8 @@ const PAGES: Array<[string, string]> = [
   ["staff", "/settings/manage"],
 ];
 
-describe("Back pill everywhere — professional", () => {
-  it("every sub-page uses the shared BackLink pill to the same place", () => {
+describe("Back circle everywhere — professional", () => {
+  it("every sub-page uses the shared BackLink circle to the same place", () => {
     for (const [page, href] of PAGES) {
       const src = read(`src/app/(dashboard)/${page}/page.tsx`);
       expect(src, page).toContain("BackLink");
@@ -92,12 +92,17 @@ describe("Back pill everywhere — professional", () => {
     }
   });
 
-  it("the pill itself is polished: tap target, gradient arrow, press feel", () => {
+  it("the circle itself is polished: tap target, press feel", () => {
     const back = read("src/components/layout/back-link.tsx");
-    expect(back).toContain("min-h-12");
-    expect(back).toContain("bg-gradient-to-br from-teal-400 via-brand-600 to-brand-800");
-    expect(back).toContain("group-hover:-translate-x-0.5");
-    expect(back).toContain("active:scale-[0.97]");
+    expect(back).toContain("size-12");
+    expect(back).toContain("rounded-full");
+    expect(back).toContain("bg-white text-slate-900");
+    expect(back).toContain("dark:bg-slate-800 dark:text-white");
+    expect(back).toContain("aria-label={label}");
+    expect(back).toContain("active:scale-95");
+    // The old labelled pill is gone for good.
+    expect(back).not.toContain("rounded-[18px]");
+    expect(back).not.toContain("variant");
     expect(back).toContain("shadow-[");
     // Fast (owner 2026-12-29): full-route prefetch before the tap
     // plus an instant pending spinner in the fixed-size circle.

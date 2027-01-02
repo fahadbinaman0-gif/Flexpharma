@@ -124,6 +124,234 @@ export function shortDosageFormLabel(
 }
 
 /**
+ * Dosage-form abbreviation printed before the medicine name on
+ * invoices (owner, 2026-12-31): "Tab. Toti 1 mg", "Syp. Amotid …".
+ * Compound forms keep their distinguishing qualifier ("MUPS Tab.",
+ * "DR Cap.", "Eye Drops.", "IV Inj."); every prefix ends with a dot
+ * for consistency, full words included ("Drops.", "Cream."). Filler
+ * words that say
+ * nothing to the customer ("Film Coated", "Soft Gelatin",
+ * "Paediatric") are dropped. Unknown or empty forms return null —
+ * the invoice then shows the name as-is; a form is never guessed
+ * from the brand name.
+ */
+const FORM_ABBREVIATIONS: Record<string, string> = {
+  tablet: "Tab.",
+  tab: "Tab.",
+  capsule: "Cap.",
+  cap: "Cap.",
+  caplet: "Caplet.",
+  syrup: "Syp.",
+  suspension: "Susp.",
+  injection: "Inj.",
+  cream: "Cream.",
+  ointment: "Oint.",
+  drops: "Drops.",
+  drop: "Drops.",
+  inhaler: "Inhaler.",
+  suppository: "Supp.",
+  suppositories: "Supp.",
+  pessary: "Pessary.",
+  pessaries: "Pessary.",
+  powder: "Powder.",
+  solution: "Soln.",
+  gel: "Gel.",
+  lotion: "Lotion.",
+  spray: "Spray.",
+  paste: "Paste.",
+  elixir: "Elixir.",
+  emulsion: "Emulsion.",
+  granules: "Granules.",
+  lozenge: "Lozenge.",
+  patch: "Patch.",
+  shampoo: "Shampoo.",
+  soap: "Soap.",
+  oil: "Oil.",
+  liquid: "Liquid.",
+  foam: "Foam.",
+  mouthwash: "Mouthwash.",
+  gargle: "Gargle.",
+  balm: "Balm.",
+  liniment: "Liniment.",
+  paint: "Paint.",
+  wash: "Wash.",
+  serum: "Serum.",
+  film: "Film.",
+};
+
+const FORM_FILLER_WORDS = new Set([
+  "film",
+  "coated",
+  "soft",
+  "hard",
+  "gelatin",
+  "paediatric",
+  "pediatric",
+  "skin",
+  "for",
+]);
+
+const FORM_ACRONYMS = new Set([
+  "mups",
+  "dr",
+  "xr",
+  "sr",
+  "er",
+  "mr",
+  "cr",
+  "hfa",
+  "iv",
+  "im",
+  "sc",
+  "id",
+  "mdi",
+  "dpi",
+]);
+
+function formQualifier(words: string[]): string {
+  return words
+    .filter((word) => !FORM_FILLER_WORDS.has(word))
+    .map((word) =>
+      word
+        .split("/")
+        .map((part) =>
+          FORM_ACRONYMS.has(part)
+            ? part.toUpperCase()
+            : part.charAt(0).toUpperCase() + part.slice(1),
+        )
+        .join("/"),
+    )
+    .join(" ");
+}
+
+export function dosageFormAbbreviation(
+  dosageForm: string | null | undefined,
+): string | null {
+  const raw = (dosageForm ?? "").trim().replace(/\s+/g, " ");
+  if (!raw) return null;
+  const words = raw
+    .toLowerCase()
+    .replace(/[.,]/g, "")
+    .split(" ")
+    .filter(Boolean);
+
+  // "Solution For Injection" / "Powder For Injection" is an
+  // injection, not a solution or powder.
+  const injectionAt = words.indexOf("injection");
+  if (injectionAt >= 0) {
+    const qualifier = formQualifier(
+      words
+        .slice(0, injectionAt)
+        .filter((word) => !["solution", "powder", "suspension"].includes(word)),
+    );
+    return qualifier ? `${qualifier} Inj.` : "Inj.";
+  }
+
+  // "Powder/Granules For Suspension" is sold as the powder.
+  if (words.includes("suspension")) {
+    if (words.includes("powder")) return "Powder.";
+    if (words.includes("granules")) return "Granules.";
+  }
+
+  // The form word is the last known word ("Film Coated Tablet").
+  for (let i = words.length - 1; i >= 0; i--) {
+    const abbreviation = FORM_ABBREVIATIONS[words[i]];
+    if (!abbreviation) continue;
+    let qualifierWords = words.slice(0, i);
+    // "Oral Suspension" / "Oral Solution" need no qualifier; the
+    // site matters for gel/paste, so it stays there.
+    if (["suspension", "solution"].includes(words[i])) {
+      qualifierWords = qualifierWords.filter((word) => word !== "oral");
+    }
+    if (words[i] === "inhaler") {
+      qualifierWords = qualifierWords.filter(
+        (word) => !["metered", "dose"].includes(word),
+      );
+    }
+    const qualifier = formQualifier(qualifierWords);
+    return qualifier ? `${qualifier} ${abbreviation}` : abbreviation;
+  }
+  return null;
+}
+
+/**
+ * Invoice item name: form abbreviation + display name
+ * ("Tab. Toti 1 mg"). No prefix when the form is unknown, and no
+ * double prefix when the stored name already starts with the
+ * abbreviation or the full form word ("Tab. Napa", "Tablet Napa").
+ */
+export function invoiceMedicineName(
+  brand: string | null,
+  strength: string | null,
+  dosageForm: string | null | undefined,
+): string {
+  const name = medicineDisplayName(brand, strength);
+  const abbreviation = dosageFormAbbreviation(dosageForm);
+  if (!abbreviation || !name) return name;
+  const firstWord = name.split(" ")[0].toLowerCase().replace(/\.$/, "");
+  const abbreviationWords = abbreviation
+    .toLowerCase()
+    .replace(/\./g, "")
+    .split(" ");
+  if (
+    abbreviationWords.includes(firstWord) ||
+    FORM_ABBREVIATIONS[firstWord] === abbreviation.split(" ").pop()
+  ) {
+    return name;
+  }
+  return `${abbreviation} ${name}`;
+}
+
+/**
+ * POS row form suffix (owner 2027-01-01): form abbreviation AFTER
+ * the medicine name, as it was before ("Napa 500 mg Tab.",
+ * "Seclo 20 mg Cap.") — the icon tile keeps its form label too.
+ * Invoice keeps the prefix form; this is POS only. Null when the
+ * form is unknown or the name already carries the form word /
+ * abbreviation, so it never doubles.
+ */
+export function posMedicineFormSuffix(
+  brand: string | null,
+  strength: string | null,
+  dosageForm: string | null | undefined,
+): string | null {
+  const name = medicineDisplayName(brand, strength);
+  const abbreviation = dosageFormAbbreviation(dosageForm);
+  if (!abbreviation || !name) return null;
+  const nameWords = name
+    .toLowerCase()
+    .replace(/\./g, "")
+    .split(" ")
+    .filter(Boolean);
+  const abbreviationWords = abbreviation
+    .toLowerCase()
+    .replace(/\./g, "")
+    .split(" ");
+  const lastAbbreviationWord = abbreviationWords[abbreviationWords.length - 1];
+  if (
+    nameWords.some(
+      (word) =>
+        abbreviationWords.includes(word) ||
+        FORM_ABBREVIATIONS[word]?.toLowerCase().replace(/\./g, "") ===
+          lastAbbreviationWord,
+    )
+  ) {
+    return null;
+  }
+  return abbreviation;
+}
+
+export function posMedicineName(
+  brand: string | null,
+  strength: string | null,
+  dosageForm: string | null | undefined,
+): string {
+  const name = medicineDisplayName(brand, strength);
+  const suffix = posMedicineFormSuffix(brand, strength, dosageForm);
+  return suffix ? `${name} ${suffix}` : name;
+}
+
+/**
  * Short batch number for compact cart detail: long generated
  * numbers ("STK-20261206-418") keep only the recognisable tail
  * ("…418"); short real batch numbers ("645", "A123") pass through.

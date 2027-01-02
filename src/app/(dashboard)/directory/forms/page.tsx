@@ -37,11 +37,13 @@ export default async function DirectoryFormsPage() {
       ) : (
         <Card className="overflow-hidden">
           <ul className="divide-y">
-            {forms.map((row) => (
+            {forms.map((row) => {
+              const FormIcon = dosageFormIcon(row.dosage_form);
+              return (
               <li key={row.dosage_form}>
                 <DirectoryListRow
                   href={`/directory/brands?form=${encodeURIComponent(row.dosage_form)}`}
-                  icon={dosageFormIcon(row.dosage_form)}
+                  icon={<FormIcon className="size-5" aria-hidden="true" />}
                   title={row.dosage_form}
                   value={t.directory.medicineCount.replace(
                     "{count}",
@@ -49,7 +51,8 @@ export default async function DirectoryFormsPage() {
                   )}
                 />
               </li>
-            ))}
+              );
+            })}
           </ul>
         </Card>
       )}

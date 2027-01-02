@@ -287,7 +287,7 @@ export function PurchaseForm({
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             {...register("supplierId")}
           >
-            <option value="">—</option>
+            <option value="">{p.selectSupplier}</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -392,7 +392,7 @@ export function PurchaseForm({
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   {...register(`items.${index}.medicineId`)}
                 >
-                  <option value="">—</option>
+                  <option value="">{p.selectMedicine}</option>
                   {medicines.map((m) => (
                     <option key={m.id} value={m.id}>
                       {medicineDisplayName(m.brand_name, m.strength)}

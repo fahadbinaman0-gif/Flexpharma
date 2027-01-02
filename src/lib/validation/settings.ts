@@ -49,6 +49,7 @@ export type PharmacyProfileFormValues = z.infer<typeof pharmacyProfileSchema>;
  */
 export const invoiceSettingsSchema = z.object({
   show_address: z.boolean(),
+  show_branch: z.boolean(),
   show_phone: z.boolean(),
   show_drug_license: z.boolean(),
   show_proprietor: z.boolean(),

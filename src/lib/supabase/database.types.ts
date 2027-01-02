@@ -85,6 +85,20 @@ export type StaffInviteRow = {
   created_at: string;
 };
 
+/** Bring-again list item (migration 0056). medicine_id null = typed name. */
+export type BringAgainItemRow = {
+  id: string;
+  organization_id: string;
+  medicine_id: string | null;
+  medicine_name: string;
+  note: string | null;
+  qty_note: number | null;
+  status: "pending" | "brought";
+  created_by: string | null;
+  created_at: string;
+  brought_at: string | null;
+};
+
 /** A membership joined with its organization (what server code works with). */
 export type MembershipWithOrganization = MembershipRow & {
   organizations: Pick<
@@ -662,6 +676,41 @@ export type Database = {
           >
         >;
         Relationships: [];
+      };
+      bring_again_items: {
+        Row: BringAgainItemRow;
+        Insert: Pick<
+          BringAgainItemRow,
+          "organization_id" | "medicine_name"
+        > &
+          Partial<
+            Pick<
+              BringAgainItemRow,
+              "medicine_id" | "note" | "qty_note" | "status" | "created_by" | "brought_at"
+            >
+          >;
+        Update: Partial<
+          Pick<
+            BringAgainItemRow,
+            "medicine_id" | "medicine_name" | "note" | "qty_note" | "status" | "brought_at"
+          >
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "bring_again_items_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bring_again_items_medicine_id_fkey";
+            columns: ["medicine_id"];
+            isOneToOne: false;
+            referencedRelation: "medicines";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       platform_admins: {
         Row: PlatformAdminRow;

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildInvoicePdf } from "@/lib/invoice-pdf";
 import { resolveInvoiceSettings } from "@/lib/invoice-settings";
+import { saleDueAmount } from "@/lib/invoice-due";
 import type { SaleWithItems } from "@/lib/server/sales";
 
 /**
@@ -26,7 +27,7 @@ export async function GET(
   const { data: sale, error } = await admin
     .from("sales")
     .select(
-      "*, sale_items(*, medicines(brand_name, generic_name, strength, dosage_form))",
+      "*, sale_items(id, sale_id, medicine_id, batch_id, batch_no, quantity, quantity_returned, unit_price, line_total, created_at, medicines(brand_name, generic_name, strength, dosage_form, manufacturer, pack_size))",
     )
     .eq("id", id)
     .single();
@@ -49,10 +50,32 @@ export async function GET(
     .select("name")
     .eq("id", typedSale.branch_id)
     .single();
+  // Current due, same definition as sale_due() on the sale detail
+  // page: total − returns − net payments. The RPC itself needs a
+  // signed-in module check, so the public route sums it directly
+  // through the service-role client.
+  const [{ data: returns }, { data: payments }] = await Promise.all([
+    admin.from("sale_returns").select("refund_amount").eq("sale_id", id),
+    admin
+      .from("payments")
+      .select("amount, direction")
+      .eq("reference_type", "sale")
+      .eq("reference_id", id),
+  ]);
+  const dueAmount = saleDueAmount(
+    Number(typedSale.total),
+    (returns ?? []).reduce((sum, r) => sum + Number(r.refund_amount), 0),
+    (payments ?? []).reduce(
+      (sum, p) =>
+        sum + (p.direction === "in" ? Number(p.amount) : -Number(p.amount)),
+      0,
+    ),
+  );
   const pdf = await buildInvoicePdf({
     sale: typedSale,
     pharmacy: org,
     branchName: branch?.name ?? "",
+    dueAmount,
     settings: resolveInvoiceSettings(org.invoice_settings),
   });
   return new Response(new Uint8Array(pdf), {

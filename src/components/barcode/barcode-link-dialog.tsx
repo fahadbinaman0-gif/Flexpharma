@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { CircleAlert, Link2, Plus, ScanBarcode, Search } from "lucide-react";
+import { CircleAlert, Link2, Plus, Search } from "lucide-react";
+import { BarcodeScanIcon as ScanBarcode } from "@/components/sales/scan-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

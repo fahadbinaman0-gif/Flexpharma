@@ -7,6 +7,7 @@ import { Toaster } from "sonner";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ToastListener } from "@/components/layout/toast-listener";
+import { NavHistoryTracker } from "@/components/layout/nav-history";
 import { rootMetadata } from "@/lib/seo";
 import "./globals.css";
 
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Suspense>
               <ToastListener />
             </Suspense>
+            <NavHistoryTracker />
             {children}
             {/* Web Analytics (user, 2026-12-10): Vercel Analytics
               counts page views — visitors, top pages, referrers,

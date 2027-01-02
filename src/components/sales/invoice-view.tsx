@@ -6,12 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatTimeBD } from "@/lib/dates";
-import { medicineDisplayName } from "@/lib/search";
-import type { InvoiceSettings } from "@/lib/invoice-settings";
+import { invoiceMedicineName } from "@/lib/medicine-labels";
+import { hasInvoiceDue } from "@/lib/invoice-due";
+import { invoiceItemDetailLine } from "@/lib/invoice-items";
+import {
+  invoiceContactLine,
+  type InvoiceSettings,
+} from "@/lib/invoice-settings";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { SaleWithItems } from "@/lib/server/sales";
 import { buildWhatsAppShareUrl } from "@/lib/whatsapp";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Printable invoice (Phase 5). Two layouts: thermal 80mm for the
@@ -34,6 +40,7 @@ export function InvoiceView({
   branchName,
   qrDataUrl,
   publicUrl,
+  dueAmount,
   settings,
 }: {
   sale: SaleWithItems;
@@ -50,11 +57,20 @@ export function InvoiceView({
   /** Public invoice URL (/i/[id]) shared over WhatsApp; the button
    * is hidden when it is absent. */
   publicUrl?: string;
+  /** Current due (sale_due: total − returns − net payments), as on
+   * the sale detail page. Falls back to total − paid when omitted. */
+  dueAmount?: number;
   settings: InvoiceSettings;
 }) {
   const { t } = useLanguage();
   const [format, setFormat] = useState<"thermal" | "a4">("thermal");
   const isReturned = sale.status === "returned";
+  // Due row (owner, 2026-12-31): due customers' invoices show what
+  // is still owed. Current due, matching sale detail; fully paid
+  // sales show no Due row at all.
+  const due =
+    dueAmount ?? Math.max(Number(sale.total) - Number(sale.paid_amount), 0);
+  const showDue = sale.status === "completed" && hasInvoiceDue(due);
 
   // WhatsApp share goes straight to the customer's own number
   // (Fahad, 2026-12-16): wa.me/<880…>?text=… opens that chat. The
@@ -67,6 +83,12 @@ export function InvoiceView({
           .replace("{invoice}", sale.invoice_no)
           .replace("{pharmacy}", pharmacyName)
           .replace("{total}", formatBDT(sale.total))
+          .replace(
+            "{due}",
+            showDue
+              ? t.sales.shareWhatsAppDue.replace("{due}", formatBDT(due))
+              : "",
+          )
           .replace("{url}", publicUrl),
         sale.customer_phone,
       )
@@ -122,7 +144,7 @@ export function InvoiceView({
             : "mx-auto w-full max-w-[210mm] print:border-0 print:shadow-none"
         }
       >
-        <CardContent className="pt-6 text-sm">
+        <CardContent className="px-4 pb-4 pt-4 text-sm leading-snug">
           <div className="text-center">
             <p className="text-base font-bold uppercase tracking-wide">
               {t.sales.invoice}
@@ -131,12 +153,21 @@ export function InvoiceView({
             {settings.show_address && pharmacyAddress ? (
               <p className="text-muted-foreground">{pharmacyAddress}</p>
             ) : null}
-            {settings.show_phone && (branchName || pharmacyPhone) ? (
+            {invoiceContactLine({
+              settings,
+              branchName,
+              pharmacyName,
+              phone: pharmacyPhone,
+              mobileLabel: t.sales.mobile,
+            }) ? (
               <p className="text-muted-foreground">
-                {branchName && branchName !== pharmacyName
-                  ? `${branchName} · `
-                  : ""}
-                {pharmacyPhone}
+                {invoiceContactLine({
+                  settings,
+                  branchName,
+                  pharmacyName,
+                  phone: pharmacyPhone,
+                  mobileLabel: t.sales.mobile,
+                })}
               </p>
             ) : null}
             {settings.show_drug_license && drugLicense ? (
@@ -154,8 +185,9 @@ export function InvoiceView({
             ) : null}
           </div>
 
-          <div className="mt-4 space-y-0.5 border-t border-dashed pt-3">
-            <p className="text-center font-medium">{sale.invoice_no}</p>
+          <div className="mt-3 space-y-0 border-t border-dashed pt-2">
+            {/* Invoice number left-aligned (owner, 2026-12-31); header stays centred. */}
+            <p className="break-words text-left font-medium">{sale.invoice_no}</p>
             <p className="flex justify-between">
               <span>
                 <span className="text-muted-foreground">
@@ -176,7 +208,7 @@ export function InvoiceView({
                 <span className="text-muted-foreground">
                   {t.branches.phoneHeader}
                 </span>
-                <span>{sale.customer_phone}</span>
+                <span>{formatPhoneDisplay(sale.customer_phone)}</span>
               </p>
             ) : null}
             <p className="flex justify-between">
@@ -203,57 +235,76 @@ export function InvoiceView({
             ) : null}
           </div>
 
-          <table className="mt-4 w-full text-left">
+          <table className="mt-2.5 w-full text-left">
             <thead>
               <tr className="border-y text-muted-foreground">
-                <th scope="col" className="py-2 pr-2 font-medium">
-                  {t.sales.item}
+                {/* Serial number (owner, 2027-01-01): small No.
+                    column so items are easy to find/count. */}
+                <th scope="col" className="w-7 py-1 pr-1 font-medium">
+                  {t.sales.serial}
                 </th>
-                <th scope="col" className="py-2 pl-2 text-right font-medium">
+                <th scope="col" className="py-1 pr-2 font-medium">
+                  {/* Item count in the header (owner, 2027-01-01):
+                      "Item (3)" — total distinct items at a glance. */}
+                  {t.sales.item} ({sale.sale_items.length})
+                </th>
+                <th scope="col" className="py-1 pl-2 text-right font-medium">
                   {t.sales.qty}
                 </th>
-                <th scope="col" className="py-2 pl-3 text-right font-medium">
+                <th scope="col" className="py-1 pl-3 text-right font-medium">
                   {t.subscription.amount}
                 </th>
               </tr>
             </thead>
+            {/* Compact rows (owner, 2026-12-31): thinner medicine
+                rows so the invoice takes less paper/screen — small
+                padding and tight leading, each-price kept. */}
             <tbody>
-              {sale.sale_items.map((item) => (
+              {sale.sale_items.map((item, index) => (
                 <tr key={item.id} className="border-b last:border-0">
-                  <td className="py-2 pr-2">
-                    <span className="block font-medium">
-                      {medicineDisplayName(
+                  <td className="w-7 py-1 pr-1 align-top text-[12px] text-muted-foreground">
+                    {index + 1}
+                  </td>
+                  <td className="min-w-0 break-words py-1 pr-2 align-top">
+                    <span className="block text-[13px] font-medium leading-tight">
+                      {invoiceMedicineName(
                         item.medicines.brand_name,
                         item.medicines.strength,
+                        item.medicines.dosage_form,
                       )}
                     </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {t.dashboard.batch} {item.batch_no} ·{" "}
-                      {formatBDT(item.unit_price)} {t.pos.each}
+                    <span className="block text-[11px] leading-tight text-muted-foreground">
+                      {invoiceItemDetailLine({
+                        itemCount: sale.sale_items.length,
+                        eachLabel: `${formatBDT(item.unit_price)} ${t.pos.each}`,
+                        company: item.medicines.manufacturer,
+                      })}
                     </span>
                   </td>
-                  <td className="py-2 pl-2 text-right">{item.quantity}</td>
-                  <td className="py-2 pl-3 text-right">{formatBDT(item.line_total)}</td>
+                  <td className="whitespace-nowrap py-1 pl-2 text-right align-top">
+                    {item.quantity}
+                  </td>
+                  <td className="py-1 pl-3 text-right align-top">{formatBDT(item.line_total)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          <dl className="mt-4 space-y-1 border-t pt-3">
+          <dl className="mt-2.5 space-y-0.5 border-t pt-2">
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">{t.pos.subtotal}</dt>
+              <dt className="whitespace-nowrap text-muted-foreground">{t.pos.subtotal}</dt>
               <dd>{formatBDT(sale.subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">{t.pos.discount}</dt>
+              <dt className="whitespace-nowrap text-muted-foreground">{t.pos.discount}</dt>
               <dd>− {formatBDT(sale.discount)}</dd>
             </div>
             <div className="flex justify-between text-base font-bold">
-              <dt>{t.sales.total}</dt>
+              <dt className="whitespace-nowrap">{t.sales.total}</dt>
               <dd>{formatBDT(sale.total)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">
+              <dt className="whitespace-nowrap text-muted-foreground">
                 {t.sales.paid} (
                 {
                   t.purchases[
@@ -269,16 +320,22 @@ export function InvoiceView({
               </dt>
               <dd>{formatBDT(sale.paid_amount)}</dd>
             </div>
+            {showDue ? (
+              <div className="flex justify-between text-base font-bold text-red-600 print:text-black">
+                <dt className="whitespace-nowrap">{t.sales.due}</dt>
+                <dd>{formatBDT(due)}</dd>
+              </div>
+            ) : null}
           </dl>
 
           {settings.show_qr && qrDataUrl ? (
-            <div className="mt-4 flex justify-center">
+            <div className="mt-3 flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- the QR is a generated data URL; next/image cannot optimize it. */}
               <img src={qrDataUrl} alt="" className="h-[120px] w-[120px]" />
             </div>
           ) : null}
 
-          <p className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
+          <p className="mt-3 border-t pt-2 text-center text-xs text-muted-foreground">
             {t.sales.thanks}
           </p>
         </CardContent>

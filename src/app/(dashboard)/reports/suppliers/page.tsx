@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getSupplierBalances, listSuppliers } from "@/lib/server/purchases";
 import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Supplier outstanding report (Phase 6). What is owed to each
@@ -70,7 +71,7 @@ export default async function SuppliersReportPage() {
                     {supplier.name}
                   </Link>
                   <span className="block truncate text-[13px] text-muted-foreground">
-                    {supplier.phone ?? "—"}
+                    {supplier.phone ? formatPhoneDisplay(supplier.phone) : "—"}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
@@ -112,7 +113,7 @@ export default async function SuppliersReportPage() {
                         {supplier.name}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">{supplier.phone ?? "—"}</td>
+                    <td className="px-4 py-3">{supplier.phone ? formatPhoneDisplay(supplier.phone) : "—"}</td>
                     <td className="px-4 py-3 text-right">
                       {formatBDT(balances[supplier.id] ?? 0)}
                     </td>

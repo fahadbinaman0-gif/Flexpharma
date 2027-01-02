@@ -106,7 +106,7 @@ export default async function DirectoryCompaniesPage({
               <li key={row.manufacturer}>
                 <DirectoryListRow
                   href={`/directory/companies/${encodeURIComponent(row.manufacturer)}`}
-                  icon={Building2}
+                  icon={<Building2 className="size-5" aria-hidden="true" />}
                   title={shortCompanyName(row.manufacturer) ?? row.manufacturer}
                   subtitle={`${t.directory.brandCount.replace("{count}", String(row.brands))} · ${t.directory.genericCount.replace("{count}", String(row.generics))}`}
                 />

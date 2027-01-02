@@ -197,7 +197,7 @@ export async function listSellableMedicines(
 export type SaleItemWithMedicine = SaleItemRow & {
   medicines: Pick<
     MedicineRow,
-    "brand_name" | "generic_name" | "strength" | "dosage_form"
+    "brand_name" | "generic_name" | "strength" | "dosage_form" | "manufacturer" | "pack_size"
   >;
 };
 
@@ -263,16 +263,40 @@ export async function getSale(
 ): Promise<SaleWithItems | null> {
   const { organization } = await requireMembership();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("sales")
-    .select(
-      "*, sale_items(*, medicines(brand_name, generic_name, strength, dosage_form))",
-    )
-    .eq("id", saleId)
-    .eq("organization_id", organization.id)
-    .single();
-  if (error || !data) return null;
-  return data as unknown as SaleWithItems;
+  // Only a genuinely missing sale may read as "not found" (the
+  // invoice page turns null into a 404). A transient query error —
+  // a dropped connection or a cold-start hiccup right after the
+  // sale — used to take the same path, so the invoice 404'd once
+  // and loaded on the next try (owner report 2026-12-31). Retry
+  // those briefly, then throw so the error boundary offers
+  // "Try again" instead of a false 404.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await supabase
+      .from("sales")
+      .select(
+        "*, sale_items(id, sale_id, medicine_id, batch_id, batch_no, quantity, quantity_returned, unit_price, line_total, created_at, medicines(brand_name, generic_name, strength, dosage_form, manufacturer, pack_size))",
+      )
+      .eq("id", saleId)
+      .eq("organization_id", organization.id)
+      .single();
+    if (data) return data as unknown as SaleWithItems;
+    // PGRST116: .single() matched no row. 22P02: the id is not a
+    // uuid at all. Both mean there is no such sale here.
+    if (!error || error.code === "PGRST116" || error.code === "22P02") {
+      return null;
+    }
+    if (attempt === 2) {
+      const thrown = new Error(
+        error.message ?? "Could not load the sale.",
+      ) as Error & { code?: string };
+      if (error.code) thrown.code = error.code;
+      throw thrown;
+    }
+    await new Promise((resolve) =>
+      setTimeout(resolve, 300 * (attempt + 1)),
+    );
+  }
+  return null;
 }
 
 export async function listPaymentsForSale(

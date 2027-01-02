@@ -114,7 +114,7 @@ export default async function DirectoryCompanyPage({
               <li key={row.brand_name}>
                 <DirectoryListRow
                   href={`/directory/brands/${encodeURIComponent(row.brand_name)}`}
-                  icon={Pill}
+                  icon={<Pill className="size-5" aria-hidden="true" />}
                   title={row.brand_name}
                   subtitle={[
                     row.generic_name,

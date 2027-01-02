@@ -262,7 +262,7 @@ describe("quick add to stock wiring (static checks only)", () => {
     expect(button).toContain("entry.retail_price");
   });
 
-  it("POS offers the catalog rows it does not stock, in both search boxes", () => {
+  it("POS offers the catalog rows it does not stock in search", () => {
     const pos = read("src/components/sales/pos-screen.tsx");
     expect(pos).toContain("useCatalogMatchesForStock");
     expect(pos).toContain("searchCatalogForStockAction");
@@ -271,9 +271,7 @@ describe("quick add to stock wiring (static checks only)", () => {
     // with no direct match: the hook takes the stocked list, not a
     // direct-match count.
     expect(pos).toContain("useCatalogMatchesForStock(query, sellable, online)");
-    expect(pos).toContain("useCatalogMatchesForStock(\n    browseQuery,");
     expect(pos).toContain("stockSection(\n                  quickStockMatches,");
-    expect(pos).toContain("stockSection(\n                          browseStockMatches,");
     expect(pos).toContain("t.pos.notInStockHeading");
     expect(pos).toContain("t.pos.outOfStock");
     // Same brand + strength from different makers must be told
@@ -421,9 +419,7 @@ describe("POS search: one letter works, generic searches rank big brands first, 
   it("the out-of-stock section shows 8 first and reveals 10 more per tap", () => {
     const pos = read("src/components/sales/pos-screen.tsx");
     expect(pos).toContain("setQuickVisible(8)");
-    expect(pos).toContain("setBrowseVisible(8)");
     expect(pos).toContain("() => setQuickVisible((v) => v + 10)");
-    expect(pos).toContain("() => setBrowseVisible((v) => v + 10)");
     expect(pos).toContain("t.pos.showMore");
     const dictionary = read("src/lib/i18n/dictionary.ts");
     expect(dictionary).toContain('showMore: "Show more ({n})"');
@@ -536,13 +532,11 @@ describe("POS stocked list: a few rows, then a More button", () => {
     // Owner (2026-12-12): default list = 3 most recently sold
     // only, "Show more" reveals the rest, "Show less" appears
     // once everything is shown and folds back to 3. Typed search
-    // and the Browse dialog keep a 5-row first page.
+    // Typed search keeps a 5-row first page.
     expect(pos).toContain("useState(POS_RECENT_COUNT)");
     expect(pos).toContain("POS_SEARCH_COUNT");
     expect(pos).toContain("setQuickStockVisible((v) => v + POS_PAGE_SIZE)");
-    expect(pos).toContain("setBrowseStockVisible(");
     expect(pos).toContain(".slice(0, quickStockVisible)");
-    expect(pos).toContain(".slice(0, browseStockVisible)");
     expect(pos).toContain("t.pos.showMore");
     expect(pos).toContain("t.pos.showLess");
     expect(pos).toContain("orderPosDefaultList(effectiveSellable, recentMedicineIds)");

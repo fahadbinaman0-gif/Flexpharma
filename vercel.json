@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","functions":{"app/**":{"regions":["sin1"]}}}
+{"$schema":"https://openapi.vercel.sh/vercel.json","regions":["sin1"]}

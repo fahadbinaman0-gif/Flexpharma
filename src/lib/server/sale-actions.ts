@@ -13,9 +13,11 @@ import {
 import { saleItemsToRpc, saleSchema } from "@/lib/validation/sales";
 import { getSale, listSellableMedicines } from "@/lib/server/sales";
 import {
+  AuthError,
   requirePermission,
   verifyBranchOwnership,
 } from "@/lib/server/membership";
+import { fail } from "@/lib/server/error-mapping";
 import { requireUsableSubscription } from "@/lib/server/subscriptions";
 import { saveDueCustomer } from "@/lib/server/due-customer";
 import { dueCustomerSchema } from "@/lib/validation/customers";
@@ -72,7 +74,9 @@ function saleErrorCode(
 
 export async function createSaleAction(
   formData: FormData,
-): Promise<ActionResult> {
+): Promise<
+  { ok: true; saleId: string } | { ok: false; error: string }
+> {
   let itemsRaw: unknown = null;
   try {
     itemsRaw = JSON.parse(String(formData.get("items") ?? "null"));
@@ -103,11 +107,13 @@ export async function createSaleAction(
       : null,
   });
   if (!result.ok) return { ok: false, error: result.error };
-  // The sale ends on its invoice, not the sale page and not the
-  // counter: the invoice is what the counter prints for the
-  // customer, and its Back to POS button is one tap back to the
-  // counter for the next customer (see the invoice page).
-  redirectWithToast(`/sales/${result.saleId}/invoice`, "order-completed");
+  // Return the sale id and let the POS navigate client-side.
+  // A server redirect() here throws NEXT_REDIRECT through the
+  // client's retry wrapper, which read every successful sale
+  // as a lost response: it showed "Connection slow — trying
+  // again", re-ran this action twice more (idempotent, so no
+  // duplicate) and reloaded the invoice (owner 2027-01-01).
+  return { ok: true, saleId: result.saleId };
 }
 
 /**
@@ -382,17 +388,50 @@ async function runCreateSale(input: {
   // customer also needs customers.manage — checked here, in the
   // same request, with the friendly refusal the standalone
   // customer save used to return.
-  const [ctx, canManageCustomers] = await Promise.all([
-    requirePermission("pos.sell"),
-    dueParsed
-      ? requirePermission("customers.manage").then(
-          () => true,
-          () => false,
-        )
-      : Promise.resolve(true),
-    requireUsableSubscription(),
-    verifyBranchOwnership(parsed.data.branchId),
-  ]);
+  // A refused check returns a coded { ok: false } like every
+  // other sale failure instead of throwing into the counter's
+  // generic connection error (owner 2026-12-31: a thrown check
+  // read as "check your connection" even when the real reason
+  // was permission/subscription/branch). Auth semantics are
+  // unchanged — the same checks refuse the same sales.
+  let ctx: Awaited<ReturnType<typeof requirePermission>>;
+  let canManageCustomers: boolean;
+  try {
+    [ctx, canManageCustomers] = await Promise.all([
+      requirePermission("pos.sell"),
+      dueParsed
+        ? requirePermission("customers.manage").then(
+            () => true,
+            () => false,
+          )
+        : Promise.resolve(true),
+      requireUsableSubscription(),
+      verifyBranchOwnership(parsed.data.branchId),
+    ]);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      const failure = await fail(error.errorCode);
+      return {
+        ok: false,
+        error: failure.error,
+        errorCode:
+          error.errorCode === "subscriptionLocked"
+            ? "subscription_locked"
+            : error.errorCode === "moduleDisabled" ||
+                error.errorCode === "forbidden"
+              ? "module_disabled"
+              : error.errorCode === "branchNotFound" ||
+                  error.errorCode === "branchNotYours"
+                ? "branch_not_found"
+                : error.code === "unauthenticated" ||
+                    error.code === "no-membership"
+                  ? "not_a_member"
+                  : "server_error",
+      };
+    }
+    const failure = await fail("generic");
+    return { ok: false, error: failure.error, errorCode: "server_error" };
+  }
   if (
     input.expectedOrganizationId &&
     input.expectedOrganizationId !== ctx.organization.id

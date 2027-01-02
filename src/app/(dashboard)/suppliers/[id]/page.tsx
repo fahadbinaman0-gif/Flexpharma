@@ -20,6 +20,7 @@ import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
 import { deactivateSupplierFormAction } from "@/lib/server/purchase-actions";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Supplier detail (Phase 4): profile, outstanding, purchase history.
@@ -108,7 +109,7 @@ export default async function SupplierDetailPage({
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">{t.purchases.phone}</p>
             <p className="mt-1 truncate text-sm font-semibold tabular-nums">
-              {supplier.phone ?? "—"}
+              {supplier.phone ? formatPhoneDisplay(supplier.phone) : "—"}
             </p>
           </CardContent>
         </Card>

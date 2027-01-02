@@ -18,6 +18,7 @@ import { formatDateBD, todayDhakaISO } from "@/lib/dates";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionary";
 import type { PrescriptionRow } from "@/lib/supabase/database.types";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Prescriptions list — photo records with patient name/phone, plus
@@ -209,7 +210,7 @@ function PrescriptionCard({
               {row.patient_name}
             </Link>
             <span className="block truncate text-[13px] text-muted-foreground">
-              {row.patient_phone ?? "—"}
+              {row.patient_phone ? formatPhoneDisplay(row.patient_phone) : "—"}
               {row.doctor_name ? ` · ${labels.doctor}: ${row.doctor_name}` : ""}
             </span>
           </span>

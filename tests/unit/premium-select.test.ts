@@ -13,20 +13,28 @@ function tsxFiles(dir: string): string[] {
   });
 }
 
-describe("PremiumSelect app-wide (owner, 2026-12-30)", () => {
-  it("no native select element remains anywhere in src", () => {
-    const offenders = tsxFiles(path.join(root, "src")).filter((f) =>
-      /<select[\s>]/.test(readFileSync(f, "utf8")),
-    );
-    expect(offenders).toEqual([]);
+describe("PremiumSelect native + premium box (owner, 2026-12-31)", () => {
+  it("the only native select element lives in premium-select.tsx", () => {
+    const offenders = tsxFiles(path.join(root, "src"))
+      .filter((f) => /<select[\s>]/.test(readFileSync(f, "utf8")))
+      .map((f) => path.relative(root, f));
+    expect(offenders).toEqual(["src/components/ui/premium-select.tsx"]);
   });
 
-  it("picker sheet is dark-aware with search + chip grid", () => {
+  it("custom sheet picker is gone; native sheet + premium box remain", () => {
     const c = read("src/components/ui/premium-select.tsx");
-    expect(c).toContain("dark:bg-slate-900");
+    expect(c).toContain("<select");
+    expect(c).toContain("appearance-none");
+    expect(c).not.toContain("aria-haspopup");
+    expect(c).not.toContain("chipGrid");
+    expect(c).not.toContain("role=\"listbox\"");
+  });
+
+  it("box is dark-aware and native sheet follows theme", () => {
+    const c = read("src/components/ui/premium-select.tsx");
     expect(c).toContain("dark:text-white");
-    expect(c).toContain("chipGrid");
-    expect(c).toContain("aria-haspopup=\"listbox\"");
+    expect(c).toContain("dark:[color-scheme:dark]");
     expect(c).toContain("min-w-0");
+    expect(c).toContain("pointer-events-none");
   });
 });

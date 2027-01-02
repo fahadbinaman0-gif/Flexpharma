@@ -8,10 +8,7 @@ import {
   LoaderCircle,
   MapPin,
   NotebookPen,
-  Phone,
-  Save,
   UserRound,
-  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,9 +27,10 @@ import {
 
 /**
  * Customer form — used for both adding and editing.
- * Premium boxes (owner, 2026-12-30): identity hero, icon-tile inputs,
- * segmented customer type. A due balance is never typed here: it is
- * calculated from sales minus payments.
+ * Neutral professional design (owner, 2027-01-01): white/slate surfaces,
+ * deep navy text, one teal accent for focus / selected type / save.
+ * No rainbow icon tiles, no gradient hero. A due balance is never typed
+ * here: it is calculated from sales minus payments.
  */
 export function CustomerForm({
   customerId,
@@ -63,7 +61,6 @@ export function CustomerForm({
   });
 
   const watchedName = useWatch({ control, name: "name" });
-  const watchedPhone = useWatch({ control, name: "phone" });
   const watchedType = useWatch({ control, name: "customerType" });
 
   const onSubmit = (values: CustomerFormValues) => {
@@ -82,34 +79,48 @@ export function CustomerForm({
   };
 
   const p = t.customers;
-  const inputClass =
-    "h-12 rounded-2xl border-slate-200 bg-white pl-12 pr-3.5 text-[15px] font-medium shadow-[0_10px_24px_-18px_rgb(10_43_67/0.5),inset_0_1px_0_rgb(255_255_255/0.9)] outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-teal-300 focus-visible:border-teal-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:shadow-none dark:placeholder:text-slate-500 dark:hover:border-teal-500/50";
-  const iconTile = (tone: string, Icon: typeof Phone) => (
-    <span
+  const inputClass = (invalid: boolean) =>
+    cn(
+      "h-12 rounded-xl border-slate-300 bg-white pl-11 pr-3.5 text-[15px] text-[#0f2a3d] shadow-none outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-teal-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-700/15 dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-white/30 dark:focus-visible:border-teal-500 dark:focus-visible:ring-teal-500/20",
+      invalid &&
+        "border-red-500 hover:border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/15 dark:border-red-500 dark:hover:border-red-500 dark:focus-visible:border-red-500",
+    );
+  const subtleIcon = (Icon: typeof UserRound) => (
+    <Icon
       aria-hidden="true"
-      className={`pointer-events-none absolute left-2 top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-[0_8px_16px_-8px_rgb(10_43_67/0.7),inset_0_1px_0_rgb(255_255_255/0.35)] ${tone}`}
-    >
-      <Icon className="size-4" />
-    </span>
-  );
-  const boxed = (tone: string, Icon: typeof Phone, input: React.ReactNode) => (
-    <span className="relative block min-w-0">
-      {iconTile(tone, Icon)}
-      {input}
-    </span>
+      className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-[18px] -translate-y-1/2 text-slate-400 dark:text-slate-500"
+    />
   );
   const field = (
     id: keyof CustomerFormValues,
     label: string,
     input: React.ReactNode,
+    opts?: { required?: boolean; hint?: string },
   ) => (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id} className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-        {label}
-      </Label>
+      <div className="flex min-w-0 items-baseline justify-between gap-3">
+        <Label
+          htmlFor={id}
+          className="text-sm font-semibold text-[#0f2a3d] dark:text-slate-100"
+        >
+          {label}
+        </Label>
+        {opts?.required ? (
+          <span aria-hidden="true" className="text-sm font-bold text-teal-700 dark:text-teal-400">
+            *
+          </span>
+        ) : (
+          <span className="text-xs text-slate-400 dark:text-slate-500">
+            {p.optional}
+          </span>
+        )}
+      </div>
       {input}
+      {opts?.hint && !errors[id] ? (
+        <p className="text-xs text-slate-500 dark:text-slate-400">{opts.hint}</p>
+      ) : null}
       {errors[id] ? (
-        <p role="alert" className="text-xs font-medium text-destructive">
+        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
           {errors[id]?.message}
         </p>
       ) : null}
@@ -128,119 +139,166 @@ export function CustomerForm({
       {error ? (
         <div
           role="alert"
-          className="flex gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/10 p-3.5 text-sm leading-relaxed text-destructive"
+          className="flex gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm leading-relaxed text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
         >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p className="min-w-0">{error}</p>
         </div>
       ) : null}
 
-      {/* Customer identity hero */}
-      <section className="relative min-w-0 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#0a2b43] via-[#0d3d56] to-teal-600 p-5 text-white shadow-[0_20px_44px_-18px_rgb(10_43_67/0.65)]">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 size-36 rounded-full bg-white/10 blur-2xl" />
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/40" />
-        <span aria-hidden="true" className="pointer-events-none absolute -bottom-12 -left-8 size-32 rounded-full bg-teal-300/20 blur-2xl" />
-        <div className="relative flex min-w-0 items-center gap-4">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-xl font-bold tracking-wide ring-1 ring-inset ring-white/30 backdrop-blur">
-            {initials || <UserRound className="size-7" aria-hidden="true" />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-bold tracking-tight">
-              {watchedName?.trim() || p.customerName}
-            </p>
-            {watchedPhone ? (
-              <p className="mt-0.5 flex min-w-0 items-center gap-1 text-sm text-white/75">
-                <Phone className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{watchedPhone}</span>
-              </p>
-            ) : null}
-            <span className="mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0a2b43] shadow-[0_10px_20px_-10px_rgb(0_0_0/0.55)]">
-              {watchedType === "credit" ? (
-                <Wallet className="size-3.5 shrink-0" aria-hidden="true" />
-              ) : (
-                <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span className="truncate">
-                {watchedType === "credit" ? p.typeCredit : p.typeRegular}
-              </span>
-            </span>
-          </div>
+      {/* Compact identity header — initials avatar, no gradient hero. */}
+      <div className="flex min-w-0 items-center gap-3.5">
+        <span
+          aria-hidden="true"
+          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[#0f2a3d] text-lg font-bold tracking-wide text-white dark:bg-slate-100 dark:text-[#0f2a3d]"
+        >
+          {initials || <UserRound className="size-6" aria-hidden="true" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xl font-bold tracking-tight text-[#0f2a3d] dark:text-white">
+            {customerId
+              ? watchedName?.trim() || p.editCustomer
+              : p.addCustomer}
+          </p>
+          <p className="mt-0.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            {p.formSubtitle}
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section className="min-w-0 rounded-[1.5rem] border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_16px_36px_-20px_rgb(10_43_67/0.35)] dark:border-white/10 dark:from-slate-900 dark:to-slate-950 dark:shadow-none sm:p-5">
+      <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-900 sm:p-5">
         <div className="flex min-w-0 flex-col gap-4">
           {field(
             "name",
             p.customerName,
-            boxed(
-              "from-teal-600 to-emerald-500",
-              UserRound,
-              <Input id="name" autoComplete="name" aria-invalid={Boolean(errors.name)} className={inputClass} {...register("name")} />,
-            ),
+            <span className="relative block min-w-0">
+              {subtleIcon(UserRound)}
+              <Input
+                id="name"
+                autoComplete="name"
+                placeholder={p.namePlaceholder}
+                aria-invalid={Boolean(errors.name)}
+                aria-required="true"
+                className={inputClass(Boolean(errors.name))}
+                {...register("name")}
+              />
+            </span>,
+            { required: true },
           )}
           {field(
             "phone",
             p.phone,
-            boxed(
-              "from-violet-600 to-purple-500",
-              Phone,
-              <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="01712345678" className={inputClass} {...register("phone")} />,
-            ),
+            <span className="relative block min-w-0">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-2.5 top-1/2 z-10 -translate-y-1/2 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200"
+              >
+                +88
+              </span>
+              <Input
+                id="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="01712345678"
+                aria-invalid={Boolean(errors.phone)}
+                className={cn(inputClass(Boolean(errors.phone)), "pl-[4.25rem]")}
+                {...register("phone")}
+              />
+            </span>,
+            { hint: p.phoneHint },
           )}
           {field(
             "address",
             p.address,
-            boxed(
-              "from-amber-500 to-orange-500",
-              MapPin,
-              <Input id="address" autoComplete="street-address" className={inputClass} {...register("address")} />,
-            ),
+            <span className="relative block min-w-0">
+              {subtleIcon(MapPin)}
+              <Input
+                id="address"
+                autoComplete="street-address"
+                placeholder={p.addressPlaceholder}
+                aria-invalid={Boolean(errors.address)}
+                className={inputClass(Boolean(errors.address))}
+                {...register("address")}
+              />
+            </span>,
           )}
 
           <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="customerType" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <Label
+              htmlFor="customerType"
+              className="text-sm font-semibold text-[#0f2a3d] dark:text-slate-100"
+            >
               {p.customerType}
             </Label>
             <input type="hidden" id="customerType" {...register("customerType")} />
             <div
-              role="group"
+              role="radiogroup"
               aria-label={p.customerType}
-              className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-white/10 dark:bg-white/5"
+              className="grid min-w-0 grid-cols-2 gap-3"
             >
               {(
                 [
-                  { value: "regular", label: p.typeRegular, Icon: UserRound },
-                  { value: "credit", label: p.typeCredit, Icon: Wallet },
+                  {
+                    value: "regular",
+                    label: p.typeRegular,
+                    desc: p.typeRegularDesc,
+                  },
+                  {
+                    value: "credit",
+                    label: p.typeCredit,
+                    desc: p.typeCreditDesc,
+                  },
                 ] as const
-              ).map(({ value, label, Icon }) => {
+              ).map(({ value, label, desc }) => {
                 const selected = watchedType === value;
                 return (
                   <button
                     key={value}
                     type="button"
+                    role="radio"
+                    aria-checked={selected}
                     aria-pressed={selected}
                     onClick={() =>
-                      setValue("customerType", value, { shouldDirty: true, shouldValidate: true })
+                      setValue("customerType", value, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
                     }
                     className={cn(
-                      "flex h-11 min-w-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition",
+                      "min-w-0 touch-manipulation rounded-2xl border p-3.5 text-left transition",
                       selected
-                        ? "bg-gradient-to-br from-[#0d3d56] to-teal-600 text-white shadow-[0_10px_20px_-10px_rgb(10_43_67/0.7)]"
-                        : "text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-white/10",
+                        ? "border-teal-700 bg-teal-50 ring-1 ring-teal-700 dark:border-teal-500 dark:bg-teal-500/10 dark:ring-teal-500"
+                        : "border-slate-300 bg-white hover:border-slate-400 dark:border-white/15 dark:bg-white/5 dark:hover:border-white/30",
                     )}
                   >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{label}</span>
+                    <span className="flex min-w-0 items-start justify-between gap-2">
+                      <span className="min-w-0 break-words text-[15px] font-bold leading-snug text-[#0f2a3d] dark:text-white">
+                        {label}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2",
+                          selected
+                            ? "border-teal-700 dark:border-teal-400"
+                            : "border-slate-300 dark:border-slate-500",
+                        )}
+                      >
+                        {selected ? (
+                          <span className="size-2.5 rounded-full bg-teal-700 dark:bg-teal-400" />
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+                      {desc}
+                    </span>
                   </button>
                 );
               })}
             </div>
-            <p className="rounded-xl bg-teal-50 px-3 py-2 text-xs leading-relaxed text-teal-900/80 dark:bg-teal-500/10 dark:text-teal-100/80">
-              {p.typeHint}
-            </p>
             {errors.customerType ? (
-              <p role="alert" className="text-xs font-medium text-destructive">
+              <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                 {errors.customerType.message}
               </p>
             ) : null}
@@ -250,16 +308,19 @@ export function CustomerForm({
             "notes",
             p.notes,
             <span className="relative block min-w-0">
-              <span
+              <NotebookPen
                 aria-hidden="true"
-                className="pointer-events-none absolute left-2 top-2 z-10 flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-600 to-blue-500 text-white shadow-[0_8px_16px_-8px_rgb(10_43_67/0.7),inset_0_1px_0_rgb(255_255_255/0.35)]"
-              >
-                <NotebookPen className="size-4" />
-              </span>
+                className="pointer-events-none absolute left-3.5 top-3.5 z-10 size-[18px] text-slate-400 dark:text-slate-500"
+              />
               <textarea
                 id="notes"
                 rows={2}
-                className={cn(inputClass, "h-auto min-h-12 w-full min-w-0 resize-y py-3")}
+                placeholder={p.notesPlaceholder}
+                aria-invalid={Boolean(errors.notes)}
+                className={cn(
+                  inputClass(Boolean(errors.notes)),
+                  "h-auto min-h-12 w-full min-w-0 resize-y py-3",
+                )}
                 {...register("notes")}
               />
             </span>,
@@ -272,13 +333,11 @@ export function CustomerForm({
         <Button
           type="submit"
           disabled={isPending}
-          className="h-12 w-full touch-manipulation rounded-xl bg-gradient-to-br from-[#0d3d56] to-teal-600 text-[15px] font-bold text-white shadow-[0_14px_28px_-12px_rgb(10_43_67/0.8)] transition hover:from-[#0a2b43] hover:to-teal-700 sm:w-auto sm:px-8"
+          className="h-12 w-full touch-manipulation rounded-xl bg-teal-700 text-[15px] font-bold text-white shadow-none transition hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 sm:w-auto sm:px-8"
         >
           {isPending ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Save className="size-4" aria-hidden="true" />
-          )}
+          ) : null}
           {p.saveCustomer}
         </Button>
       </div>

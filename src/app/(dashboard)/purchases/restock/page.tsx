@@ -3,6 +3,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { BackLink } from "@/components/layout/back-link";
 import { RestockPlanner } from "@/components/purchases/restock-planner";
+import { BringAgainList } from "@/components/purchases/bring-again-list";
+import { listBringAgain } from "@/lib/server/bring-again";
+import { listMedicines } from "@/lib/server/inventory";
 import { getRestockPlan } from "@/lib/server/restock";
 import { stripCostFromRestockPlan } from "@/lib/restock";
 import { listSuppliers } from "@/lib/server/purchases";
@@ -29,9 +32,12 @@ export default async function RestockPage() {
     ? await canPerformForOrg(membership.organization_id, role, "purchases.manage")
     : false;
   if (!canManage) redirect("/purchases");
-  const [groups, suppliers] = await Promise.all([
+  const [groups, suppliers, bringAgainItems, medicines] = await Promise.all([
     getRestockPlan(),
     listSuppliers(),
+    // Empty until migration 0056 is applied — never breaks the page.
+    listBringAgain(),
+    listMedicines(),
   ]);
   const t = await getServerDictionary();
   // Cost visibility (Feature 8): the planner's estimated unit
@@ -60,6 +66,18 @@ export default async function RestockPage() {
       <p className="mb-4 max-w-prose text-sm leading-relaxed text-muted-foreground">
         {t.purchases.restockRules}
       </p>
+
+      <BringAgainList
+        initialItems={bringAgainItems}
+        medicines={medicines.map((medicine) => ({
+          id: medicine.id,
+          brand_name: medicine.brand_name,
+          strength: medicine.strength,
+          generic_name: medicine.generic_name,
+          manufacturer: medicine.manufacturer,
+        }))}
+        suppliers={suppliers}
+      />
 
       {groups.length === 0 ? (
         <Card>

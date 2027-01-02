@@ -14,6 +14,7 @@ import { getActiveMembershipForUser } from "@/lib/server/membership";
 import { buildRefillWhatsAppUrl, refillStatus } from "@/lib/prescriptions";
 import { formatDateBD, formatDateTimeBD, todayDhakaISO } from "@/lib/dates";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * One prescription: the photo (private bucket, signed URL created
@@ -110,7 +111,7 @@ export default async function PrescriptionDetailPage({
             )}
             <dl className="grid grid-cols-2 gap-2.5">
               {detail(p.patient, row.patient_name)}
-              {detail(p.phone, row.patient_phone ?? "—")}
+              {detail(p.phone, row.patient_phone ? formatPhoneDisplay(row.patient_phone) : "—")}
               {detail(p.doctor, row.doctor_name ?? "—")}
               {detail(
                 p.prescriptionDate,

@@ -138,6 +138,7 @@ export async function updateInvoiceSettingsAction(
     const { organization } = await requireMembership();
     const parsed = invoiceSettingsSchema.safeParse({
       show_address: formData.get("show_address") === "on",
+      show_branch: formData.get("show_branch") === "on",
       show_phone: formData.get("show_phone") === "on",
       show_drug_license: formData.get("show_drug_license") === "on",
       show_proprietor: formData.get("show_proprietor") === "on",

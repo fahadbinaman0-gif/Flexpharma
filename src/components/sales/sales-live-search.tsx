@@ -11,6 +11,7 @@ import { formatBDT } from "@/lib/money";
 import { formatDateBD } from "@/lib/dates";
 import { medicineMatchesQuery } from "@/lib/search";
 import type { SaleRow } from "@/lib/supabase/database.types";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Sales list with live search: the pharmacy's own sales are already
@@ -113,7 +114,7 @@ export function SalesLiveSearch({
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       {formatDateBD(sale.created_at)} · {paymentLabel(sale)}
-                      {sale.customer_phone ? ` · ${sale.customer_phone}` : ""}
+                      {sale.customer_phone ? ` · ${formatPhoneDisplay(sale.customer_phone)}` : ""}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">

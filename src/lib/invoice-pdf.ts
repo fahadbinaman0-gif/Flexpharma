@@ -1,9 +1,15 @@
 import PDFDocument from "pdfkit";
 import { formatDateBD, formatTimeBD } from "@/lib/dates";
-import { medicineDisplayName } from "@/lib/search";
-import type { InvoiceSettings } from "@/lib/invoice-settings";
+import { invoiceMedicineName } from "@/lib/medicine-labels";
+import { invoiceItemDetailLine } from "@/lib/invoice-items";
+import { hasInvoiceDue } from "@/lib/invoice-due";
+import {
+  invoiceContactLine,
+  type InvoiceSettings,
+} from "@/lib/invoice-settings";
 import type { SaleWithItems } from "@/lib/server/sales";
 import type { OrganizationRow } from "@/lib/supabase/database.types";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * The public invoice PDF (GET /i/[sale-id]). English only, Helvetica:
@@ -46,6 +52,9 @@ export type InvoicePdfInput = {
     | "email"
   >;
   branchName: string;
+  /** Current due (total − returns − net payments); row shown only
+   * when > 0. Falls back to total − paid when omitted. */
+  dueAmount?: number;
   /** Which header lines appear (Settings → Invoice). The pharmacy
    * name is always shown; the QR code is not in the PDF — the QR on
    * the printed invoice points here. */
@@ -56,6 +65,7 @@ export function buildInvoicePdf({
   sale,
   pharmacy,
   branchName,
+  dueAmount,
   settings,
 }: InvoicePdfInput): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -97,7 +107,7 @@ export function buildInvoicePdf({
         .font(boldValue ? "Helvetica-Bold" : "Helvetica")
         .fillColor("#000000")
         .text(value, left, y, { width, align: "right" });
-      doc.moveDown(0.5);
+      doc.moveDown(0.35);
     };
 
     const center = (text: string, size: number, bold = false) => {
@@ -118,13 +128,14 @@ export function buildInvoicePdf({
     if (settings.show_address && pharmacy.address) {
       doc.text(pdfSafe(pharmacy.address), { align: "center" });
     }
-    const contact = [
-      branchName && branchName !== pharmacy.name ? branchName : "",
-      pharmacy.phone,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    if (settings.show_phone && contact) {
+    const contact = invoiceContactLine({
+      settings,
+      branchName,
+      pharmacyName: pharmacy.name,
+      phone: pharmacy.phone,
+      mobileLabel: "Mobile",
+    });
+    if (contact) {
       doc.text(pdfSafe(contact), { align: "center" });
     }
     if (settings.show_drug_license && pharmacy.drug_license_no) {
@@ -144,7 +155,13 @@ export function buildInvoicePdf({
 
     dashedLine();
 
-    center(pdfSafe(sale.invoice_no), 12, true);
+    // Invoice number left-aligned (owner, 2026-12-31), matching the
+    // on-screen invoice; the header above stays centred.
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(12)
+      .fillColor("#000000")
+      .text(pdfSafe(sale.invoice_no), left, doc.y, { width });
     doc.moveDown(0.5);
     {
       const y = doc.y;
@@ -164,7 +181,7 @@ export function buildInvoicePdf({
     const customerName = pdfSafe(sale.customer_name ?? "").trim();
     kv("Customer", customerName || "Walk-in");
     if (sale.customer_phone) {
-      kv("Phone", pdfSafe(sale.customer_phone));
+      kv("Phone", pdfSafe(formatPhoneDisplay(sale.customer_phone)));
     }
     kv("Payment", PAYMENT_LABELS[sale.payment_method] ?? "Other");
     if (sale.status === "returned") {
@@ -179,26 +196,38 @@ export function buildInvoicePdf({
 
     dashedLine();
 
-    // Items.
-    const qtyX = right - 110;
+    // Items. Serial number column (owner, 2027-01-01), matching
+    // the on-screen invoice.
+    const itemX = left + 28;
+    const qtyX = right - 150;
     const amountX = right - 70;
     {
       const y = doc.y;
       doc.font("Helvetica-Bold").fontSize(10).fillColor(gray);
-      doc.text("Item", left, y);
-      doc.text("Qty", qtyX, y, { width: 40, align: "right" });
+      doc.text("No.", left, y);
+      // Item count in the header (owner, 2027-01-01): "Item (3)".
+      doc.text(`Item (${sale.sale_items.length})`, itemX, y);
+      doc.text("Qty", qtyX, y, { width: 80, align: "right" });
       doc.text("Amount", amountX, y, { width: 70, align: "right" });
       doc.fillColor("#000000");
       doc.moveDown(0.5);
     }
     solidLine();
-    for (const item of sale.sale_items) {
+    for (const [index, item] of sale.sale_items.entries()) {
       const medicine = item.medicines;
       const name = pdfSafe(
-        medicineDisplayName(medicine.brand_name, medicine.strength),
+        invoiceMedicineName(
+          medicine.brand_name,
+          medicine.strength,
+          medicine.dosage_form,
+        ),
       );
       const detail = pdfSafe(
-        `Batch ${item.batch_no} · ${formatTk(item.unit_price)} each`,
+        invoiceItemDetailLine({
+          itemCount: sale.sale_items.length,
+          eachLabel: `${formatTk(item.unit_price)} each`,
+          company: medicine.manufacturer,
+        }),
       );
       const y = doc.y;
       // Qty/amount first: they sit on the name's line (y), and drawing
@@ -208,21 +237,35 @@ export function buildInvoicePdf({
         .font("Helvetica")
         .fontSize(10)
         .fillColor("#000000")
-        .text(String(item.quantity), qtyX, y, { width: 40, align: "right" });
+        .text(
+          String(item.quantity),
+          qtyX,
+          y,
+          { width: 80, align: "right" },
+        );
       doc.text(formatTk(item.line_total), amountX, y, {
         width: 70,
         align: "right",
       });
-      doc.font("Helvetica-Bold").fontSize(10).text(name, left, y, {
-        width: qtyX - left - 8,
-      });
       doc
         .font("Helvetica")
-        .fontSize(9)
+        .fontSize(10)
         .fillColor(gray)
-        .text(detail, left, doc.y, { width: qtyX - left - 8 });
+        .text(String(index + 1), left, y, { width: 24 });
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(10)
+        .fillColor("#000000")
+        .text(name, itemX, y, {
+          width: qtyX - itemX - 8,
+        });
+      doc
+        .font("Helvetica")
+        .fontSize(8.5)
+        .fillColor(gray)
+        .text(detail, itemX, doc.y, { width: qtyX - itemX - 8 });
       doc.fillColor("#000000");
-      doc.moveDown(0.5);
+      doc.moveDown(0.25);
     }
 
     dashedLine();
@@ -240,6 +283,19 @@ export function buildInvoicePdf({
       `Paid (${PAYMENT_LABELS[sale.payment_method] ?? "Other"})`,
       formatTk(sale.paid_amount),
     );
+    // Due row (owner, 2026-12-31): bold so it reads on a black-and-
+    // white print too, red on screen. Fully paid: no row.
+    const due =
+      dueAmount ??
+      Math.max(Number(sale.total) - Number(sale.paid_amount), 0);
+    if (sale.status === "completed" && hasInvoiceDue(due)) {
+      const y = doc.y;
+      doc.font("Helvetica-Bold").fontSize(12).fillColor(red);
+      doc.text("Due", left, y);
+      doc.text(formatTk(due), left, y, { width, align: "right" });
+      doc.fillColor("#000000");
+      doc.moveDown(0.75);
+    }
 
     doc.moveDown(0.5);
     doc

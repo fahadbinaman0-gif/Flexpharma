@@ -2,7 +2,10 @@ import type { ComponentType, ReactNode } from "react";
 import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { stickySaveBarClass } from "@/components/ui/sticky-save-bar";
+import {
+  saveBarButtonClass,
+  stickySaveBarClass,
+} from "@/components/ui/sticky-save-bar";
 import { cn } from "@/lib/utils";
 
 /**
@@ -124,23 +127,23 @@ export function SettingsSaveBar({
   savedLabel?: string | null;
 }) {
   return (
-    <div className={cn(stickySaveBarClass, "mt-1 flex items-center gap-3 pl-4")}>
+    <div className={cn(stickySaveBarClass, "mt-1 flex items-center gap-3 pl-3")}>
       <span className="min-w-0 flex-1 text-sm">
         {error ? (
-          <span role="alert" className="flex items-center gap-1.5 font-medium text-destructive">
+          <span role="alert" className="inline-flex max-w-full items-start gap-1.5 rounded-[18px] bg-red-50 px-3 py-2 font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
             <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0">{error}</span>
           </span>
         ) : savedLabel ? (
-          <span role="status" className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
+          <span role="status" className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate">{savedLabel}</span>
           </span>
         ) : (
-          <span className="block size-1.5 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+          <span className="ml-1 block size-2 rounded-full bg-teal-500/70" aria-hidden="true" />
         )}
       </span>
-      <Button type="submit" disabled={pending} className="h-11 shrink-0 rounded-full bg-slate-900 px-7 text-[15px] font-semibold text-white shadow-none hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100">
+      <Button type="submit" disabled={pending} className={saveBarButtonClass}>
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
         {pending ? savingLabel : saveLabel}
       </Button>

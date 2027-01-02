@@ -71,12 +71,12 @@ export default async function DashboardLayout({
   ]);
   if (!user) redirect("/login");
   if (!membership) redirect("/create-pharmacy");
-  // The signed-in user's photo (if they set one in My account).
-  const myProfile = await getMyProfile();
-  // Subscription + module access are independent reads (both need only
-  // the membership above), so they run in parallel instead of one
-  // after the other — one less sequential round trip per navigation.
-  const [subscription, overrides] = await Promise.all([
+  // Profile photo, subscription and module access are independent
+  // reads (they need only the user/membership above), so they run in
+  // parallel instead of one after the other — fewer sequential round
+  // trips before any dashboard page can render.
+  const [myProfile, subscription, overrides] = await Promise.all([
+    getMyProfile(),
     getMySubscription(),
     getModuleAccess(membership.organization_id, membership.role),
   ]);

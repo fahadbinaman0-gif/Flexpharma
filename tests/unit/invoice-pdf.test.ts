@@ -99,10 +99,80 @@ describe("invoice PDF", () => {
     expect(text).toContain("INVOICE");
     expect(text).toContain("Tk 405.00");
     expect(text).toContain("Amotid");
+    // Serial number column (owner, 2027-01-01).
+    expect(text).toContain("No.");
+    // Item count in the header (owner, 2027-01-01): 2 sample items.
+    expect(text).toContain("Item (2)");
+    // Pharmacy phone carries a Mobile label (user, 2026-12-31).
+    expect(text).toContain("Mobile: +88 01862685903");
+    // Items carry their dosage-form prefix (user, 2026-12-31);
+    // Amotid here is Paediatric Drops.
+    expect(text).toContain("Drops. Amotid");
     // Defaults (user, 2026-12-04): no proprietor name or email on
     // the invoice — they took too much space on the receipt.
     expect(text).not.toContain("Proprietor");
     expect(text).not.toContain("flexpharmabd@gmail.com");
+  });
+
+  it("shows a Due row only when the sale still owes money", async () => {
+    // Owner, 2026-12-31: due customers' invoices show the due.
+    const duePdf = await buildInvoicePdf({
+      sale: { ...sale, total: 1301.5, paid_amount: 500 },
+      pharmacy,
+      branchName: "Flexpharma Medicine",
+      dueAmount: 801.5,
+      settings: resolveInvoiceSettings(null),
+    });
+    const dueText = pdfText(duePdf);
+    expect(dueText).toContain("Due");
+    expect(dueText).toContain("Tk 801.50");
+
+    const paidPdf = await buildInvoicePdf({
+      sale,
+      pharmacy,
+      branchName: "Flexpharma Medicine",
+      dueAmount: 0,
+      settings: resolveInvoiceSettings(null),
+    });
+    expect(pdfText(paidPdf)).not.toContain("Due");
+  });
+
+  it("shows short company and plain qty on item rows", async () => {
+    // Owner, 2026-12-31 company name; 2027-01-01 qty back to the
+    // plain number (10), no strip wording.
+    const stripSale = {
+      ...sale,
+      sale_items: [
+        {
+          id: "item-strip",
+          batch_no: "764",
+          quantity: 10,
+          unit_price: 80,
+          line_total: 800,
+          medicines: {
+            brand_name: "Candifast",
+            generic_name: "Fluconazole",
+            strength: "100 mg",
+            dosage_form: "Capsule",
+            manufacturer: "Square Pharmaceuticals PLC",
+            pack_size: "10",
+          },
+        },
+      ],
+    } as unknown as SaleWithItems;
+    const pdf = await buildInvoicePdf({
+      sale: stripSale,
+      pharmacy,
+      branchName: "Flexpharma Medicine",
+      settings: resolveInvoiceSettings(null),
+    });
+    const text = pdfText(pdf);
+    expect(text).not.toContain("1 strip");
+    expect(text).toContain("10");
+    expect(text).toContain("Square");
+    // Company first, each price after (owner, 2027-01-01).
+    expect(text.indexOf("Square")).toBeLessThan(text.indexOf("each"));
+    expect(text).not.toContain("Batch");
   });
 
   it("shows the proprietor and email when their invoice switches are on", async () => {
@@ -119,6 +189,30 @@ describe("invoice PDF", () => {
     const text = pdfText(pdf);
     expect(text).toContain("Proprietor");
     expect(text).toContain("flexpharmabd@gmail.com");
+  });
+
+  it("branch name on the PDF follows its own switch", async () => {
+    // Owner, 2026-12-31: branch name selectable in Invoice Settings,
+    // separate from the mobile number.
+    const branchPharmacy = { ...pharmacy, name: "Flexpharma Medicine Corner" };
+    const onPdf = await buildInvoicePdf({
+      sale,
+      pharmacy: branchPharmacy,
+      branchName: "Flexpharma Medicine",
+      settings: resolveInvoiceSettings(null),
+    });
+    expect(pdfText(onPdf)).toContain(
+      "Flexpharma Medicine · Mobile: +88 01862685903",
+    );
+    const offPdf = await buildInvoicePdf({
+      sale,
+      pharmacy: branchPharmacy,
+      branchName: "Flexpharma Medicine",
+      settings: { ...resolveInvoiceSettings(null), show_branch: false },
+    });
+    const offText = pdfText(offPdf);
+    expect(offText).toContain("Mobile: +88 01862685903");
+    expect(offText).not.toContain("Flexpharma Medicine · Mobile");
   });
 
   it("uses Tk amounts and strips characters Helvetica cannot draw", () => {

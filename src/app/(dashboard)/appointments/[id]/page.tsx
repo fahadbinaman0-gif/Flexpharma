@@ -16,6 +16,7 @@ import {
 } from "@/lib/appointments";
 import { formatDateBD, formatTimeBD } from "@/lib/dates";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * One appointment: details, status actions (done / did-not-come /
@@ -110,7 +111,7 @@ export default async function AppointmentDetailPage({
                 a.when,
                 `${formatDateBD(row.appointment_at, locale)} · ${formatTimeBD(row.appointment_at, locale)}`,
               )}
-              {detail(a.phone, row.patient_phone ?? "—")}
+              {detail(a.phone, row.patient_phone ? formatPhoneDisplay(row.patient_phone) : "—")}
               {detail(a.doctor, row.doctor_name ?? "—")}
               {row.note ? detail(a.note, row.note, true) : null}
             </dl>

@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { BranchRow } from "@/lib/supabase/database.types";
 import { setDefaultBranchFormAction } from "@/lib/server/branch-actions";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Branch table (Phase 12) — server-rendered, Owner + Manager.
@@ -47,7 +48,7 @@ export async function BranchTable({ branches }: { branches: BranchRow[] }) {
               </span>
               <span className="flex min-w-0 items-start gap-2">
                 <Phone className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-words">{branch.phone ?? "—"}</span>
+                <span className="min-w-0 break-words">{branch.phone ? formatPhoneDisplay(branch.phone) : "—"}</span>
               </span>
             </div>
             {!branch.is_default ? (

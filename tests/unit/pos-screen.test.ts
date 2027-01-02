@@ -76,19 +76,14 @@ describe("POS screen (R2 redesign)", () => {
     );
   });
 
-  it("offers Browse medicine — the stocked list, tap to add to the cart", () => {
-    expect(posScreen).toContain("t.pos.browseMedicine");
-    expect(posScreen).toContain('role="dialog"');
-    expect(posScreen).toContain("browseMatches");
-    expect(posScreen).toContain("addToCart(entry)");
+  it("has no Browse medicine button — search covers it (owner 2027-01-01)", () => {
+    expect(posScreen).not.toContain("t.pos.browseMedicine}");
+    expect(posScreen).not.toContain("browseMatches");
+    expect(posScreen).toContain("addMedicine(entry)");
     expect(posScreen).toContain("t.pos.inCart");
-    // The list stays open after a tap so the cashier can add several;
-    // Enter inside the dialog must not complete the sale.
-    expect(posScreen).toContain("t.pos.browseMedicineDone");
-    expect(posScreen).toContain('if (e.key === "Enter") e.preventDefault();');
   });
 
-  it("offers Add medicine next to Browse medicine — the catalog, for roles that may add", () => {
+  it("offers Add medicine — the catalog, for roles that may add", () => {
     expect(posScreen).toContain('href="/medicines/catalog"');
     expect(posScreen).toContain("t.inventory.addMedicine");
     expect(posScreen).toContain("canAddMedicine");
@@ -96,12 +91,8 @@ describe("POS screen (R2 redesign)", () => {
 });
 
 describe("POS polish: buttons and prices look made, not plain", () => {
-  it("Browse is the solid primary button, Add medicine the brand outline — both with icons", () => {
-    // The page read "ekebare normal" (totally plain) — the two
-    // top buttons were both flat secondary (user, 2026-12-04).
-    expect(posScreen).toContain('variant="default"');
-    expect(posScreen).toContain("<Search aria-hidden=\"true\" />");
-    expect(posScreen).toContain("t.pos.browseMedicine");
+  it("Add medicine is the brand outline button with icon", () => {
+    expect(posScreen).not.toContain("t.pos.browseMedicine}");
     expect(posScreen).toContain('variant="outline"');
     expect(posScreen).toContain(
       "border-brand-300 text-brand-700 hover:bg-brand-50 hover:text-brand-800",
@@ -216,9 +207,13 @@ describe("POS rows: a dosage-form icon on the left of every medicine", () => {
     expect(posScreen).toContain(
       'className="text-sm font-semibold"',
     );
+    // Column li: the compact row line, plus a Bring again pill line
+    // under low-stock rows only (owner 2027-01-01).
     expect(posScreen).toContain(
-      '<li key={entry.medicine.id} className="flex items-center gap-0.5">',
+      '<li key={entry.medicine.id} className="flex flex-col">',
     );
+    expect(posScreen).toContain("isLowStockForBringAgain(");
+    expect(posScreen).toContain("bringAgainButton(");
     expect(posScreen).not.toContain("pl-16 text-xs");
   });
 });

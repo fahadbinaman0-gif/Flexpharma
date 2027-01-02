@@ -173,7 +173,7 @@ export function RestockPlanner({
                       setUnassignedSupplier(event.target.value)
                     }
                   >
-                    <option value="">—</option>
+                    <option value="">{p.selectSupplier}</option>
                     {suppliers.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}

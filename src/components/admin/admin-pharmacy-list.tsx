@@ -28,6 +28,7 @@ import {
   AdminPlanChip,
   AdminStatusPill,
 } from "@/components/admin/admin-ui";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Developer Panel pharmacy list (professional pass, owner
@@ -151,7 +152,7 @@ export function AdminPharmacyList({ rows }: { rows: AdminPharmacyRow[] }) {
                   ) : null}
                   <span className="flex items-center gap-1">
                     <Phone className="size-3.5" aria-hidden="true" />
-                    {row.phone}
+                    {formatPhoneDisplay(row.phone)}
                   </span>
                   <span className="flex items-center gap-1">
                     <Building2 className="size-3.5" aria-hidden="true" />

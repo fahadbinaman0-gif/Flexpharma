@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CircleAlert, ScanBarcode } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, CircleAlert } from "lucide-react";
+import { BarcodeScanIcon as ScanBarcode } from "@/components/sales/scan-icons";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { acceptScannedBarcode } from "@/lib/barcode";
+import { ScanDuplicateGuard } from "@/lib/pos-scan";
 
 /**
  * Camera barcode scanner (owner request 2026-12-12, from a
@@ -19,6 +21,16 @@ import { acceptScannedBarcode } from "@/lib/barcode";
  * plausibility + check-digit gate in src/lib/barcode.ts before it
  * is handed back, so a camera misread keeps scanning instead of
  * looking up the wrong medicine.
+ *
+ * Continuous mode (POS scan-to-cart, owner 2027-01-01): the
+ * camera stays open and every accepted barcode is handed back
+ * one after another, so a whole sale can be scanned strip by
+ * strip. The duplicate guard (src/lib/pos-scan.ts) stops a
+ * barcode held in front of the camera adding repeatedly; the
+ * same box scanned again after leaving the frame adds again.
+ * `paused` stops the camera while another dialog (barcode
+ * link) is on top and restarts it after. Single-shot callers
+ * (medicine form, add stock) keep the old close-on-scan flow.
  *
  * Permission denied, no camera and insecure (non-https) contexts
  * each get a clear EN/BN message with the type-it-instead way out
@@ -47,14 +59,32 @@ type BarcodeDetectorCtor = new (options?: {
 
 const NATIVE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"];
 
+export type ScannerFeedback = {
+  id: number;
+  kind: "success" | "error";
+  text: string;
+};
+
 export function BarcodeScannerDialog({
   open,
   onClose,
   onDetected,
+  continuous = false,
+  paused = false,
+  feedback = null,
+  footer = null,
 }: {
   open: boolean;
   onClose: () => void;
   onDetected: (code: string) => void;
+  /** Keep the camera open, handing back scan after scan. */
+  continuous?: boolean;
+  /** Stop the camera while another dialog sits on top. */
+  paused?: boolean;
+  /** Brief result line over the camera (continuous mode). */
+  feedback?: ScannerFeedback | null;
+  /** Controls under the camera (qty mode, cart total, Done). */
+  footer?: ReactNode;
 }) {
   const { t } = useLanguage();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -62,15 +92,18 @@ export function BarcodeScannerDialog({
   // The callback identity changes per render in parents; keep the
   // latest in a ref so the camera effect runs once per open.
   const onDetectedRef = useRef(onDetected);
-  onDetectedRef.current = onDetected;
+  useEffect(() => {
+    onDetectedRef.current = onDetected;
+  }, [onDetected]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || paused) return;
     let cancelled = false;
     let stream: MediaStream | null = null;
     let rafId = 0;
     let zxingControls: { stop: () => void } | null = null;
     let finished = false;
+    const guard = new ScanDuplicateGuard();
 
     const stopAll = () => {
       cancelAnimationFrame(rafId);
@@ -83,6 +116,14 @@ export function BarcodeScannerDialog({
       if (finished || cancelled) return;
       const code = acceptScannedBarcode(raw);
       if (!code) return; // misread — keep scanning
+      if (continuous) {
+        // Held in front of the camera, the same box decodes
+        // every frame — the guard lets it act once until it
+        // leaves the frame (or the cooldown passes).
+        if (!guard.tryAccept(code, Date.now())) return;
+        onDetectedRef.current(code);
+        return;
+      }
       finished = true;
       stopAll();
       onDetectedRef.current(code);
@@ -157,6 +198,14 @@ export function BarcodeScannerDialog({
           if (cancelled || finished) return;
           try {
             const results = await detector.detect(video);
+            if (continuous) {
+              guard.noteFrame(
+                results
+                  .map((result) => acceptScannedBarcode(result.rawValue))
+                  .filter((code): code is string => code !== null),
+                Date.now(),
+              );
+            }
             for (const result of results) succeed(result.rawValue);
           } catch {
             // A frame that cannot be read yet — try the next one.
@@ -191,7 +240,11 @@ export function BarcodeScannerDialog({
           media,
           video,
           (result) => {
-            if (result) succeed(result.getText());
+            if (result) {
+              succeed(result.getText());
+            } else if (continuous) {
+              guard.noteFrame([], Date.now());
+            }
           },
         );
         if (cancelled || finished) stopAll();
@@ -205,7 +258,7 @@ export function BarcodeScannerDialog({
       cancelled = true;
       stopAll();
     };
-  }, [open]);
+  }, [open, paused, continuous]);
 
   if (!open) return null;
 
@@ -226,7 +279,7 @@ export function BarcodeScannerDialog({
       className="fixed inset-0 z-[60]"
       role="dialog"
       aria-modal="true"
-      aria-label={b.scanTitle}
+      aria-label={continuous ? b.scanCartTitle : b.scanTitle}
     >
       <button
         type="button"
@@ -234,18 +287,31 @@ export function BarcodeScannerDialog({
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/50"
       />
-      <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[85vh] max-w-lg flex-col overflow-hidden rounded-2xl bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <ScanBarcode className="size-5 text-brand-700" aria-hidden="true" />
-            {b.scanTitle}
+      <div className="absolute inset-x-3 top-[3vh] mx-auto flex max-h-[94dvh] max-w-lg flex-col overflow-y-auto rounded-[1.75rem] bg-background shadow-2xl">
+        <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-4">
+          <h2 className="flex min-w-0 items-center gap-3 text-base font-extrabold">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-950 to-brand-600 text-white shadow-md shadow-brand-950/20">
+              <ScanBarcode className="size-5" aria-hidden="true" />
+            </span>
+            <span className="truncate">
+              {continuous ? b.scanCartTitle : b.scanTitle}
+            </span>
           </h2>
-          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            {t.common.cancel}
+          <Button
+            type="button"
+            variant={continuous ? "default" : "secondary"}
+            className={`h-10 shrink-0 rounded-full px-5 font-extrabold ${
+              continuous
+                ? "bg-gradient-to-r from-brand-950 to-brand-600 shadow-md shadow-brand-950/20 hover:from-brand-900 hover:to-brand-700"
+                : ""
+            }`}
+            onClick={onClose}
+          >
+            {continuous ? b.scanDone : t.common.cancel}
           </Button>
         </div>
         <div className="space-y-3 px-4 py-4">
-          <div className="relative overflow-hidden rounded-xl bg-black">
+          <div className="relative overflow-hidden rounded-3xl bg-black ring-1 ring-black/20">
             <video
               ref={videoRef}
               className="aspect-[4/3] w-full object-cover"
@@ -256,12 +322,38 @@ export function BarcodeScannerDialog({
             {state === "scanning" ? (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-lg border-2 border-white/80 shadow-[0_0_0_9999px_rgb(0_0_0/0.25)]"
-              />
+                className="pointer-events-none absolute inset-x-7 top-1/2 h-28 -translate-y-1/2"
+              >
+                <span className="absolute left-0 top-0 size-7 rounded-tl-2xl border-l-[3px] border-t-[3px] border-white drop-shadow" />
+                <span className="absolute right-0 top-0 size-7 rounded-tr-2xl border-r-[3px] border-t-[3px] border-white drop-shadow" />
+                <span className="absolute bottom-0 left-0 size-7 rounded-bl-2xl border-b-[3px] border-l-[3px] border-white drop-shadow" />
+                <span className="absolute bottom-0 right-0 size-7 rounded-br-2xl border-b-[3px] border-r-[3px] border-white drop-shadow" />
+                <span className="absolute inset-x-3 top-1/2 h-0.5 -translate-y-1/2 animate-pulse rounded-full bg-teal-300/90 shadow-[0_0_12px_rgb(94_234_212/0.9)]" />
+              </div>
             ) : null}
             {state === "starting" ? (
               <p className="absolute inset-0 flex items-center justify-center text-sm text-white">
                 {b.startingCamera}
+              </p>
+            ) : null}
+            {continuous && feedback ? (
+              <p
+                key={feedback.id}
+                role="status"
+                className={`absolute inset-x-3 bottom-3 flex items-center gap-2.5 rounded-full py-2 pl-2 pr-4 text-sm font-bold text-white shadow-xl ${
+                  feedback.kind === "success"
+                    ? "bg-emerald-600/95"
+                    : "bg-red-600/95"
+                }`}
+              >
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/20">
+                  {feedback.kind === "success" ? (
+                    <Check className="size-4" aria-hidden="true" />
+                  ) : (
+                    <CircleAlert className="size-4" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="min-w-0">{feedback.text}</span>
               </p>
             ) : null}
           </div>
@@ -274,10 +366,16 @@ export function BarcodeScannerDialog({
               <p>{errorMessage}</p>
             </div>
           ) : (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {b.scanHint}
+            <p className="text-center text-sm font-medium leading-relaxed text-muted-foreground">
+              {continuous ? b.scanCartHint : b.scanHint}
             </p>
           )}
+          {footer}
+          {continuous && footer ? (
+            <p className="-mt-1 text-center text-xs font-medium text-muted-foreground">
+              {b.scanUnitOnly}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>

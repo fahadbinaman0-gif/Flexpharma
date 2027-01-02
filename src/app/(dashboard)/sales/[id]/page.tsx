@@ -21,6 +21,7 @@ import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { formatDateBD, formatDateTimeBD } from "@/lib/dates";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Sale detail (Phase 5, returns added in Phase 14). Items with the
@@ -132,7 +133,7 @@ export default async function SaleDetailPage({
               )}
             </p>
             {sale.customer_phone ? (
-              <p className="break-words text-sm text-muted-foreground">{sale.customer_phone}</p>
+              <p className="break-words text-sm text-muted-foreground">{formatPhoneDisplay(sale.customer_phone)}</p>
             ) : null}
           </CardContent>
         </Card>

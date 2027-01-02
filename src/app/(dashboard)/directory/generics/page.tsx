@@ -104,7 +104,7 @@ export default async function DirectoryGenericsPage({
               <li key={row.generic_name}>
                 <DirectoryListRow
                   href={`/directory/generics/${encodeURIComponent(row.generic_name)}`}
-                  icon={FlaskConical}
+                  icon={<FlaskConical className="size-5" aria-hidden="true" />}
                   title={row.generic_name}
                   value={t.directory.brandCount.replace(
                     "{count}",

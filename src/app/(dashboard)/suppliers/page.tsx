@@ -11,6 +11,7 @@ import {
 import { canPerformForOrg } from "@/lib/server/module-access";
 import { formatBDT } from "@/lib/money";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 /**
  * Suppliers list (Phase 4) — the suppliers the pharmacy buys from.
@@ -60,7 +61,7 @@ export default async function SuppliersPage() {
           <div className="divide-y md:hidden">
             {suppliers.map((supplier) => {
               const outstanding = balances[supplier.id] ?? 0;
-              const sub = [supplier.contact_person, supplier.phone]
+              const sub = [supplier.contact_person, formatPhoneDisplay(supplier.phone)]
                 .filter(Boolean)
                 .join(" · ");
               return (
@@ -133,7 +134,7 @@ export default async function SuppliersPage() {
                       </Link>
                     </td>
                     <td className="px-4 py-3">{supplier.contact_person ?? "—"}</td>
-                    <td className="px-4 py-3">{supplier.phone ?? "—"}</td>
+                    <td className="px-4 py-3">{supplier.phone ? formatPhoneDisplay(supplier.phone) : "—"}</td>
                     <td className="px-4 py-3 text-right tabular-nums">
                       {formatBDT(balances[supplier.id] ?? 0)}
                     </td>

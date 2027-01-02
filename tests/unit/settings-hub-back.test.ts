@@ -5,28 +5,34 @@ import path from "node:path";
 /**
  * Settings hub cards + back button professional (owner, 2026-12-19):
  * grouped hub with real chips (plan name, language), and one shared
- * pill back button on Settings sub-pages, Reports sub-pages and the
- * stock-take page.
+ * circular back button on Settings sub-pages, Reports sub-pages and
+ * the stock-take page (circle app-wide, owner 2026-12-31).
  */
 const read = (rel: string) =>
   readFileSync(path.resolve(__dirname, "../..", rel), "utf8");
 
 describe("Settings hub + back button — professional", () => {
-  it("the back button is one shared pill with arrow circle", () => {
+  it("the back button is one shared circle, arrow only", () => {
     const back = read("src/components/layout/back-link.tsx");
-    expect(back).toContain("rounded-[18px] border border-teal-100");
     expect(back).toContain("ArrowLeft");
-    expect(back).toContain("min-h-12");
-    expect(back).toContain("bg-gradient-to-br from-teal-400 via-brand-600 to-brand-800");
-    expect(back).toContain("active:scale-[0.97]");
+    expect(back).toContain("size-12");
+    expect(back).toContain("rounded-full");
+    expect(back).toContain("bg-white text-slate-900");
+    expect(back).toContain("dark:bg-slate-800 dark:text-white");
+    expect(back).toContain("active:scale-95");
     expect(back).toContain("prefetch={true}");
+    expect(back).toContain("aria-label={label}");
+    // No labelled pill variant left anywhere (owner, 2026-12-31).
+    expect(back).not.toContain("variant");
+    expect(back).not.toContain("rounded-[18px]");
     const settings = read("src/components/settings/back-to-settings-link.tsx");
     expect(settings).toContain("BackLink");
     expect(settings).toContain('href="/settings"');
     expect(settings).toContain("backToSettings");
+    expect(settings).not.toContain("variant");
   });
 
-  it("every Settings sub-page uses the back pill", () => {
+  it("every Settings sub-page uses the back circle", () => {
     for (const name of [
       "profile",
       "account",
@@ -42,7 +48,7 @@ describe("Settings hub + back button — professional", () => {
     }
   });
 
-  it("Reports sub-pages and stock take use the same pill", () => {
+  it("Reports sub-pages and stock take use the same circle", () => {
     for (const name of [
       "sales",
       "profit",

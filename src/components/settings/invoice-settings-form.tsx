@@ -8,6 +8,7 @@ import {
   QrCode,
   Receipt,
   ScrollText,
+  Store,
   UserRound,
   Mail,
   type LucideIcon,
@@ -19,10 +20,13 @@ import {
 } from "@/components/settings/settings-section";
 import { useLanguage } from "@/lib/i18n/language-context";
 import {
+  invoiceContactLine,
   type InvoiceSettings,
   type InvoiceSettingKey,
 } from "@/lib/invoice-settings";
 import { updateInvoiceSettingsAction } from "@/lib/server/settings-actions";
+import { invoiceMedicineName } from "@/lib/medicine-labels";
+import { formatBDT } from "@/lib/money";
 
 /**
  * Invoice settings form (Settings → Invoice, Owner only) — one
@@ -76,6 +80,11 @@ export function InvoiceSettingsForm({
       key: "show_address",
       icon: MapPin,
       label: t.invoiceSettings.showAddress.label,
+    },
+    {
+      key: "show_branch",
+      icon: Store,
+      label: t.invoiceSettings.showBranch.label,
     },
     {
       key: "show_phone",
@@ -164,14 +173,30 @@ export function InvoiceSettingsForm({
         </SettingsSectionCard>
 
         <SettingsSectionCard icon={Eye} title={t.invoiceSettings.previewTitle}>
-          <div className="rounded-2xl border border-dashed bg-muted/40 px-4 py-5 text-center text-sm">
+          <div className="rounded-2xl border border-dashed bg-muted/40 px-4 py-4 text-center text-sm leading-snug">
             <p className="break-words text-base font-bold uppercase tracking-wide">
               {t.sales.invoice}
             </p>
             <p className="mt-1 break-words text-base font-bold">{pharmacy.name}</p>
             {settings.show_address ? line(pharmacy.address, "") : null}
-            {settings.show_phone ? (
-              <p className="break-words text-muted-foreground">{pharmacy.phone}</p>
+            {invoiceContactLine({
+              settings,
+              branchName: t.invoiceSettings.previewBranchSample,
+              pharmacyName: pharmacy.name,
+              phone: pharmacy.phone,
+              mobileLabel: t.sales.mobile,
+            }) ? (
+              <p className="break-words text-muted-foreground">
+                {invoiceContactLine({
+                  settings,
+                  branchName: t.invoiceSettings.previewBranchSample,
+                  pharmacyName: pharmacy.name,
+                  phone: pharmacy.phone,
+                  mobileLabel: t.sales.mobile,
+                })}
+              </p>
+            ) : settings.show_phone ? (
+              line(pharmacy.phone, t.sales.mobile)
             ) : null}
             {settings.show_drug_license
               ? line(pharmacy.drug_license_no, t.sales.drugLicense)
@@ -180,6 +205,60 @@ export function InvoiceSettingsForm({
               ? line(pharmacy.proprietor_name, t.sales.proprietor)
               : null}
             {settings.show_email ? line(pharmacy.email, "") : null}
+            <div className="mt-2.5 space-y-0.5 border-t border-dashed pt-2 text-left">
+              <p className="break-words text-left font-medium">
+                INV-20261231-00064
+              </p>
+              {/* Header row mirrors the invoice: serial, Item (count)
+                  (owner, 2027-01-01), Qty. Sample has 2 items. */}
+              <p className="flex gap-2 text-muted-foreground">
+                <span className="w-5 shrink-0 text-[12px]">{t.sales.serial}</span>
+                <span className="min-w-0 flex-1 text-[13px]">
+                  {t.sales.item} (2)
+                </span>
+                <span className="shrink-0">{t.sales.qty}</span>
+              </p>
+              <p className="flex gap-2">
+                <span className="w-5 shrink-0 text-[12px] text-muted-foreground">
+                  1
+                </span>
+                <span className="min-w-0 flex-1 break-words text-[13px] font-medium leading-tight">
+                  {invoiceMedicineName("Napa", "500 mg", "Tablet")}
+                  <span className="block text-[11px] font-normal text-muted-foreground">
+                    Beximco · {formatBDT(2)} {t.pos.each}
+                  </span>
+                </span>
+                <span className="shrink-0 text-muted-foreground">10</span>
+              </p>
+              <p className="flex gap-2">
+                <span className="w-5 shrink-0 text-[12px] text-muted-foreground">
+                  2
+                </span>
+                <span className="min-w-0 flex-1 break-words text-[13px] font-medium leading-tight">
+                  {invoiceMedicineName("Amotid", "125 mg/5 ml", "Syrup")}
+                  <span className="block text-[11px] font-normal text-muted-foreground">
+                    Square · {formatBDT(120)} {t.pos.each}
+                  </span>
+                </span>
+                <span className="shrink-0 text-muted-foreground">1</span>
+              </p>
+            </div>
+            {/* Sample totals, incl. the Due row due customers see
+                (owner, 2026-12-31); fully paid invoices omit it. */}
+            <div className="mt-2.5 space-y-0.5 border-t border-dashed pt-2 text-left">
+              <p className="flex justify-between gap-2 font-bold">
+                <span>{t.sales.total}</span>
+                <span>{formatBDT(1300)}</span>
+              </p>
+              <p className="flex justify-between gap-2 text-muted-foreground">
+                <span>{t.sales.paid}</span>
+                <span>{formatBDT(500)}</span>
+              </p>
+              <p className="flex justify-between gap-2 font-bold text-red-600">
+                <span>{t.sales.due}</span>
+                <span>{formatBDT(800)}</span>
+              </p>
+            </div>
             {settings.show_qr ? (
               <span className="mt-3 inline-flex size-24 flex-col items-center justify-center gap-1 rounded-xl border bg-background text-muted-foreground">
                 <QrCode className="size-8" aria-hidden="true" />

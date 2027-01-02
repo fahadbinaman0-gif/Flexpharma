@@ -29,9 +29,12 @@ describe("popups and press feedback", () => {
     const sale = read("src/lib/server/sale-actions.ts");
     // The sale ends on its invoice — the page the counter prints —
     // not the sale page and not the counter; the invoice page's
-    // Back to POS is one tap back to the counter.
-    expect(sale).toContain(
-      'redirectWithToast(`/sales/${result.saleId}/invoice`, "order-completed")',
+    // Back to POS is one tap back to the counter. Navigation is
+    // client-side with the toast param (a server redirect throw
+    // was retried as a lost response, owner 2027-01-01).
+    expect(sale).toContain("return { ok: true, saleId: result.saleId };");
+    expect(read("src/components/sales/pos-screen.tsx")).toContain(
+      "router.push(`/sales/${result.saleId}/invoice?toast=order-completed`)",
     );
     expect(sale).not.toContain('redirectWithToast(`/sales/${data}`');
     expect(sale).not.toContain("`/pos?sale=${data}`");
@@ -77,15 +80,14 @@ describe("popups and press feedback", () => {
     expect(button).toContain("touch-manipulation");
     const pos = read("src/components/sales/pos-screen.tsx");
     // Two row helpers carry the tap flash: the stocked medicineRow
-    // (quick results + Browse dialog, and their same-generic
+    // (quick results and their same-generic
     // alternatives) and the out-of-stock rows, which open the
     // add-to-stock card on tap instead of adding to the cart.
     const rows = pos.split("active:bg-brand-100").length - 1;
     expect(rows).toBe(2);
     expect(pos).toContain("function medicineRow");
     expect(pos).toContain("function outOfStockRow");
-    expect(pos).toContain("medicineRow(entry, false)");
-    expect(pos).toContain("medicineRow(entry, true)");
+    expect(pos).toContain("medicineRow(entry)");
     expect(pos).toContain("active:scale-[0.99]");
   });
 });

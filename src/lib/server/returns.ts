@@ -49,7 +49,7 @@ export async function listSaleReturns(
   const { data, error } = await supabase
     .from("sale_returns")
     .select(
-      "*, sale_return_items(*, medicines(brand_name, generic_name, strength, dosage_form))",
+      "*, sale_return_items(id, sale_return_id, sale_item_id, medicine_id, batch_id, quantity, unit_price, line_total, created_at, medicines(brand_name, generic_name, strength, dosage_form))",
     )
     .eq("sale_id", saleId)
     .eq("organization_id", organization.id)
@@ -67,7 +67,7 @@ export async function listPurchaseReturns(
   const { data, error } = await supabase
     .from("purchase_returns")
     .select(
-      "*, purchase_return_items(*, medicines(brand_name, generic_name, strength, dosage_form))",
+      "*, purchase_return_items(id, purchase_return_id, purchase_item_id, medicine_id, batch_id, batch_no, quantity, created_at, medicines(brand_name, generic_name, strength, dosage_form))",
     )
     .eq("purchase_id", purchaseId)
     .eq("organization_id", organization.id)

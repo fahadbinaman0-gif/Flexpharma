@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Banknote, Check, ChevronDown, ChevronUp, CircleAlert, CreditCard, Minus, PackagePlus, Pencil, Plus, ScanBarcode, Search, ShoppingCart, Smartphone, Trash2, User, Wallet } from "lucide-react";
+import { Banknote, Check, ChevronDown, ChevronUp, CircleAlert, ClipboardList, CreditCard, ListPlus, Minus, PackagePlus, Pencil, Plus, Search, ShoppingCart, Smartphone, Trash2, User, Wallet } from "lucide-react";
+import { BarcodeScanIcon as ScanBarcode, MedicinePhotoIcon } from "@/components/sales/scan-icons";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,14 +17,26 @@ import { dosageFormIcon } from "@/components/directory/dosage-form-icon";
 import { PosMedicineEditDialog } from "@/components/sales/pos-medicine-edit-dialog";
 import { QueuedSaleReceipt } from "@/components/sales/queued-sale-receipt";
 import { AddStockDialog } from "@/components/medicines/add-stock-button";
-import { BarcodeScannerDialog } from "@/components/barcode/barcode-scanner-dialog";
+import {
+  BarcodeScannerDialog,
+  type ScannerFeedback,
+} from "@/components/barcode/barcode-scanner-dialog";
 import { BarcodeLinkDialog } from "@/components/barcode/barcode-link-dialog";
+import { MedicineVisionDialog } from "@/components/sales/medicine-vision-dialog";
+import { ScanQtyModeControl } from "@/components/sales/scan-qty-mode";
 import {
   barcodesMatch,
   looksLikeBarcode,
   normalizeBarcode,
 } from "@/lib/barcode";
 import { formatBDT, formatBDTCompact } from "@/lib/money";
+import { DISCOUNT_PERCENT_CHIPS, percentDiscountAmount } from "@/lib/pos-discount";
+import { submitSaleWithRetry } from "@/lib/sale-submit-retry";
+import {
+  cappedScanQuantity,
+  scanAddQuantity,
+  type ScanQtyMode,
+} from "@/lib/pos-scan";
 import {
   piecesPerStrip,
   stripBreakdown,
@@ -52,6 +65,7 @@ import {
   medicineSearchRank,
 } from "@/lib/search";
 import {
+  posMedicineFormSuffix,
   shortBatchNo,
   shortCompanyName,
   shortDosageFormLabel,
@@ -66,6 +80,11 @@ import {
   type SaleFormValues,
 } from "@/lib/validation/sales";
 import { checkBelowCostAction, createSaleAction } from "@/lib/server/sale-actions";
+import { addBringAgain } from "@/lib/server/bring-again";
+import {
+  bringAgainKey,
+  isLowStockForBringAgain,
+} from "@/lib/bring-again";
 import { searchCatalogForStockAction } from "@/lib/server/catalog-actions";
 import {
   getCachedSearch,
@@ -100,6 +119,7 @@ import type {
 } from "@/lib/supabase/database.types";
 import type { SellableMedicine } from "@/lib/server/sales";
 import { PremiumSelect } from "@/components/ui/premium-select";
+import { formatPhoneDisplay } from "@/lib/phone-display";
 
 type PickedCustomer = {
   id: string;
@@ -321,6 +341,9 @@ export function PosScreen({
   // the screen and the banner never disagree about the connection.
   const online = useOnlineStatus();
   const [error, setError] = useState<string | null>(null);
+  // Shown while a sale submission whose response was lost is
+  // being retried with the same idempotency key (2026-12-31).
+  const [retryNote, setRetryNote] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [idempotencyKey, setIdempotencyKey] = useState(() =>
     crypto.randomUUID(),
@@ -352,34 +375,62 @@ export function PosScreen({
   // key would still record it once, but the second run is wasted).
   const syncRunning = useRef(false);
   const [query, setQuery] = useState("");
-  const [browseOpen, setBrowseOpen] = useState(false);
+  // Bring again taps this session (owner 2027-01-01): keys already
+  // added show a tick and stop re-tapping; the server de-duplicates
+  // across sessions/devices and answers alreadyAdded.
+  const [bringAgainAdded, setBringAgainAdded] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [bringAgainBusy, setBringAgainBusy] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [scanOpen, setScanOpen] = useState(false);
+  const [visionOpen, setVisionOpen] = useState(false);
+  // Last vision auto-add, so toast Undo and dialog Undo
+  // cannot both remove the same qty twice.
+  const visionAutoRef = useRef<{
+    medicineId: string;
+    qty: number;
+    undone: boolean;
+  } | null>(null);
+  // Continuous scan-to-cart (owner 2027-01-01): the camera
+  // stays open and each scan adds to the cart. Qty mode is
+  // remembered for the session: "1 strip" whole, or "Pieces"
+  // with a freely set count for a cut strip (5, 1, 7 — whatever
+  // was cut). The count stays editable between scans and is
+  // never reset by a scan.
+  const [scanMode, setScanMode] = useState<ScanQtyMode>("strip");
+  const [scanPiecesStr, setScanPiecesStr] = useState("1");
+  const [scanFeedback, setScanFeedback] = useState<ScannerFeedback | null>(
+    null,
+  );
+  const scanFeedbackTimer = useRef<number | null>(null);
+  const scanFeedbackSeq = useRef(0);
+  // Whether the open link dialog came from the scanner, so
+  // linking resumes scanning instead of closing to the cart.
+  const [linkFromScan, setLinkFromScan] = useState(false);
   // A scanned/typed barcode no stocked medicine carries yet: the
   // link dialog opens with the code so the counter can attach it
   // to the right medicine instead of hitting a dead-end toast
   // (owner's phone test, 2026-12-12).
   const [linkCode, setLinkCode] = useState<string | null>(null);
-  const [browseQuery, setBrowseQuery] = useState("");
   // The Primary medicines dialog: the 40 essentials live behind a
   // button, not a long inline list — the user (2026-12-06) asked
   // for it up top, next to Add medicine, so the POS stays short.
   const [primaryOpen, setPrimaryOpen] = useState(initialPrimaryOpen);
-  // How many out-of-stock catalog rows each search box shows: 8 at
+  // How many out-of-stock catalog rows the search box shows: 8 at
   // first, +10 per "Show more" tap. Reset in the input's onChange
   // so a new term starts folded again.
   const [quickVisible, setQuickVisible] = useState(8);
-  const [browseVisible, setBrowseVisible] = useState(8);
-  // How many stocked rows each list shows before its More button:
+  // How many stocked rows the list shows before its More button:
   // the default (no-search) list shows only the 3 most recently
   // sold (owner, 2026-12-12), a typed search shows 5, and "Show
   // more" reveals 5 more at a time. Once everything is shown,
   // "Show less" folds back to the first page. Reset in the
   // input's onChange so a new term starts folded again (never in
-  // an effect). The Browse dialog keeps a 5-row first page.
+  // an effect).
   const [quickStockVisible, setQuickStockVisible] =
     useState(POS_RECENT_COUNT);
-  const [browseStockVisible, setBrowseStockVisible] =
-    useState(POS_SEARCH_COUNT);
   // How many primary medicines show before their More button: 8 at
   // first, +10 per tap — the same folding as the other lists, so
   // the section stays short on a phone.
@@ -414,6 +465,10 @@ export function PosScreen({
   );
   // Amount received now, for every payment method. Empty means 0.
   const [receivedStr, setReceivedStr] = useState("");
+  // Percent discount (5/7/10 chips or custom %): the taka
+  // discount field stays the submitted value, auto-filled
+  // from the subtotal. Typing taka directly clears the %.
+  const [discountPercentStr, setDiscountPercentStr] = useState("");
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerResults, setCustomerResults] = useState<PickedCustomer[]>([]);
   const [pickedCustomer, setPickedCustomer] = useState<PickedCustomer | null>(null);
@@ -473,6 +528,12 @@ export function PosScreen({
   // Stable reference: the `?? []` fallback would otherwise give the
   // totals useMemo a new array identity on every render.
   const items = useMemo(() => watchedItems ?? [], [watchedItems]);
+  // Mirror for rapid continuous scans: two scans landing before
+  // a re-render must still see each other's cart quantity.
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
   const discountRaw = useWatch({ control, name: "discount" });
   const discount = Number(discountRaw ?? 0);
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
@@ -561,25 +622,6 @@ export function PosScreen({
     quickInitial,
   );
 
-  const browseMatches = useMemo(
-    () =>
-      browseQuery.trim() === ""
-        ? orderedSellable
-        : searchSellable(browseQuery),
-    [browseQuery, sellable, orderedSellable],
-  );
-
-  // Total rows in the Browse dialog (stocked + zero-stock when the
-  // query is empty) — its More button reveals 5 more at a time.
-  const browseStockTotal =
-    browseMatches.length +
-    (browseQuery.trim() === "" ? outOfStock.length : 0);
-  const browseControls = posListControls(
-    browseStockVisible,
-    browseStockTotal,
-    POS_SEARCH_COUNT,
-  );
-
   // Primary medicines this pharmacy does not sell yet, in list
   // order: coverage is by generic + strength + form, so stocking
   // any brand of a need removes its row — and when all 40 are
@@ -595,16 +637,11 @@ export function PosScreen({
     [primaryMedicines, sellable],
   );
 
-  // Catalog rows for the one-tap add to stock, for both search boxes:
+  // Catalog rows for the one-tap add to stock:
   // every search shows the medicines the counter does not stock.
   const quickStockMatches = useCatalogMatchesForStock(query, sellable, online);
-  const browseStockMatches = useCatalogMatchesForStock(
-    browseQuery,
-    sellable,
-    online,
-  );
 
-  // Same-medicine alternatives for both search boxes: only when the
+  // Same-medicine alternatives for the search box: only when the
   // typed term has no direct stocked match (see the hook). The hook
   // reads the generics off the catalog rows above, so it must sit
   // below them.
@@ -613,12 +650,6 @@ export function PosScreen({
     quickStockMatches,
     sellable,
     matches.length,
-  );
-  const browseAlternatives = useSameGenericAlternatives(
-    browseQuery,
-    browseStockMatches,
-    sellable,
-    browseMatches.length,
   );
 
   // The branch the sale is rung up on is the branch new stock goes
@@ -638,6 +669,18 @@ export function PosScreen({
     return Math.round(total * 100) / 100;
   }, [items, priceByMedicine]);
   const total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
+  const discountPercent = Number(discountPercentStr);
+  const percentActive =
+    discountPercentStr !== "" && Number.isFinite(discountPercent) && discountPercent > 0;
+  // Keep the taka discount in step when the cart changes
+  // while a percent is chosen.
+  useEffect(() => {
+    if (!percentActive) return;
+    const amount = percentDiscountAmount(subtotal, discountPercent);
+    if (amount !== discount) {
+      setValue("discount", amount, { shouldValidate: true });
+    }
+  }, [percentActive, discountPercent, subtotal, discount, setValue]);
 
   // Below-cost lines: a cart line whose price after the sale
   // discount's share is under the FEFO batch's purchase price — the
@@ -747,31 +790,91 @@ export function PosScreen({
   // stock. Every add path (row tap, Browse, Enter, barcode
   // scan/link) funnels through here. Cart stepper stays
   // piece-by-piece for loose sales.
-  function addToCart(entry: SellableMedicine) {
+  function addToCart(
+    entry: SellableMedicine,
+    requestedQty?: number,
+  ): number {
     // Stale list during a branch-switch refetch: never cart
     // another branch's stock (Area C1).
-    if (entry.branchId && entry.branchId !== saleBranchId) return;
-    const index = items.findIndex((i) => i.medicineId === entry.medicine.id);
-    const current = index >= 0 ? Number(items[index].quantity) : 0;
-    const delta = tapAddQuantity(
-      entry.medicine.pack_size,
-      entry.availableQty,
-      current,
-    );
-    if (delta <= 0) return;
+    if (entry.branchId && entry.branchId !== saleBranchId) return 0;
+    const cart = itemsRef.current;
+    const index = cart.findIndex((i) => i.medicineId === entry.medicine.id);
+    const current = index >= 0 ? Number(cart[index].quantity) : 0;
+    const delta =
+      requestedQty === undefined
+        ? tapAddQuantity(entry.medicine.pack_size, entry.availableQty, current)
+        : cappedScanQuantity(requestedQty, entry.availableQty, current);
+    if (delta <= 0) return 0;
     if (index >= 0) {
       update(index, {
         medicineId: entry.medicine.id,
         quantity: current + delta,
       });
-      return;
+      itemsRef.current = cart.map((item, i) =>
+        i === index ? { ...item, quantity: current + delta } : item,
+      );
+      return delta;
     }
     append({ medicineId: entry.medicine.id, quantity: delta });
+    itemsRef.current = [
+      ...cart,
+      { medicineId: entry.medicine.id, quantity: delta },
+    ];
+    return delta;
   }
 
   function addMedicine(entry: SellableMedicine) {
     addToCart(entry);
     setQuery("");
+  }
+
+  // Vision auto-add (owner 2027-01-01 evening): high-confidence
+  // exact stocked match goes straight to cart; toast + dialog
+  // success state both offer Undo of exactly the added qty.
+  function undoVisionAutoAdd(entry: SellableMedicine, qty: number): boolean {
+    const last = visionAutoRef.current;
+    if (!last || last.undone || last.medicineId !== entry.medicine.id)
+      return false;
+    const cart = itemsRef.current;
+    const index = cart.findIndex((i) => i.medicineId === entry.medicine.id);
+    if (index < 0) return false;
+    const nextQty = Number(cart[index].quantity) - Math.min(qty, last.qty);
+    last.undone = true;
+    if (nextQty <= 0) {
+      remove(index);
+      itemsRef.current = cart.filter((_, i) => i !== index);
+    } else {
+      update(index, { medicineId: entry.medicine.id, quantity: nextQty });
+      itemsRef.current = cart.map((item, i) =>
+        i === index ? { ...item, quantity: nextQty } : item,
+      );
+    }
+    return true;
+  }
+
+  function visionAutoAdd(entry: SellableMedicine, qty: number): number {
+    const added = addToCart(entry, qty);
+    if (added <= 0) return 0;
+    visionAutoRef.current = {
+      medicineId: entry.medicine.id,
+      qty: added,
+      undone: false,
+    };
+    toast.success(
+      t.barcode.visionAutoToast
+        .replace(
+          "{name}",
+          medicineDisplayName(entry.medicine.brand_name, entry.medicine.strength),
+        )
+        .replace("{qty}", String(added)),
+      {
+        action: {
+          label: t.barcode.visionUndo,
+          onClick: () => undoVisionAutoAdd(entry, added),
+        },
+      },
+    );
+    return added;
   }
 
   // Compact dosage-form tile (owner 2026-12-19: rows chikon, sudhu
@@ -809,8 +912,12 @@ export function PosScreen({
     strength: string | null,
     generic: string | null,
     company: string | null,
+    dosageForm: string | null,
   ) {
     const display = splitMedicineDisplayName(brand, strength);
+    // Form after the name too (owner 2027-01-01, as it was
+    // before): "Napa 500 mg Tab." — icon tile label stays.
+    const formSuffix = posMedicineFormSuffix(brand, strength, dosageForm);
     const shortCompany = shortCompanyName(company);
     return (
       <span className="min-w-0 flex-1">
@@ -820,6 +927,12 @@ export function PosScreen({
             <span className="whitespace-nowrap text-xs text-muted-foreground">
               {" "}
               {display.strength}
+            </span>
+          ) : null}
+          {formSuffix ? (
+            <span className="whitespace-nowrap text-xs font-semibold text-muted-foreground">
+              {" "}
+              {formSuffix}
             </span>
           ) : null}
         </span>
@@ -837,22 +950,79 @@ export function PosScreen({
     );
   }
 
+  // Bring again (owner 2027-01-01): one tap adds a finished/low
+  // medicine (or a typed search name) to the shared list worked in
+  // Purchases → Restock. Compact pill on its own line under the row
+  // so the name/price columns never squeeze at 360px.
+  async function tapBringAgain(
+    medicineId: string | null,
+    medicineName: string,
+  ) {
+    const key = bringAgainKey({ medicineId, medicineName });
+    if (bringAgainAdded.has(key) || bringAgainBusy.has(key)) return;
+    setBringAgainBusy((prev) => new Set(prev).add(key));
+    const result = await addBringAgain({ medicineId, medicineName });
+    setBringAgainBusy((prev) => {
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
+    if (!result.ok) {
+      toast.error(t.pos.bringAgainFailed);
+      return;
+    }
+    setBringAgainAdded((prev) => new Set(prev).add(key));
+    toast.success(
+      result.alreadyAdded ? t.pos.bringAgainAlready : t.pos.bringAgainAdded,
+    );
+  }
+
+  function bringAgainButton(
+    medicineId: string | null,
+    medicineName: string,
+    label?: string,
+  ) {
+    const key = bringAgainKey({ medicineId, medicineName });
+    const added = bringAgainAdded.has(key);
+    return (
+      <button
+        type="button"
+        disabled={added || bringAgainBusy.has(key)}
+        aria-label={`${t.pos.bringAgain}: ${medicineName}`}
+        onClick={() => void tapBringAgain(medicineId, medicineName)}
+        className="inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 text-[11px] font-semibold leading-tight text-brand-800 transition active:scale-95 disabled:opacity-70 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-100 touch-manipulation"
+      >
+        {added ? (
+          <Check className="size-3.5 shrink-0" aria-hidden="true" />
+        ) : (
+          <ListPlus className="size-3.5 shrink-0" aria-hidden="true" />
+        )}
+        <span className="truncate">{label ?? t.pos.bringAgain}</span>
+      </button>
+    );
+  }
+
   // One stocked-medicine row, shared by quick list, Browse dialog
   // and same-generic alternatives. Compact: icon+form left, text
   // block middle, price/stock/expiry right, small pencil. Batch
   // number stays in cart/edit detail. Tap adds to cart.
-  function medicineRow(entry: SellableMedicine, inBrowse: boolean) {
+  function medicineRow(entry: SellableMedicine) {
     const inCart = items.find((i) => i.medicineId === entry.medicine.id);
     // Strip (pata) price first when the pack size is known —
     // pharmacists sell by the strip; piece price stays beside
     // the stock count. Stock/money remain in pieces (owner
     // 2026-12-19).
     const pieces = piecesPerStrip(entry.medicine.pack_size);
+    const lowStock = isLowStockForBringAgain(
+      entry.availableQty,
+      entry.medicine.min_stock,
+    );
     return (
-      <li key={entry.medicine.id} className="flex items-center gap-0.5">
+      <li key={entry.medicine.id} className="flex flex-col">
+        <span className="flex items-center gap-0.5">
         <button
           type="button"
-          onClick={() => (inBrowse ? addToCart(entry) : addMedicine(entry))}
+          onClick={() => addMedicine(entry)}
           className="flex min-h-[64px] min-w-0 flex-1 items-center gap-1 rounded-xl border border-transparent px-1 py-1 text-left transition hover:border-brand-100 hover:bg-brand-50 active:scale-[0.99] active:bg-brand-100 touch-manipulation"
         >
           {formTile(entry.medicine.dosage_form)}
@@ -861,6 +1031,7 @@ export function PosScreen({
             entry.medicine.strength,
             entry.medicine.generic_name,
             entry.medicine.manufacturer,
+            entry.medicine.dosage_form,
           )}
           {/* Fixed narrow price column (owner 2026-12-20): the wide
               "৳650.00 / strip" chip squeezed the name to one letter
@@ -868,7 +1039,7 @@ export function PosScreen({
               small — the name column keeps the remaining width. */}
           <span className="flex w-[88px] shrink-0 flex-col items-end gap-0.5 text-right">
             <span className="flex max-w-full items-center gap-1">
-              {inBrowse && inCart ? (
+              {inCart ? (
                 <Check className="size-4 shrink-0 text-brand-700" aria-hidden="true" />
               ) : null}
               <span className="min-w-0 truncate whitespace-nowrap rounded-full bg-brand-50 px-1 py-0.5 text-[11px] font-bold text-brand-800 ring-1 ring-inset ring-brand-100 dark:bg-brand-950 dark:text-brand-100">
@@ -884,7 +1055,7 @@ export function PosScreen({
             ) : null}
             <span className="text-[11px] leading-tight text-muted-foreground">
               {t.pos.inStock.replace("{n}", String(entry.availableQty))}
-              {inBrowse && inCart
+              {inCart
                 ? ` · ${t.pos.inCart.replace("{n}", String(inCart.quantity))}`
                 : ""}
             </span>
@@ -907,6 +1078,18 @@ export function PosScreen({
             <Pencil className="h-3.5 w-3.5" />
           </Button>
         ) : null}
+        </span>
+        {lowStock ? (
+          <span className="flex pb-1.5 pl-12 pr-1">
+            {bringAgainButton(
+              entry.medicine.id,
+              medicineDisplayName(
+                entry.medicine.brand_name,
+                entry.medicine.strength,
+              ),
+            )}
+          </span>
+        ) : null}
       </li>
     );
   }
@@ -922,6 +1105,7 @@ export function PosScreen({
           medicine.strength,
           medicine.generic_name,
           medicine.manufacturer,
+          medicine.dosage_form,
         )}
         <span className="flex w-[84px] shrink-0 flex-col items-end gap-0.5 text-right">
           <span className="flex items-center justify-end gap-1 text-xs font-medium leading-tight text-brand-700">
@@ -934,17 +1118,26 @@ export function PosScreen({
         </span>
       </>
     );
+    const bringAgainLine = (
+      <span className="flex pb-1.5 pl-12 pr-1">
+        {bringAgainButton(
+          medicine.id,
+          medicineDisplayName(medicine.brand_name, medicine.strength),
+        )}
+      </span>
+    );
     if (!(canAddStock ?? false)) {
       return (
-        <li key={medicine.id} className="flex items-center gap-0.5">
+        <li key={medicine.id} className="flex flex-col">
           <span className="flex min-h-[64px] min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1 py-1.5">
             {inner}
           </span>
+          {bringAgainLine}
         </li>
       );
     }
     return (
-      <li key={medicine.id} className="flex items-center gap-0.5">
+      <li key={medicine.id} className="flex flex-col">
         <button
           type="button"
           onClick={() => {
@@ -955,6 +1148,7 @@ export function PosScreen({
         >
           {inner}
         </button>
+        {bringAgainLine}
       </li>
     );
   }
@@ -1025,6 +1219,7 @@ export function PosScreen({
           entry.strength,
           entry.generic_name,
           entry.manufacturer,
+          entry.dosage_form,
         )}
         <span className="flex w-[88px] shrink-0 flex-col items-end gap-0.5 text-right">
           {entry.retail_price !== null ? (
@@ -1256,7 +1451,7 @@ export function PosScreen({
   // so the barcode can be attached to the right medicine — the
   // old error toast left scanning useless until every barcode was
   // saved through Add stock first.
-  function handleUnmatchedBarcode(code: string) {
+  function handleUnmatchedBarcode(code: string, fromScan = false) {
     const zeroStock = outOfStock.find((medicine) =>
       barcodesMatch(medicine.barcode, code),
     );
@@ -1268,11 +1463,14 @@ export function PosScreen({
         ),
       );
       if (canAddStock) {
+        // Add-stock takes over the screen; scanning ends here.
+        setScanOpen(false);
         setStockRetailPrice(null);
         setStockMedicine(zeroStock);
       }
       return;
     }
+    setLinkFromScan(fromScan);
     setLinkCode(code);
   }
 
@@ -1302,28 +1500,91 @@ export function PosScreen({
       handleUnmatchedBarcode(normalizeBarcode(term));
   }
 
-  // Camera scan (2026-12-12): the same exact-barcode lookup the
-  // Enter key runs — a matched medicine goes straight into the
-  // cart. No match opens the link dialog with the scanned code.
+  // Continuous scan-to-cart (owner 2027-01-01): the camera
+  // stays open; every scan adds to the cart at once — a whole
+  // strip in strip mode, the set piece count for a cut strip,
+  // 1 unit for syrup/drops. Beep + vibrate + a brief line over
+  // the camera confirm each add without looking away.
+  function scanSignal(ok: boolean) {
+    try {
+      navigator.vibrate?.(ok ? 60 : [40, 40, 40]);
+    } catch {
+      // Vibration is a nicety, never a blocker.
+    }
+    try {
+      const AudioCtor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtor) return;
+      const ctx = new AudioCtor();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = ok ? 1175 : 220;
+      gain.gain.value = 0.08;
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (ok ? 0.09 : 0.18));
+      osc.onended = () => void ctx.close();
+    } catch {
+      // Sound is a nicety, never a blocker.
+    }
+  }
+
+  function showScanFeedback(kind: "success" | "error", text: string) {
+    scanFeedbackSeq.current += 1;
+    setScanFeedback({ id: scanFeedbackSeq.current, kind, text });
+    if (scanFeedbackTimer.current) {
+      window.clearTimeout(scanFeedbackTimer.current);
+    }
+    scanFeedbackTimer.current = window.setTimeout(
+      () => setScanFeedback(null),
+      2500,
+    );
+  }
+
+  function scanAdd(entry: SellableMedicine) {
+    const requested = scanAddQuantity({
+      packSize: entry.medicine.pack_size,
+      dosageForm: entry.medicine.dosage_form,
+      mode: scanMode,
+      pieces: Number(scanPiecesStr),
+    });
+    const delta = addToCart(entry, requested);
+    const name = medicineDisplayName(
+      entry.medicine.brand_name,
+      entry.medicine.strength,
+    );
+    if (delta > 0) {
+      scanSignal(true);
+      showScanFeedback(
+        "success",
+        t.barcode.addedQty
+          .replace("{name}", name)
+          .replace("{qty}", String(delta)),
+      );
+    } else {
+      scanSignal(false);
+      showScanFeedback(
+        "error",
+        t.barcode.noMoreStock.replace("{name}", name),
+      );
+    }
+  }
+
+  // Camera scan: exact-barcode lookup — a matched medicine goes
+  // straight into the cart and scanning continues. No match
+  // pauses scanning and opens the link dialog; linking resumes.
   function onBarcodeScanned(code: string) {
-    setScanOpen(false);
     const exact = sellable.find((entry) =>
       barcodesMatch(entry.medicine.barcode, code),
     );
     if (exact) {
-      addMedicine(exact);
-      toast.success(
-        t.barcode.addedToCart.replace(
-          "{name}",
-          medicineDisplayName(
-            exact.medicine.brand_name,
-            exact.medicine.strength,
-          ),
-        ),
-      );
+      scanAdd(exact);
       return;
     }
-    handleUnmatchedBarcode(code);
+    scanSignal(false);
+    handleUnmatchedBarcode(code, true);
   }
 
   useEffect(() => {
@@ -1417,6 +1678,7 @@ export function PosScreen({
 
   const submitSale = (values: SaleFormValues) => {
     setError(null);
+    setRetryNote(null);
     setSyncNote(null);
     // Offline the sale cannot reach the server, so it queues in
     // IndexedDB instead of failing: the counter keeps selling, the
@@ -1511,6 +1773,7 @@ export function PosScreen({
         setCustomerQuery("");
         setCustomerResults([]);
         setReceivedStr("");
+        setDiscountPercentStr("");
       });
       return;
     }
@@ -1546,14 +1809,30 @@ export function PosScreen({
       formData.set("idempotencyKey", idempotencyKey);
       formData.set("expectedOrganizationId", organizationId);
       try {
-        const result = await createSaleAction(formData);
-        if (!result.ok) setError(result.error);
-      } catch {
-        // Network/server failure: keep the cart, show a clear error
-        // instead of crashing (audit 2026-12-21).
-        setError(
-          "Sale could not be completed. Check your connection and try again — your cart is unchanged.",
+        // A lost response does not mean a lost sale: the server
+        // may have saved it and opened the invoice while the
+        // phone saw a failure (owner 2026-12-31). Retry with the
+        // SAME form data and idempotency key — create_sale
+        // returns the existing sale instead of duplicating it.
+        const result = await submitSaleWithRetry(
+          () => createSaleAction(formData),
+          { onRetry: () => setRetryNote(t.pos.saleRetrying) },
         );
+        setRetryNote(null);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        // Client-side navigation to the invoice (the action
+        // returns the sale id; a server redirect throw was
+        // being retried as a lost response — see sale-actions).
+        router.push(`/sales/${result.saleId}/invoice?toast=order-completed`);
+      } catch {
+        // Every attempt failed to confirm: keep the cart, and
+        // warn that the sale may already be saved so the counter
+        // checks Sales before ringing it again.
+        setRetryNote(null);
+        setError(t.pos.saleMayBeSaved);
       }
     });
   };
@@ -1591,15 +1870,6 @@ export function PosScreen({
                 {t.pos.searchLabel}
               </Label>
               <span className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  onClick={() => setBrowseOpen(true)}
-                >
-                  <Search aria-hidden="true" />
-                  {t.pos.browseMedicine}
-                </Button>
                 {canAddMedicine ? (
                   <Button
                     type="button"
@@ -1614,11 +1884,28 @@ export function PosScreen({
                     </Link>
                   </Button>
                 ) : null}
+                {/* Bring again page (owner 2027-01-01): finished
+                    medicines noted with serials, company-wise. */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-teal-300 text-teal-700 hover:bg-teal-50 hover:text-teal-800 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-teal-950"
+                  asChild
+                >
+                  <Link href="/pos/bring-again">
+                    <ClipboardList aria-hidden="true" />
+                    {t.pos.bringAgain}
+                  </Link>
+                </Button>
               </span>
             </div>
-            <div className="flex gap-2">
+            {/* Search row (owner 2027-01-01): barcode scan
+                inside the box right side, photo/medicine scan
+                as its own premium button outside beside it. */}
+            <div className="flex min-w-0 items-center gap-2">
               <div className="relative min-w-0 flex-1">
-                <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-700" />
+                <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-700" />
                 <Input
                   ref={searchRef}
                   id="pos-search"
@@ -1635,27 +1922,44 @@ export function PosScreen({
                     );
                   }}
                   onKeyDown={onSearchKeyDown}
-                  placeholder="Paracetamol, Amoxicillin, barcode…"
-                  className="h-12 rounded-2xl pl-10 text-base shadow-sm"
+                  placeholder={t.pos.searchPlaceholder}
+                  className="h-14 rounded-2xl pl-10 pr-14 text-base shadow-sm"
                   autoComplete="off"
                 />
+                <button
+                  type="button"
+                  onClick={() => setScanOpen(true)}
+                  aria-label={t.barcode.scan}
+                  title={t.barcode.scan}
+                  className="absolute right-1.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-950 dark:text-brand-300 dark:hover:bg-brand-900"
+                >
+                  <ScanBarcode className="size-7" aria-hidden="true" />
+                </button>
               </div>
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                className="h-12 shrink-0 rounded-2xl border-brand-300 px-4 text-brand-700 shadow-sm hover:bg-brand-50 hover:text-brand-800"
-                onClick={() => setScanOpen(true)}
-                aria-label={t.barcode.scan}
+                onClick={() => setVisionOpen(true)}
+                aria-label={t.barcode.visionScan}
+                title={t.barcode.visionScan}
+                className="flex size-[52px] shrink-0 items-center justify-center rounded-2xl border border-teal-200 bg-white text-teal-700 shadow-sm transition-colors hover:bg-teal-50 active:scale-95 dark:border-teal-800 dark:bg-brand-950 dark:text-teal-300 dark:hover:bg-brand-900"
               >
-                <ScanBarcode aria-hidden="true" />
-                <span className="hidden sm:inline">{t.barcode.scan}</span>
-              </Button>
+                <MedicinePhotoIcon className="size-6" aria-hidden="true" />
+              </button>
             </div>
             {matches.length === 0 &&
             quickAlternatives.alternatives.length === 0 &&
             quickStockMatches.length === 0 &&
             !hasOutOfStockRows ? (
-              <p className="text-sm text-muted-foreground">{t.pos.noMatch}</p>
+              <div className="flex flex-col items-start gap-2">
+                <p className="text-sm text-muted-foreground">{t.pos.noMatch}</p>
+                {query.trim() !== "" ? (
+                  bringAgainButton(
+                    null,
+                    query.trim(),
+                    t.pos.bringAgainTyped.replace("{name}", query.trim()),
+                  )
+                ) : null}
+              </div>
             ) : (
               <>
                 {matches.length > 0 || hasOutOfStockRows ? (
@@ -1663,7 +1967,7 @@ export function PosScreen({
                     <ul className="divide-y">
                       {matches
                         .slice(0, quickStockVisible)
-                        .map((entry) => medicineRow(entry, false))}
+                        .map((entry) => medicineRow(entry))}
                       {hasOutOfStockRows
                         ? outOfStock
                             .slice(
@@ -1721,7 +2025,7 @@ export function PosScreen({
                     </p>
                     <ul className="divide-y">
                       {quickAlternatives.alternatives.map((entry) =>
-                        medicineRow(entry, false),
+                        medicineRow(entry),
                       )}
                     </ul>
                   </div>
@@ -1740,145 +2044,6 @@ export function PosScreen({
                 ) : null}
               </>
             )}
-            {browseOpen ? (
-              <div
-                className="fixed inset-0 z-50"
-                role="dialog"
-                aria-modal="true"
-                aria-label={t.pos.browseMedicine}
-              >
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={() => setBrowseOpen(false)}
-                  className="absolute inset-0 cursor-default bg-black/40"
-                />
-                <div className="absolute inset-x-4 top-[8vh] mx-auto flex max-h-[80vh] max-w-2xl flex-col overflow-hidden rounded-2xl bg-background shadow-[0_8px_30px_-12px_rgb(10_43_67/0.25)]">
-                  <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-                    <h2 className="text-base font-semibold">
-                      {t.pos.browseMedicine}
-                    </h2>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setBrowseOpen(false)}
-                    >
-                      {t.pos.browseMedicineDone}
-                    </Button>
-                  </div>
-                  <div className="border-b px-4 py-3">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        value={browseQuery}
-                        onChange={(e) => {
-                          setBrowseQuery(e.target.value);
-                          setBrowseVisible(8);
-                          setBrowseStockVisible(POS_SEARCH_COUNT);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") e.preventDefault();
-                        }}
-                        placeholder={t.pos.browseMedicinePlaceholder}
-                        className="pl-9"
-                        autoComplete="off"
-                        autoFocus
-                      />
-                    </div>
-                  </div>
-                  <ul className="flex-1 divide-y overflow-y-auto px-4">
-                    {browseMatches.length === 0 &&
-                    browseAlternatives.alternatives.length === 0 &&
-                    browseStockMatches.length === 0 &&
-                    !(browseQuery.trim() === "" && outOfStock.length > 0) ? (
-                      <li className="py-4 text-sm text-muted-foreground">
-                        {t.pos.browseMedicineEmpty}
-                      </li>
-                    ) : (
-                      <>
-                        {browseMatches
-                          .slice(0, browseStockVisible)
-                          .map((entry) => medicineRow(entry, true))}
-                        {browseQuery.trim() === ""
-                          ? outOfStock
-                              .slice(
-                                0,
-                                Math.max(
-                                  0,
-                                  browseStockVisible - browseMatches.length,
-                                ),
-                              )
-                              .map((medicine) => outOfStockRow(medicine))
-                          : null}
-                        {browseControls.showMoreCount !== null ? (
-                          <li className="py-2">
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              onClick={() =>
-                                setBrowseStockVisible(
-                                  (v) => v + POS_PAGE_SIZE,
-                                )
-                              }
-                            >
-                              {t.pos.showMore.replace(
-                                "{n}",
-                                String(browseControls.showMoreCount),
-                              )}
-                            </Button>
-                          </li>
-                        ) : browseControls.showLess ? (
-                          <li className="py-2">
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              onClick={() =>
-                                setBrowseStockVisible(POS_SEARCH_COUNT)
-                              }
-                            >
-                              {t.pos.showLess}
-                            </Button>
-                          </li>
-                        ) : null}
-                        {browseAlternatives.alternatives.length > 0 ? (
-                          <>
-                            <li className="py-3">
-                              <p className="text-xs font-medium">
-                                {t.pos.sameGenericHeading}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {t.pos.sameGenericNote.replace(
-                                  "{generic}",
-                                  browseAlternatives.generics.join(", "),
-                                )}
-                              </p>
-                            </li>
-                            {browseAlternatives.alternatives.map((entry) =>
-                              medicineRow(entry, true),
-                            )}
-                          </>
-                        ) : null}
-                        {stockSection(
-                          browseStockMatches,
-                          true,
-                          browseVisible,
-                          () => setBrowseVisible((v) => v + 10),
-                          () => setBrowseVisible(8),
-                        )}
-                        {!online && browseQuery.trim().length >= 1 ? (
-                          <p className="px-2 pt-2 text-xs text-muted-foreground">
-                            {t.pos.offlineCatalogNote}
-                          </p>
-                        ) : null}
-                      </>
-                    )}
-                  </ul>
-                </div>
-              </div>
-            ) : null}
             {primaryOpen ? (
               <div
                 className="fixed inset-0 z-50"
@@ -1981,6 +2146,11 @@ export function PosScreen({
                               entry.medicine.brand_name,
                               entry.medicine.strength,
                             );
+                            const formSuffix = posMedicineFormSuffix(
+                              entry.medicine.brand_name,
+                              entry.medicine.strength,
+                              entry.medicine.dosage_form,
+                            );
                             return (
                               <>
                                 {display.name}
@@ -1988,6 +2158,12 @@ export function PosScreen({
                                   <span className="whitespace-nowrap text-xs font-normal text-muted-foreground">
                                     {" "}
                                     {display.strength}
+                                  </span>
+                                ) : null}
+                                {formSuffix ? (
+                                  <span className="whitespace-nowrap text-xs font-semibold text-muted-foreground">
+                                    {" "}
+                                    {formSuffix}
                                   </span>
                                 ) : null}
                               </>
@@ -2181,7 +2357,7 @@ export function PosScreen({
                     </Badge>
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    {pickedCustomer.phone ?? t.pos.walkIn}
+                    {pickedCustomer.phone ? formatPhoneDisplay(pickedCustomer.phone) : t.pos.walkIn}
                   </span>
                 </span>
                 <Button type="button" variant="secondary" size="sm" onClick={clearCustomer}>
@@ -2232,7 +2408,7 @@ export function PosScreen({
                             </span>
                             {customer.phone ? (
                               <span className="block text-xs text-muted-foreground">
-                                {customer.phone}
+                                {formatPhoneDisplay(customer.phone)}
                               </span>
                             ) : null}
                           </button>
@@ -2372,13 +2548,79 @@ export function PosScreen({
 
             <div>
               <Label htmlFor="pos-discount">{t.pos.discount}</Label>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                {DISCOUNT_PERCENT_CHIPS.map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    aria-pressed={discountPercentStr === String(pct)}
+                    onClick={() => {
+                      if (discountPercentStr === String(pct)) {
+                        setDiscountPercentStr("");
+                        setValue("discount", 0, { shouldValidate: true });
+                      } else {
+                        setDiscountPercentStr(String(pct));
+                      }
+                    }}
+                    className={
+                      discountPercentStr === String(pct)
+                        ? "min-h-11 rounded-full border border-brand-800 bg-gradient-to-b from-brand-500 via-brand-600 to-brand-800 px-4 text-sm font-bold text-white shadow-md shadow-brand-900/25 ring-1 ring-inset ring-white/25"
+                        : "min-h-11 rounded-full border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 dark:bg-brand-950"
+                    }
+                  >
+                    {pct}%
+                  </button>
+                ))}
+                <div className="relative min-w-0 flex-1 basis-28">
+                  <Input
+                    id="pos-discount-percent"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    inputMode="decimal"
+                    aria-label={t.pos.customPercent}
+                    placeholder={t.pos.customPercent}
+                    value={
+                      DISCOUNT_PERCENT_CHIPS.some(
+                        (pct) => String(pct) === discountPercentStr,
+                      )
+                        ? ""
+                        : discountPercentStr
+                    }
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setDiscountPercentStr(
+                        Number(value) > 100 ? "100" : value,
+                      );
+                      if (value === "") {
+                        setValue("discount", 0, { shouldValidate: true });
+                      }
+                    }}
+                    className="min-h-11 pr-8"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">%</span>
+                </div>
+              </div>
               <Input
                 id="pos-discount"
                 type="number"
                 min="0"
                 step="0.01"
-                {...register("discount")}
+                inputMode="decimal"
+                className="mt-2 min-h-11"
+                {...register("discount", {
+                  onChange: () => setDiscountPercentStr(""),
+                })}
               />
+              {percentActive ? (
+                <p className="mt-1 text-sm font-medium text-emerald-600 dark:text-emerald-400">
+                  {t.pos.percentDiscountHint
+                    .replace("{percent}", String(Math.min(100, discountPercent)))
+                    .replace("{subtotal}", formatBDT(subtotal))
+                    .replace("{amount}", formatBDT(discount))}
+                </p>
+              ) : null}
               {errors.discount ? (
                 <p className="mt-1 text-sm text-destructive">{errors.discount.message}</p>
               ) : null}
@@ -2412,41 +2654,50 @@ export function PosScreen({
               ) : null}
             </div>
 
-            <dl className="space-y-1.5 rounded-2xl border border-brand-100 bg-brand-50/50 p-3.5 text-sm dark:bg-brand-950/30">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t.pos.subtotal}</dt>
-                <dd className="font-medium">{formatBDT(subtotal)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t.pos.discountLine}</dt>
-                <dd className="font-medium">− {formatBDT(discount)}</dd>
-              </div>
-              <div className="flex justify-between border-t border-brand-100 pt-2 text-lg font-extrabold">
-                <dt>{t.pos.totalToPay}</dt>
-                <dd>{formatBDT(total)}</dd>
-              </div>
-              {pickedCustomer !== null || dueNewCustomerReady ? (
-                <>
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">{t.pos.paidNow}</dt>
-                    <dd className="font-medium">{formatBDT(paid)}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">
-                      {t.customers.due} ·{" "}
-                      {pickedCustomer?.name ?? dueName.trim()}
-                    </dt>
-                    <dd className="font-medium">{formatBDT(due)}</dd>
-                  </div>
-                </>
-              ) : null}
-              {paymentMethod === "cash" && received > total ? (
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">{t.pos.change}</dt>
-                  <dd className="font-medium">{formatBDT(change)}</dd>
+            {/* Checkout summary (owner reference 2026-12-31):
+                dashed receipt rows + payable total, Flexpharma
+                navy-teal original styling. */}
+            <section aria-label={t.pos.checkoutSummary} className="overflow-hidden rounded-[22px] border border-brand-100 bg-white shadow-[0_14px_36px_-24px_rgb(8_47_73/0.45)] dark:border-white/10 dark:bg-brand-950/60">
+              <h3 className="border-b border-brand-100 px-4 py-3 text-[15px] font-extrabold tracking-tight dark:border-white/10">{t.pos.checkoutSummary}</h3>
+              <dl className="px-4 text-sm">
+                <div className="flex items-center justify-between gap-3 border-b border-dashed border-brand-100 py-3 dark:border-white/10">
+                  <dt className="min-w-0 text-muted-foreground">{t.pos.subtotal}</dt>
+                  <dd className="shrink-0 font-semibold tabular-nums">{formatBDT(subtotal)}</dd>
                 </div>
-              ) : null}
-            </dl>
+                <div className="flex items-center justify-between gap-3 border-b border-dashed border-brand-100 py-3 dark:border-white/10">
+                  <dt className="min-w-0 text-muted-foreground">{t.pos.discountLine}{percentActive ? ` · ${Math.min(100, discountPercent)}%` : ""}</dt>
+                  <dd className="shrink-0 font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">− {formatBDT(discount)}</dd>
+                </div>
+                {pickedCustomer !== null || dueNewCustomerReady ? (
+                  <>
+                    <div className="flex items-center justify-between gap-3 border-b border-dashed border-brand-100 py-3 dark:border-white/10">
+                      <dt className="min-w-0 text-muted-foreground">{t.pos.paidNow}</dt>
+                      <dd className="shrink-0 font-semibold tabular-nums">{formatBDT(paid)}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 border-b border-dashed border-brand-100 py-3 dark:border-white/10">
+                      <dt className="min-w-0 truncate text-muted-foreground">{t.customers.due} · {pickedCustomer?.name ?? dueName.trim()}</dt>
+                      <dd className="shrink-0 font-semibold tabular-nums text-red-600 dark:text-red-400">{formatBDT(due)}</dd>
+                    </div>
+                  </>
+                ) : null}
+                {paymentMethod === "cash" && received > total ? (
+                  <div className="flex items-center justify-between gap-3 border-b border-dashed border-brand-100 py-3 dark:border-white/10">
+                    <dt className="min-w-0 text-muted-foreground">{t.pos.change}</dt>
+                    <dd className="shrink-0 font-semibold tabular-nums">{formatBDT(change)}</dd>
+                  </div>
+                ) : null}
+                <div className="flex items-center justify-between gap-3 py-3.5">
+                  <dt className="min-w-0 font-extrabold">{t.pos.payableTotal}</dt>
+                  <dd className="shrink-0 text-xl font-extrabold tabular-nums text-brand-800 dark:text-brand-100">{formatBDT(total)}</dd>
+                </div>
+              </dl>
+            </section>
+
+            {retryNote ? (
+              <p className="text-sm font-medium text-muted-foreground" role="status">
+                {retryNote}
+              </p>
+            ) : null}
 
             {error ? (
               <p className="flex items-start gap-2 text-sm text-destructive">
@@ -2561,16 +2812,22 @@ export function PosScreen({
               </div>
             ) : null}
 
-            <div className={fields.length > 0 ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 -mx-1 rounded-2xl border bg-card/95 p-2 shadow-lg backdrop-blur" : "-mx-1 rounded-2xl border bg-card/95 p-2 shadow-sm"}>
-            <Button
-              type="submit"
-              className="h-12 w-full rounded-xl text-base font-semibold"
-              disabled={isPending || !canComplete}
-            >
-              {isPending
-                ? t.pos.completingSale
-                : `${online ? t.pos.completeSale : t.pos.queueSale} · ${formatBDT(total)}`}
-            </Button>
+            <div className={fields.length > 0 ? "sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 -mx-1 rounded-[22px] border border-brand-100 bg-white/95 p-3 shadow-[0_18px_42px_-20px_rgb(8_47_73/0.55)] backdrop-blur dark:border-white/10 dark:bg-brand-950/95" : "-mx-1 rounded-[22px] border border-brand-100 bg-white/95 p-3 shadow-sm dark:border-white/10 dark:bg-brand-950/95"}>
+              <div className="mb-2.5 flex items-end justify-between gap-3 px-1">
+                <span className="min-w-0 text-xs font-semibold text-muted-foreground">{t.pos.cartCount.replace("{n}", String(fields.length))}{discount > 0 ? <span className="block text-emerald-600 dark:text-emerald-400">{t.pos.discountSaved} {formatBDT(discount)}</span> : null}</span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t.pos.payableTotal}</span>
+                  <span className="block text-lg font-extrabold leading-tight tabular-nums">{formatBDT(total)}</span>
+                </span>
+              </div>
+              <Button
+                type="submit"
+                className="h-12 w-full rounded-2xl bg-gradient-to-r from-brand-800 via-brand-600 to-teal-600 text-base font-bold shadow-lg shadow-brand-900/20 transition-transform active:scale-[0.99]"
+                disabled={isPending || !canComplete}
+              >
+                {isPending ? t.pos.completingSale : online ? t.pos.completeSale : t.pos.queueSale}
+                {!isPending ? <span aria-hidden="true">→</span> : null}
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -2858,11 +3115,84 @@ export function PosScreen({
           }}
         />
       ) : null}
+        {visionOpen ? (
+          <MedicineVisionDialog
+            entries={[
+              ...effectiveSellable.filter(
+                (e) => !e.branchId || e.branchId === saleBranchId,
+              ),
+              // Out-of-stock own medicines match too, so the
+              // dialog can offer Bring again instead of a
+              // plain no-match (never auto-added: qty 0).
+              ...outOfStock.map((medicine) => ({
+                medicine,
+                branchId: saleBranchId,
+                availableQty: 0,
+                unitPrice: 0,
+                priceTiers: [],
+                fefoBatch: null,
+              })),
+            ]}
+            cartQtyByMedicine={
+              new Map(items.map((i) => [i.medicineId, Number(i.quantity)]))
+            }
+            scanMode={scanMode}
+            scanPiecesStr={scanPiecesStr}
+            onScanModeChange={setScanMode}
+            onScanPiecesChange={setScanPiecesStr}
+            onClose={() => setVisionOpen(false)}
+            onWrongMedicine={(q) => {
+              setVisionOpen(false);
+              setQuery(q);
+            }}
+            onUseBarcode={() => {
+              setVisionOpen(false);
+              setScanOpen(true);
+            }}
+            onAdd={(entry, qty) => {
+              addToCart(entry, qty);
+              setVisionOpen(false);
+            }}
+            onAutoAdd={visionAutoAdd}
+            onUndoAutoAdd={undoVisionAutoAdd}
+            onBringAgain={(entry) =>
+              void tapBringAgain(
+                entry.medicine.id,
+                medicineDisplayName(
+                  entry.medicine.brand_name,
+                  entry.medicine.strength,
+                ),
+              )
+            }
+          />
+        ) : null}
       {scanOpen ? (
         <BarcodeScannerDialog
           open
-          onClose={() => setScanOpen(false)}
+          continuous
+          paused={linkCode !== null}
+          feedback={scanFeedback}
+          onClose={() => {
+            setScanOpen(false);
+            setScanFeedback(null);
+          }}
           onDetected={onBarcodeScanned}
+          footer={
+            <div className="space-y-2.5">
+              <ScanQtyModeControl
+                mode={scanMode}
+                piecesStr={scanPiecesStr}
+                onModeChange={setScanMode}
+                onPiecesChange={setScanPiecesStr}
+              />
+              <p className="flex items-center justify-between gap-2 rounded-2xl bg-brand-950 px-4 py-3 text-sm font-extrabold text-white shadow-md shadow-brand-950/20 dark:bg-brand-900">
+                <span>
+                  {t.pos.cartCount.replace("{n}", String(items.length))}
+                </span>
+                <span>{formatBDT(subtotal)}</span>
+              </p>
+            </div>
+          }
         />
       ) : null}
       {linkCode ? (
@@ -2872,23 +3202,36 @@ export function PosScreen({
           sellable={sellable}
           outOfStock={outOfStock}
           canManageMedicines={canEditMedicine ?? false}
-          onClose={() => setLinkCode(null)}
-          onLinked={(entry) => {
+          onClose={() => {
             setLinkCode(null);
-            addMedicine(entry);
-            toast.success(
-              t.barcode.addedToCart.replace(
-                "{name}",
-                medicineDisplayName(
-                  entry.medicine.brand_name,
-                  entry.medicine.strength,
+            setLinkFromScan(false);
+          }}
+          onLinked={(entry) => {
+            const resumeScan = linkFromScan && scanOpen;
+            setLinkCode(null);
+            setLinkFromScan(false);
+            if (resumeScan) {
+              // Linked mid-scan: add at the scan qty and keep
+              // the camera going for the next box.
+              scanAdd(entry);
+            } else {
+              addMedicine(entry);
+              toast.success(
+                t.barcode.addedToCart.replace(
+                  "{name}",
+                  medicineDisplayName(
+                    entry.medicine.brand_name,
+                    entry.medicine.strength,
+                  ),
                 ),
-              ),
-            );
+              );
+            }
             router.refresh();
           }}
           onLinkedNoStock={(medicine, retailPrice) => {
             setLinkCode(null);
+            setLinkFromScan(false);
+            setScanOpen(false);
             toast.success(
               t.barcode.linkedNoStock.replace(
                 "{name}",
